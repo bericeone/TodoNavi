@@ -143,12 +143,15 @@ void main() {
         );
         await tester.tap(find.text('保存打卡'));
         await tester.pumpAndSettle();
-        expect(find.text('$day · 已达标 · 2.5 km'), findsOneWidget);
+        final parsed = DateTime.parse(day);
+        final chineseDate = '${parsed.year}/${parsed.month}/${parsed.day}';
+        expect(find.text('$chineseDate · 已达标 · 2.5 km'), findsOneWidget);
         expect(find.text('本周 1/1 · 完成率 100%'), findsOneWidget);
         await controller.setLanguage(AppLanguage.en);
         await tester.pumpAndSettle();
         expect(find.text('Walk 2 km'), findsOneWidget);
-        expect(find.text('$day · Target met · 2.5 km'), findsOneWidget);
+        final englishDate = '${parsed.month}/${parsed.day}/${parsed.year}';
+        expect(find.text('$englishDate · Target met · 2.5 km'), findsOneWidget);
         expect(find.text('Week 1/1 · 100%'), findsOneWidget);
         expect((await repository.habits()).single.rule.weekdays, {now.weekday});
         expect((await repository.habitEntries()).single.value, 2.5);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/trash.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 class ArchiveTrashDialog extends ConsumerStatefulWidget {
   const ArchiveTrashDialog({super.key});
@@ -36,7 +37,7 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
     try {
       await action();
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not update archived or deleted items.', '无法更新已归档或已删除的内容。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }

@@ -74,12 +74,21 @@ flutter:
     - assets/contributors.json
     - assets/app_icon.png
     - assets/todorbit_brand_mark.png
+    - assets/fonts/OFL_LICENSES.txt
     - tools/update-helper.ps1
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/GeistMono.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

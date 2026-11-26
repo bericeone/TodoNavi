@@ -10,6 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/appearance.dart';
+import '../../theme/onetake_theme.dart';
+import '../shared/onetake_controls.dart';
+import '../shared/onetake_motion.dart';
 import '../../l10n/app_locale.dart';
 import '../widget/native_widget_service.dart';
 import 'backups_cloud_page.dart';
@@ -72,6 +75,24 @@ class SettingsHubDialog extends ConsumerStatefulWidget {
 
 class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
   _SettingsPage page = _SettingsPage.appearance;
+  bool _savingLanguage = false;
+  bool _languageSaveFailed = false;
+
+  Future<void> _setLanguage(AppController controller, AppLanguage language) async {
+    if (_savingLanguage || controller.language == language) return;
+    setState(() {
+      _savingLanguage = true;
+      _languageSaveFailed = false;
+    });
+    try {
+      await controller.setLanguage(language);
+    } catch (failure) {
+      debugPrint('Could not save display language: $failure');
+      if (mounted) setState(() => _languageSaveFailed = true);
+    } finally {
+      if (mounted) setState(() => _savingLanguage = false);
+    }
+  }
   @override
   void initState() {
     super.initState();
@@ -91,7 +112,7 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
   }
 
   Future<void> _open(Widget dialog) =>
-      showDialog<void>(context: context, builder: (_) => dialog);
+      showOnetakeDialog<void>(context: context, builder: (_) => dialog);
 
   Widget _action(
     String title,
@@ -166,30 +187,31 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
                     )
                   : Row(
                       children: [
-                        SizedBox(
-                          width: 205,
+                        Container(
+                          width: 210,
+                          color: OnetakeTheme.of(context).deepSurface,
                           child: ListView(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(10),
                             children: [
                               for (final item in _SettingsPage.values)
-                                ListTile(
-                                  dense: true,
+                                OnetakeSelectableTile(
                                   selected: page == item,
-                                  selectedTileColor: Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                  leading: Icon(item.icon, size: 20),
-                                  title: Text(item.label),
+                                  leadingIcon: item.icon,
+                                  title: item.label,
                                   onTap: () => setState(() => page = item),
                                 ),
                             ],
                           ),
                         ),
                         const VerticalDivider(width: 1),
-                        Expanded(child: _content(controller)),
+                        Expanded(
+                          child: OnetakeViewTransition(
+                            child: KeyedSubtree(
+                              key: ValueKey(page),
+                              child: _content(controller),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
             ),
@@ -241,13 +263,22 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
                         ),
                       ],
                       selected: {controller.language},
-                      onSelectionChanged: (value) =>
-                          controller.setLanguage(value.first),
+                      onSelectionChanged: _savingLanguage
+                          ? null
+                          : (value) => _setLanguage(controller, value.first),
                     ),
                   ],
                 ),
               ),
             ),
+            if (_languageSaveFailed)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  tr('Could not save the display language.', '无法保存界面语言。'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: 12),
             SegmentedButton<ThemeModePreference>(
               showSelectedIcon: false,

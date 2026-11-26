@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
@@ -14,6 +15,7 @@ import 'package:life_manager/domain/notifications.dart';
 import 'package:life_manager/domain/navigation_request.dart';
 import 'package:life_manager/main.dart';
 import 'package:life_manager/features/workspace/task_editor.dart';
+import 'test_locale.dart';
 
 class GatedController extends AppController {
   GatedController(super.repository);
@@ -26,6 +28,7 @@ class GatedController extends AppController {
 }
 
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'navigation rechecks editing after asynchronous startup refresh',
     (tester) async {
@@ -40,6 +43,7 @@ void main() {
       final gate = Completer<void>();
       controller.gate = gate;
       try {
+        await controller.setLanguage(AppLanguage.en);
         await tester.pumpWidget(
           ProviderScope(
             overrides: [

@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/series_edit.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 class SeriesEditorDialog extends ConsumerStatefulWidget {
   const SeriesEditorDialog({super.key, required this.selected});
@@ -105,7 +106,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
       if (mounted) {
         setState(() {
           loading = false;
-          error = '$failure';
+          error = failureMessage(failure, 'Could not load the recurring series.', '无法加载重复系列。');
         });
       }
     }
@@ -139,7 +140,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
   int _positive(TextEditingController field, String label) {
     final value = int.tryParse(field.text.trim());
     if (value == null || value < 1) {
-      throw FormatException(tr('$label must be positive', '$label必须为正整数'));
+      throw UserFacingFormatException(tr('$label must be positive', '$label必须为正整数'));
     }
     return value;
   }
@@ -152,7 +153,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
     if (field.text.trim().isEmpty) return null;
     final value = int.tryParse(field.text.trim());
     if (value == null || value < (zero ? 0 : 1)) {
-      throw FormatException(
+      throw UserFacingFormatException(
         tr(
           '$label must be ${zero ? 'zero or positive' : 'positive'}',
           '$label必须为${zero ? '零或正整数' : '正整数'}',
@@ -176,7 +177,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
         ? null
         : int.tryParse(deadlineOffset.text.trim());
     if (deadlineOffset.text.trim().isNotEmpty && offset == null) {
-      throw FormatException(
+      throw UserFacingFormatException(
         tr(
           'Deadline offset must be a whole number',
           '截止日期偏移天数必须为整数',
@@ -252,7 +253,17 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
             );
       if (mounted) setState(() => preview = reviewed);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) {
+        setState(() => error = switch (failure) {
+          ArgumentError(message: 'Recurrence end is before its start') =>
+            tr('The end date cannot be before the start date.', '结束日期不能早于开始日期。'),
+          ArgumentError(message: 'Select at least one valid weekday') =>
+            tr('Select at least one weekday.', '请至少选择一个星期。'),
+          ArgumentError(message: 'The first planned day must be selected') =>
+            tr('Select the weekday of the first planned day.', '请选择计划开始日期所在的星期。'),
+          _ => failureMessage(failure, 'Could not generate a preview.', '无法生成预览。'),
+        });
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -273,7 +284,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
     } catch (failure) {
       if (mounted) {
         setState(() {
-          error = '$failure';
+          error = failureMessage(failure, 'Could not apply the series changes.', '无法应用系列更改。');
           preview = null;
           choices = {};
         });

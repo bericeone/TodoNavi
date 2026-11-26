@@ -67,9 +67,9 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
       CultureInfo.InvariantCulture);
     schemaVersion = version;
     if (version < MinimumSchemaVersion || version > MaximumSchemaVersion) {
-      throw new InvalidOperationException(WidgetLoc.Tr(
+      throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
         $"The Todorbit database schema is {version}; widget support requires schema {MinimumSchemaVersion}–{MaximumSchemaVersion}. Open the main app to migrate it first.",
-        $"Todorbit 数据库版本为 {version}，小组件需要版本 {MinimumSchemaVersion}–{MaximumSchemaVersion}。请先打开主程序完成数据迁移。"));
+        $"Todorbit 数据库版本为 {version}，小组件需要版本 {MinimumSchemaVersion}–{MaximumSchemaVersion}。请先打开主程序完成数据迁移。")));
     }
   }
 
@@ -77,10 +77,10 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
     var databasePath = Path.Combine(AppDataPaths.ActiveDirectory,
       "life_manager.sqlite");
     if (!File.Exists(databasePath)) {
-      throw new FileNotFoundException(WidgetLoc.Tr(
+      throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
         "The Todorbit database does not exist. Open the main app first.",
         "Todorbit 数据库尚未创建，请先打开主程序。"),
-        databasePath);
+        databasePath));
     }
     return new LifeManagerWidgetRepository(databasePath, PrivacyState.OpenDefault());
   }
@@ -371,7 +371,7 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
     privacy?.RequireUnlocked();
     var cleaned = title.Trim();
     if (cleaned.Length == 0) {
-      throw new ArgumentException(WidgetLoc.Tr("Task title is required.", "任务标题不能为空。"), nameof(title));
+      throw WidgetLoc.UserError(new ArgumentException(WidgetLoc.Tr("Task title is required.", "任务标题不能为空。")));
     }
     var id = Guid.NewGuid().ToString();
     var now = UtcNowString();
@@ -403,7 +403,7 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
   internal void UpdateTask(string id, WidgetTaskUpdate update) {
     privacy?.RequireUnlocked();
     var title = update.Title.Trim();
-    if (title.Length == 0) throw new ArgumentException(WidgetLoc.Tr("Task title is required.", "任务标题不能为空。"));
+    if (title.Length == 0) throw WidgetLoc.UserError(new ArgumentException(WidgetLoc.Tr("Task title is required.", "任务标题不能为空。")));
     if (update.Priority is < 0 or > 3) {
       throw new ArgumentOutOfRangeException(nameof(update.Priority));
     }
@@ -411,7 +411,7 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
       "notStarted", "inProgress", "waiting", "onHold", "completed", "cancelled",
     };
     if (!validStatuses.Contains(update.Status)) {
-      throw new ArgumentException(WidgetLoc.Tr("Unsupported task status.", "不支持的任务状态。"));
+      throw WidgetLoc.UserError(new ArgumentException(WidgetLoc.Tr("Unsupported task status.", "不支持的任务状态。")));
     }
     var now = UtcNowString();
     var completedAt = update.Status == "completed" ? now : null;
@@ -488,9 +488,9 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
     command.Parameters.AddWithValue("$id", id);
     command.Parameters.AddWithValue("$expected", update.ExpectedUpdatedAt);
     if (command.ExecuteNonQuery() != 1) {
-      throw new InvalidOperationException(WidgetLoc.Tr(
+      throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
         "This task changed in another window or no longer exists. Reopen it before saving.",
-        "此任务已在其他窗口中更改或已被删除，请重新打开后再保存。"));
+        "此任务已在其他窗口中更改或已被删除，请重新打开后再保存。")));
     }
     if (!String.Equals(previousScheduledDate, update.ScheduledDate,
         StringComparison.Ordinal)) {
@@ -547,9 +547,9 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
     command.Parameters.AddWithValue("$now", now);
     command.Parameters.AddWithValue("$id", id);
     if (command.ExecuteNonQuery() != 1) {
-      throw new InvalidOperationException(WidgetLoc.Tr(
+      throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
         "The task was already changed or no longer exists.",
-        "该任务已被更改或不再存在。"));
+        "该任务已被更改或不再存在。")));
     }
     if (schemaVersion >= 6) AdvanceCompletionSeries(id, now, transaction);
     transaction.Commit();
@@ -575,9 +575,9 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
       """;
     command.Parameters.AddWithValue("$id", id);
     if (command.ExecuteScalar() != null) {
-      throw new InvalidOperationException(WidgetLoc.Tr(
+      throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
         "A later occurrence already exists. Resolve it before reopening this task.",
-        "已存在后续重复任务实例，请先处理后再重新打开此任务。"));
+        "已存在后续重复任务实例，请先处理后再重新打开此任务。")));
     }
   }
 

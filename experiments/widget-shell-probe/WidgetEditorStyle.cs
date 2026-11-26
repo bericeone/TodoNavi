@@ -9,7 +9,7 @@ internal static class WidgetEditorStyle {
   internal const int Gap = 12;
   internal const int FieldHeight = 36;
   internal const int ButtonHeight = 36;
-  internal const int Corner = 7;
+  internal const int Corner = 9;
   internal const int DateActionWidth = 32;
 
   internal static int Scale(int logical, float dpi) =>
@@ -149,13 +149,15 @@ internal sealed class WidgetStyledButton : Button {
 
   protected override void OnPaint(PaintEventArgs e) {
     e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-    var fill = primary ? palette.Accent : palette.Panel;
+    var isDark = WidgetEditorStyle.IsDark(palette);
+    var primaryBase = isDark ? palette.Accent : palette.Foreground;
+    var fill = primary ? primaryBase : palette.Panel;
     if (hovered) fill = WidgetEditorStyle.Blend(fill,
-      primary ? palette.Foreground : palette.Accent, primary ? 0.11f : 0.13f);
-    if (pressed) fill = WidgetEditorStyle.Blend(fill, palette.Background, 0.20f);
+      primary ? palette.Accent : palette.Background, primary ? (isDark ? 0.14f : 0.18f) : 0.45f);
+    if (pressed) fill = primary ? palette.Accent : WidgetEditorStyle.Blend(fill, palette.Border, 0.35f);
     if (!Enabled) fill = WidgetEditorStyle.Blend(fill, palette.Background, 0.48f);
     var outline = Focused ? palette.Accent :
-      primary ? palette.Accent : palette.Border;
+      primary ? fill : palette.Border;
     var bounds = new Rectangle(1, 1, Math.Max(1, Width - 3), Math.Max(1, Height - 3));
     using var path = WidgetEditorStyle.RoundedPath(bounds,
       WidgetEditorStyle.Scale(WidgetEditorStyle.Corner, e.Graphics.DpiX));
@@ -163,7 +165,9 @@ internal sealed class WidgetStyledButton : Button {
     using var pen = new Pen(outline, Focused ? 2 : 1);
     e.Graphics.FillPath(brush, path);
     e.Graphics.DrawPath(pen, path);
-    var foreground = primary ? WidgetEditorStyle.OnAccent(palette) : palette.Foreground;
+    var foreground = primary
+      ? (pressed || isDark ? WidgetEditorStyle.OnAccent(palette) : palette.Panel)
+      : palette.Foreground;
     if (!Enabled) foreground = WidgetEditorStyle.Blend(foreground, fill, 0.48f);
     var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
     if (Width > 70) flags |= TextFormatFlags.EndEllipsis;
@@ -403,9 +407,9 @@ internal sealed class WidgetDateInput : UserControl {
       if (String.IsNullOrWhiteSpace(text.Text)) return null;
       if (!DateTime.TryParseExact(text.Text.Trim(), "yyyy-MM-dd",
           CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-        throw new FormatException(WidgetLoc.Tr(
+        throw WidgetLoc.UserError(new FormatException(WidgetLoc.Tr(
           $"{AccessibleName} must use YYYY-MM-DD.",
-          $"{AccessibleName}必须使用 YYYY-MM-DD 格式。"));
+          $"{AccessibleName}必须使用 YYYY-MM-DD 格式。")));
       return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
   }

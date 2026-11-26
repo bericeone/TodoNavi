@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../../theme/onetake_theme.dart';
+import '../shared/onetake_controls.dart';
+import '../shared/onetake_motion.dart';
+import '../../l10n/failure_message.dart';
 import 'event_editor.dart';
 import '../shared/icon_picker.dart';
 import '../shared/about_view_button.dart';
@@ -87,9 +91,10 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr(
-                'Could not load recurring tasks: $error',
-                '无法加载重复任务：$error',
+              failureMessage(
+                error,
+                'Could not load recurring tasks.',
+                '无法加载重复任务。',
               ),
             ),
           ),
@@ -152,76 +157,69 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
   }
 
   Future<void> _showDayPreview(DateTime date) async {
-    final size = MediaQuery.sizeOf(context);
     final entries = _entries(ref.read(appControllerProvider), date);
-    final previewHeight = (132.0 + entries.length * 58.0)
-        .clamp(160.0, 440.0)
-        .clamp(0.0, size.height - 16);
     await showDialog<void>(
       context: context,
       builder: (popupContext) => Dialog(
-        child: SizedBox(
-          width: (size.width - 16).clamp(0.0, 350.0),
-          height: previewHeight,
-          child: Column(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 350, maxHeight: 440),
+          child: ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
             children: [
               ListTile(
-                title: Text(MaterialLocalizations.of(context).formatFullDate(date)),
+                title: Text(
+                  MaterialLocalizations.of(popupContext).formatFullDate(date),
+                ),
                 trailing: IconButton(
                   tooltip: tr('Close preview', '关闭预览'),
                   onPressed: () => Navigator.pop(popupContext),
                   icon: const Icon(Icons.close),
                 ),
               ),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final entry in entries)
-                      ListTile(
-                        dense: true,
-                        leading: Icon(
-                          entry.event != null
-                              ? Icons.event_outlined
-                              : entry.session != null
-                              ? Icons.schedule
-                              : Icons.task_alt_outlined,
-                        ),
-                        title: Text(
-                          entry.label,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: entry.event?.cancelled == true
-                            ? Text(tr('Cancelled', '已取消'))
-                            : entry.event != null &&
-                                  entry.event!.details.isNotEmpty
-                            ? Text(
-                                entry.event!.details
-                                    .map(
-                                      (item) =>
-                                          '${eventDetailTypeLabel(item.typeId, item.label)}${tr(': ', '：')}${item.value}',
-                                    )
-                                    .join(' · '),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+              for (final entry in entries)
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    entry.event != null
+                        ? Icons.event_outlined
+                        : entry.session != null
+                        ? Icons.schedule
+                        : Icons.task_alt_outlined,
+                  ),
+                  title: Text(
+                    entry.label,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: entry.event?.cancelled == true
+                      ? Text(tr('Cancelled', '已取消'))
+                      : entry.event != null &&
+                            entry.event!.details.isNotEmpty
+                      ? Text(
+                          entry.event!.details
+                              .map(
+                                (item) =>
+                                    '${eventDetailTypeLabel(item.typeId, item.label)}${tr(': ', '：')}${item.value}',
                               )
-                            : entry.task == null
-                            ? null
-                            : Text(taskStatusLabel(entry.task!.status)),
-                        onTap: () {
-                          Navigator.pop(popupContext);
-                          if (entry.event != null) {
-                            _editEvent(entry.event);
-                          } else if (entry.session != null) {
-                            _editSession(entry.session);
-                          } else {
-                            widget.onTaskTap(entry.task!);
-                          }
-                        },
-                      ),
-                  ],
+                              .join(' · '),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      : entry.task == null
+                      ? null
+                      : Text(taskStatusLabel(entry.task!.status)),
+                  onTap: () {
+                    Navigator.pop(popupContext);
+                    if (entry.event != null) {
+                      _editEvent(entry.event);
+                    } else if (entry.session != null) {
+                      _editSession(entry.session);
+                    } else {
+                      widget.onTaskTap(entry.task!);
+                    }
+                  },
                 ),
-              ),
               const Divider(height: 1),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -302,22 +300,32 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   '按日、周或月查看计划任务、日程事件和专注时段。可在日期间切换并打开条目进行查看或编辑。',
                 ),
               ),
-              OutlinedButton(
-                onPressed: () {
-                  setState(() => selected = DateTime.now());
-                  _loadSelectedMonth();
-                },
-                child: Text(tr('Today', '今天')),
+              OnetakePressScale(
+                child: OutlinedButton(
+                  onPressed: () {
+                    setState(() => selected = DateTime.now());
+                    _loadSelectedMonth();
+                  },
+                  child: Text(tr('Today', '今天')),
+                ),
               ),
-              IconButton(
-                tooltip: tr('Previous period', '上一时段'),
-                onPressed: () => _move(-1),
-                icon: const Icon(Icons.chevron_left),
+              OnetakePressScale(
+                scaleDown: 0.93,
+                hoverScale: 1.04,
+                child: IconButton(
+                  tooltip: tr('Previous period', '上一时段'),
+                  onPressed: () => _move(-1),
+                  icon: const Icon(Icons.chevron_left),
+                ),
               ),
-              IconButton(
-                tooltip: tr('Next period', '下一时段'),
-                onPressed: () => _move(1),
-                icon: const Icon(Icons.chevron_right),
+              OnetakePressScale(
+                scaleDown: 0.93,
+                hoverScale: 1.04,
+                child: IconButton(
+                  tooltip: tr('Next period', '下一时段'),
+                  onPressed: () => _move(1),
+                  icon: const Icon(Icons.chevron_right),
+                ),
               ),
               SizedBox(
                 width: 240,
@@ -381,9 +389,10 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            tr(
-                              'Could not save calendar filter: $error',
-                              '无法保存日历筛选：$error',
+                            failureMessage(
+                              error,
+                              'Could not save calendar filter.',
+                              '无法保存日历筛选。',
                             ),
                           ),
                         ),
@@ -392,35 +401,46 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   }
                 },
               ),
-              FilledButton.icon(
-                onPressed: () => _editEvent(),
-                icon: const Icon(Icons.add),
-                label: Text(tr('Event', '日程事件')),
+              OnetakePressScale(
+                child: FilledButton.icon(
+                  onPressed: () => _editEvent(),
+                  icon: const Icon(Icons.add),
+                  label: Text(tr('Event', '日程事件')),
+                ),
               ),
-              OutlinedButton.icon(
-                onPressed: controller.tasks.any((task) => task.isOpen)
-                    ? () => _editSession()
-                    : null,
-                icon: const Icon(Icons.schedule),
-                label: Text(tr('Work session', '专注时段')),
+              OnetakePressScale(
+                child: OutlinedButton.icon(
+                  onPressed: controller.tasks.any((task) => task.isOpen)
+                      ? () => _editSession()
+                      : null,
+                  icon: const Icon(Icons.schedule),
+                  label: Text(tr('Work session', '专注时段')),
+                ),
               ),
-              OutlinedButton.icon(
-                onPressed: controller.sessions.isEmpty
-                    ? null
-                    : widget.onSmartReschedule,
-                icon: const Icon(Icons.auto_fix_high),
-                label: Text(tr('Reschedule', '智能重排')),
+              OnetakePressScale(
+                child: OutlinedButton.icon(
+                  onPressed: controller.sessions.isEmpty
+                      ? null
+                      : widget.onSmartReschedule,
+                  icon: const Icon(Icons.auto_fix_high),
+                  label: Text(tr('Reschedule', '智能重排')),
+                ),
               ),
             ],
           ),
         ),
         const Divider(height: 1),
         Expanded(
-          child: switch (mode) {
-            CalendarMode.day => _dayList(controller, day),
-            CalendarMode.week => _weekGrid(controller),
-            CalendarMode.month => _monthGrid(controller),
-          },
+          child: OnetakeViewTransition(
+            child: KeyedSubtree(
+              key: ValueKey('${mode.name}:${localDate(day)}'),
+              child: switch (mode) {
+                CalendarMode.day => _dayList(controller, day),
+                CalendarMode.week => _weekGrid(controller),
+                CalendarMode.month => _monthGrid(controller),
+              },
+            ),
+          ),
         ),
       ],
     );
@@ -540,28 +560,75 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 ),
                 child: Column(
                   children: [
-                    InkWell(
-                      onTap: () => _showDayPreview(date),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(8),
-                        color: localDate(date) == localDate(DateTime.now())
-                            ? Theme.of(context).colorScheme.primaryContainer
-                                  .withValues(alpha: 0.55)
-                            : null,
-                        child: Text(
-                          '${weekdayShortLabel(date.weekday)} ${date.day}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: localDate(date) == localDate(DateTime.now())
-                                ? Theme.of(context)
-                                      .colorScheme
-                                      .onPrimaryContainer
-                                : null,
+                    Builder(
+                      builder: (context) {
+                        final ot = OnetakeTheme.of(context);
+                        final isToday =
+                            localDate(date) == localDate(DateTime.now());
+                        return InkWell(
+                          onTap: () => _showDayPreview(date),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isToday ? ot.cardSurface : null,
+                              border: Border(
+                                top: BorderSide(
+                                  color: isToday
+                                      ? ot.accent
+                                      : Colors.transparent,
+                                  width: 2,
+                                ),
+                                bottom: BorderSide(color: ot.hairline),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  weekdayShortLabel(date.weekday),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: isToday
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: isToday ? ot.accent : ot.mute,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isToday ? 7 : 2,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: isToday
+                                      ? BoxDecoration(
+                                          color: ot.accent,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        )
+                                      : null,
+                                  child: Text(
+                                    '${date.day}',
+                                    style: ot.monoStyle.copyWith(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isToday
+                                          ? OnetakeTheme.readableOn(ot.accent)
+                                          : ot.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                     Expanded(
                       child: ListView(
@@ -629,7 +696,12 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   );
                   final inMonth = date.month == day.month;
                   final entries = _entries(controller, date);
-                  final scheme = Theme.of(context).colorScheme;
+                  final ot = OnetakeTheme.of(context);
+                  final isToday = localDate(date) == localDate(DateTime.now());
+                  final isSelected =
+                      date.year == selected.year &&
+                      date.month == selected.month &&
+                      date.day == selected.day;
                   return GestureDetector(
                     onSecondaryTapDown: (details) =>
                         _showCreateMenu(date, details.globalPosition),
@@ -639,25 +711,40 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                         margin: const EdgeInsets.all(2),
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: localDate(date) == localDate(DateTime.now())
-                              ? scheme.primaryContainer
-                              : scheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(8),
-                          border:
-                              date.year == selected.year &&
-                                  date.month == selected.month &&
-                                  date.day == selected.day
-                              ? Border.all(color: scheme.primary, width: 1.5)
-                              : null,
+                          color: inMonth ? ot.cardSurface : ot.deepSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected || isToday
+                                ? ot.accent
+                                : ot.hairline,
+                            width: isSelected ? 1.5 : 1,
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${date.day}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: inMonth ? null : scheme.outline,
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isToday ? 6 : 1,
+                                vertical: isToday ? 1 : 0,
+                              ),
+                              decoration: isToday
+                                  ? BoxDecoration(
+                                      color: ot.accent,
+                                      borderRadius: BorderRadius.circular(999),
+                                    )
+                                  : null,
+                              child: Text(
+                                '${date.day}',
+                                style: ot.monoStyle.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isToday
+                                      ? OnetakeTheme.readableOn(ot.accent)
+                                      : inMonth
+                                      ? ot.ink
+                                      : ot.mute.withValues(alpha: 0.65),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 3),

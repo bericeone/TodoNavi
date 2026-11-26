@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../domain/scheduling_engine.dart';
 import '../../domain/series_edit.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/weekdays.dart';
 
 class SmartRescheduleDialog extends ConsumerStatefulWidget {
@@ -349,7 +350,7 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Schedule was not applied: $error', '未能应用重排计划：$error'),
+              failureMessage(error, 'Schedule was not applied.', '未能应用重排计划。'),
             ),
           ),
         );
@@ -1216,7 +1217,7 @@ class _RestorePreviewDialogState extends ConsumerState<_RestorePreviewDialog> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            tr('Restore failed: $error', '恢复失败：$error'),
+                            failureMessage(error, 'Restore failed.', '恢复失败。'),
                           ),
                         ),
                       );

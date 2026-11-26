@@ -10,7 +10,11 @@ import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/calendar/calendar_view.dart';
 import 'package:life_manager/features/calendar/event_editor.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
+
   test('month capacity grows with height and shrinks with text scale', () {
     expect(monthEntryCapacity(95, 1), lessThan(monthEntryCapacity(190, 1)));
     expect(monthEntryCapacity(190, 2), lessThan(monthEntryCapacity(190, 1)));

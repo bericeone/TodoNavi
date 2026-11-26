@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../../app/privacy_manager.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/settings_section.dart';
 
 final privacyManagerProvider = ChangeNotifierProvider<PrivacyManager>((ref) {
@@ -147,7 +148,15 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
       final result = await action(ref.read(privacyManagerProvider));
       if (mounted) setState(() => message = result);
     } catch (error) {
-      if (mounted) setState(() => message = '$error');
+      if (mounted) {
+        setState(() => message = switch (error) {
+          StateError(message: 'App lock is already enabled') =>
+            tr('App lock is already enabled.', '应用锁已启用。'),
+          ArgumentError(message: 'Use a 6 to 12 digit PIN') =>
+            tr('Use a 6 to 12 digit PIN.', '请输入 6 至 12 位数字 PIN。'),
+          _ => failureMessage(error, 'Could not update privacy settings.', '无法更新隐私设置。'),
+        });
+      }
     } finally {
       currentPin.clear();
       newPin.clear();

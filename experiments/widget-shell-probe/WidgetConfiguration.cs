@@ -40,19 +40,19 @@ internal sealed class WidgetConfiguration
     public List<string> Views { get; set; } = ["today", "inbox", "all", "upcoming"];
     public Dictionary<string, WidgetSurface> Surfaces { get; set; } = new()
     {
-        ["shell"] = new() { Border = true, Radius = 12 },
-        ["content"] = new(),
-        ["input"] = new() { Border = true, Radius = 7 },
+        ["shell"] = new() { Border = true, Radius = 15 },
+        ["content"] = new() { Border = true, Radius = 12 },
+        ["input"] = new() { Border = true, Radius = 10 },
         ["header"] = new() { Opacity = 0 },
         ["navigation"] = new() { Opacity = 0 },
-        ["navigationButton"] = new() { Radius = 6 },
-        ["selectedNavigation"] = new() { Radius = 6 },
-        ["taskRow"] = new(),
-        ["taskHover"] = new() { Opacity = 24 },
-        ["calendarCell"] = new() { Opacity = 0, Radius = 4 },
-        ["agenda"] = new(),
-        ["selectedDate"] = new() { Radius = 4 },
-        ["today"] = new() { Opacity = 0, Border = true, Thickness = 2, Radius = 4 },
+        ["navigationButton"] = new() { Border = true, Radius = 9 },
+        ["selectedNavigation"] = new() { Radius = 9 },
+        ["taskRow"] = new() { Radius = 8 },
+        ["taskHover"] = new() { Opacity = 16, Radius = 8 },
+        ["calendarCell"] = new() { Opacity = 0, Radius = 6 },
+        ["agenda"] = new() { Border = true, Radius = 12 },
+        ["selectedDate"] = new() { Radius = 6 },
+        ["today"] = new() { Opacity = 0, Border = true, Thickness = 1.5f, Radius = 6 },
     };
     internal IEnumerable<string> OrderedViews => (NavigationOrder ?? new List<string> { "today", "inbox", "all", "upcoming" }).Where(Views.Contains);
     internal bool HasHeader => ShowTitle || ShowOpenButton;

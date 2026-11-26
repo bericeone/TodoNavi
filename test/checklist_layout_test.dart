@@ -5,7 +5,10 @@ import 'package:life_manager/features/workspace/checklist_item_dialog.dart';
 import 'package:life_manager/features/workspace/task_composition_section.dart';
 import 'package:life_manager/domain/task_view_preferences.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   const longText =
       'Write a clear checklist sentence that stays readable in a narrow task panel and can be expanded to reveal all of its details.';
 

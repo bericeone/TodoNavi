@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/app_locale.dart';
 import 'cloud_storage_provider.dart';
 
 abstract interface class CloudTokenStore {
@@ -47,7 +48,7 @@ class LoopbackGoogleAuthorization implements GoogleAuthorizationFlow {
   @override
   void cancel() {
     if (_result case final result? when !result.isCompleted) {
-      result.completeError(const CloudFailure('Google sign-in canceled.'));
+      result.completeError(const CloudFailure('Google sign-in canceled.', '已取消 Google 登录。'));
     }
   }
 
@@ -58,6 +59,7 @@ class LoopbackGoogleAuthorization implements GoogleAuthorizationFlow {
     if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) {
       throw const CloudFailure(
         'This build supports desktop Google sign-in only.',
+        '此版本仅支持桌面端 Google 登录。',
       );
     }
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -66,7 +68,7 @@ class LoopbackGoogleAuthorization implements GoogleAuthorizationFlow {
     final response = result.future.timeout(
       const Duration(minutes: 3),
       onTimeout: () =>
-          throw const CloudFailure('Sign-in timed out. Try again.'),
+          throw const CloudFailure('Sign-in timed out. Try again.', '登录超时，请重试。'),
     );
     response.ignore();
     final redirect = 'http://127.0.0.1:${server.port}/oauth2callback';
@@ -74,17 +76,22 @@ class LoopbackGoogleAuthorization implements GoogleAuthorizationFlow {
     final expectedState = uri.queryParameters['state'];
     final subscription = server.listen((request) async {
       request.response.headers
-        ..contentType = ContentType.html
+        ..contentType = ContentType('text', 'plain', charset: 'utf-8')
         ..set('Cache-Control', 'no-store')
         ..set('Content-Security-Policy', "default-src 'none'");
       if (request.method != 'GET' ||
           request.uri.path != '/oauth2callback' ||
           request.uri.queryParameters['state'] != expectedState) {
         request.response.statusCode = HttpStatus.badRequest;
-        request.response.write('Invalid sign-in response. Return to Todorbit.');
+        request.response.write(
+          tr('Invalid sign-in response. Return to Todorbit.', '登录响应无效，请返回 Todorbit。'),
+        );
       } else {
         request.response.write(
-          'You can close this tab and return to Todorbit.',
+          tr(
+            'You can close this tab and return to Todorbit.',
+            '现在可以关闭此标签页并返回 Todorbit。',
+          ),
         );
         if (!result.isCompleted) result.complete(request.uri.queryParameters);
       }
@@ -103,7 +110,7 @@ class LoopbackGoogleAuthorization implements GoogleAuthorizationFlow {
       return await response;
     } finally {
       if (!result.isCompleted) {
-        result.completeError(const CloudFailure('Google sign-in canceled.'));
+        result.completeError(const CloudFailure('Google sign-in canceled.', '已取消 Google 登录。'));
       }
       _result = null;
       await subscription.cancel();
@@ -188,6 +195,7 @@ class GoogleDriveAuth {
       needsReconnect = true;
       throw const CloudFailure(
         'Saved Google session is invalid. Disconnect and reconnect.',
+        '保存的 Google 会话无效，请断开后重新连接。',
       );
     }
   }
@@ -209,6 +217,7 @@ class GoogleDriveAuth {
       if (_buildClientId.isNotEmpty && id != _buildClientId) {
         throw const CloudFailure(
           'This Desktop configuration belongs to a different OAuth client than this build.',
+          '此桌面配置的 OAuth 客户端与当前版本不一致。',
         );
       }
       return (id: id, secret: secret as String?);
@@ -217,6 +226,7 @@ class GoogleDriveAuth {
     } catch (_) {
       throw const CloudFailure(
         'Choose a valid Google Desktop (installed) OAuth credentials JSON, at most 16 KiB.',
+        '请选择有效的 Google 桌面端 OAuth 凭据 JSON 文件，大小不得超过 16 KiB。',
       );
     }
   }
@@ -227,12 +237,14 @@ class GoogleDriveAuth {
     if (account != null) {
       throw const CloudFailure(
         'Disconnect before changing OAuth configuration.',
+        '请先断开连接，再更改 OAuth 配置。',
       );
     }
     final store = configurationStore;
     if (store == null) {
       throw const CloudFailure(
         'Secure client configuration storage is unavailable.',
+        '无法访问客户端配置的安全存储。',
       );
     }
     final parsed = _parseConfiguration(source);
@@ -250,6 +262,7 @@ class GoogleDriveAuth {
     if (account != null) {
       throw const CloudFailure(
         'Disconnect before removing OAuth configuration.',
+        '请先断开连接，再删除 OAuth 配置。',
       );
     }
     await configurationStore?.delete();
@@ -298,6 +311,7 @@ class GoogleDriveAuth {
       }
       throw CloudFailure(
         'Google authorization failed ($reason). Reconnect Google Drive. If this continues, contact the Todorbit publisher.',
+        'Google 授权失败（$reason）。请重新连接 Google Drive。如仍失败，请联系 Todorbit 发布者。',
       );
     }
     final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -308,6 +322,7 @@ class GoogleDriveAuth {
             !(data['scope'] as String).split(' ').contains(scope))) {
       throw const CloudFailure(
         'Google did not grant the required backup permission.',
+        'Google 未授予备份所需权限。',
       );
     }
     return data;
@@ -325,12 +340,13 @@ class GoogleDriveAuth {
     if (response.statusCode != 200) {
       throw const CloudFailure(
         'Could not verify the connected Google account.',
+        '无法验证已连接的 Google 账号。',
       );
     }
     final user = (jsonDecode(response.body) as Map)['user'] as Map;
     final id = user['permissionId'];
     if (id is! String || id.isEmpty) {
-      throw const CloudFailure('Google account identity was unavailable.');
+      throw const CloudFailure('Google account identity was unavailable.', '无法获取 Google 账号身份。');
     }
     return CloudAccount(
       id,
@@ -343,6 +359,7 @@ class GoogleDriveAuth {
     if (!canConnect) {
       throw const CloudFailure(
         'Google Drive connection is unavailable in this build. Local backups remain available.',
+        '此版本无法连接 Google Drive，本地备份仍可使用。',
       );
     }
     final verifier = _random();
@@ -365,14 +382,14 @@ class GoogleDriveAuth {
       });
     });
     if (result['state'] != state) {
-      throw const CloudFailure('Invalid Google sign-in state.');
+      throw const CloudFailure('Invalid Google sign-in state.', 'Google 登录状态无效。');
     }
     if (result['error'] != null) {
-      throw const CloudFailure('Google sign-in was declined or canceled.');
+      throw const CloudFailure('Google sign-in was declined or canceled.', 'Google 登录已被拒绝或取消。');
     }
     final code = result['code'];
     if (code == null || code.isEmpty) {
-      throw const CloudFailure('Google sign-in did not return a code.');
+      throw const CloudFailure('Google sign-in did not return a code.', 'Google 登录未返回授权码。');
     }
     final token = await _token({
       'code': code,
@@ -384,12 +401,14 @@ class GoogleDriveAuth {
     if (account != null && verified.id != account!.id) {
       throw const CloudFailure(
         'Different Google account selected. Disconnect the current account before switching.',
+        '选择了其他 Google 账号，请先断开当前账号再切换。',
       );
     }
     final refresh = token['refresh_token'];
     if (refresh is! String || refresh.isEmpty) {
       throw const CloudFailure(
         'Google did not return offline access. Reconnect and grant backup access.',
+        'Google 未授予离线访问权限，请重新连接并授权备份访问。',
       );
     }
     final saved = {
@@ -411,11 +430,12 @@ class GoogleDriveAuth {
     if (!enabled) {
       throw const CloudFailure(
         'Google Drive connection is unavailable in this build.',
+        '此版本无法连接 Google Drive。',
       );
     }
     final data = _tokens;
     if (data == null || account == null) {
-      throw const CloudFailure('Connect Google Drive first.');
+      throw const CloudFailure('Connect Google Drive first.', '请先连接 Google Drive。');
     }
     if (!forceRefresh &&
         !needsReconnect &&
@@ -443,6 +463,7 @@ class GoogleDriveAuth {
       needsReconnect = true;
       throw const CloudFailure(
         'Google account changed. Disconnect and reconnect.',
+        'Google 账号已更改，请断开后重新连接。',
       );
     }
     final saved = {

@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/domain/widget_configuration.dart';
 import 'package:life_manager/features/settings/widget_settings_page.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('slow Apply blocks form edits until saved baseline is accepted', (
     tester,
   ) async {

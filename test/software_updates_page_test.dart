@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/data/software_update_service.dart';
 import 'package:life_manager/features/settings/software_updates_page.dart';
 import 'package:life_manager/features/widget/native_widget_service.dart';
+import 'test_locale.dart';
 
 class MemoryUpdateStore extends UpdatePreferenceStore {
   MemoryUpdateStore() : super(File('unused-update-test.json'));
@@ -39,6 +40,7 @@ class FixtureUpdateService extends SoftwareUpdateService {
 }
 
 void main() {
+  useEnglishTestLocale();
   testWidgets('Software Updates shows version and saves profile choices', (
     tester,
   ) async {

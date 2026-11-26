@@ -9,6 +9,7 @@ import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/domain/recurrence.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/main.dart';
 import 'package:life_manager/features/workspace/task_editor.dart';
 
@@ -30,6 +31,7 @@ void main() {
         progressiveSteps: ['Watch lessons', 'Revise lessons'],
       );
       final controller = AppController(repo);
+      await controller.setLanguage(AppLanguage.en);
       await controller.refresh();
       try {
         await tester.pumpWidget(

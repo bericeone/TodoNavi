@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../domain/task_view_preferences.dart';
 import '../../data/widget_configuration_store.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 enum SettingsCategory {
   appearance,
@@ -79,7 +80,7 @@ class SettingsTransfer {
 
   String encode(Set<SettingsCategory> selected) {
     if (selected.isEmpty) {
-      throw FormatException(tr('Select settings to export', '请选择要导出的设置项'));
+      throw UserFacingFormatException(tr('Select settings to export', '请选择要导出的设置项'));
     }
     return const JsonEncoder.withIndent('  ').convert({
       'format': 'todorbit-shareable-settings',
@@ -90,33 +91,40 @@ class SettingsTransfer {
 
   Future<void> exportTo(File file, Set<SettingsCategory> selected) async {
     if (path.extension(file.path).toLowerCase() != '.json') {
-      throw FormatException(tr('Choose a .json file', '请选择 .json 文件'));
+      throw UserFacingFormatException(tr('Choose a .json file', '请选择 .json 文件'));
     }
     if (await file.exists()) {
-      throw FileSystemException(tr('File already exists', '文件已存在'));
+      throw UserFacingFileException(tr('File already exists', '文件已存在'));
     }
     final content = encode(selected);
     if (utf8.encode(content).length > maxBytes) {
-      throw FormatException(tr('Settings file is too large', '设置文件过大'));
+      throw UserFacingFormatException(tr('Settings file is too large', '设置文件过大'));
     }
     await file.writeAsString(content, flush: true);
   }
 
   static Future<SettingsTransfer> read(File file) async {
     if (!await file.exists()) {
-      throw FileSystemException(tr('Settings file is missing', '找不到设置文件'));
+      throw UserFacingFileException(tr('Settings file is missing', '找不到设置文件'));
     }
     if (await file.length() > maxBytes) {
-      throw FormatException(tr('Settings file is too large', '设置文件过大'));
+      throw UserFacingFormatException(tr('Settings file is too large', '设置文件过大'));
     }
     return decode(await file.readAsString());
   }
 
   static SettingsTransfer decode(String source) {
     if (utf8.encode(source).length > maxBytes) {
-      throw FormatException(tr('Settings file is too large', '设置文件过大'));
+      throw UserFacingFormatException(tr('Settings file is too large', '设置文件过大'));
     }
-    final decoded = jsonDecode(source);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(source);
+    } on FormatException {
+      throw UserFacingFormatException(
+        tr('The settings file is not valid JSON.', '设置文件不是有效的 JSON。'),
+      );
+    }
     if (decoded is Map<String, dynamic> &&
         decoded['version'] == 1 &&
         decoded.containsKey('light') &&
@@ -130,13 +138,13 @@ class SettingsTransfer {
         decoded['format'] != 'todorbit-shareable-settings' ||
         decoded['version'] != 1 ||
         decoded['categories'] is! Map<String, dynamic>) {
-      throw FormatException(
+      throw UserFacingFormatException(
         tr('Unsupported settings file', '不支持的设置文件格式'),
       );
     }
     final raw = decoded['categories'] as Map<String, dynamic>;
     if (raw.isEmpty) {
-      throw FormatException(
+      throw UserFacingFormatException(
         tr('Settings file has no categories', '设置文件中不包含任何分类'),
       );
     }
@@ -149,7 +157,7 @@ class SettingsTransfer {
         continue; // Future categories do not replace current settings.
       }
       if (entry.value is! Map<String, dynamic>) {
-        throw FormatException(
+        throw UserFacingFormatException(
           tr('Invalid ${category.label} settings', '${category.label}设置无效'),
         );
       }
@@ -158,7 +166,7 @@ class SettingsTransfer {
       categories[category] = value;
     }
     if (categories.isEmpty) {
-      throw FormatException(
+      throw UserFacingFormatException(
         tr('No supported settings categories', '没有受支持的设置分类'),
       );
     }
@@ -174,13 +182,13 @@ class SettingsTransfer {
             !ThemeModePreference.values.any(
               (item) => item.name == value['mode'],
             )) {
-          throw FormatException(tr('Invalid theme mode', '无效的主题模式'));
+          throw UserFacingFormatException(tr('Invalid theme mode', '无效的主题模式'));
         }
         ThemeCustomization.fromJson(value['customization']);
       case SettingsCategory.hotkeys:
         final raw = value['presets'];
         if (raw is! Map<String, dynamic> || raw['presets'] is! Map) {
-          throw FormatException(tr('Invalid hotkey presets', '无效的快捷键预设'));
+          throw UserFacingFormatException(tr('Invalid hotkey presets', '无效的快捷键预设'));
         }
         final names = raw['presets'] as Map;
         for (final name in names.keys) {
@@ -188,13 +196,13 @@ class SettingsTransfer {
               name.trim().isEmpty ||
               name.length > 40 ||
               name == 'Default') {
-            throw FormatException(
+            throw UserFacingFormatException(
               tr('Invalid hotkey preset name', '无效的快捷键预设名称'),
             );
           }
           final bindings = names[name];
           if (bindings is! Map) {
-            throw FormatException(
+            throw UserFacingFormatException(
               tr('Invalid hotkey assignments', '无效的快捷键绑定列表'),
             );
           }
@@ -203,7 +211,7 @@ class SettingsTransfer {
                 !HotkeyAction.values.any((item) => item.name == entry.key) ||
                 entry.value is! String ||
                 HotkeyBinding.parse(entry.value as String) == null) {
-              throw FormatException(
+              throw UserFacingFormatException(
                 tr('Invalid hotkey assignment', '无效的快捷键绑定'),
               );
             }
@@ -212,7 +220,7 @@ class SettingsTransfer {
         final parsed = HotkeyPreferences.fromJson(raw);
         if (parsed.presets.length != names.length + 1 ||
             parsed.activePreset != raw['active']) {
-          throw FormatException(
+          throw UserFacingFormatException(
             tr(
               'Invalid or conflicting hotkey assignments',
               '无效或存在冲突的快捷键绑定',
@@ -228,7 +236,7 @@ class SettingsTransfer {
             (value['firstWeekday'] as int) > 7 ||
             (value['lastMode'] != null &&
                 !const ['day', 'week', 'month'].contains(value['lastMode']))) {
-          throw FormatException(
+          throw UserFacingFormatException(
             tr('Invalid calendar display settings', '无效的日历显示设置'),
           );
         }
@@ -240,7 +248,7 @@ class SettingsTransfer {
             !order.toSet().containsAll(
               AppController.defaultSidebarOrder.map((item) => item.name),
             )) {
-          throw FormatException(tr('Invalid sidebar order', '无效的侧边栏顺序'));
+          throw UserFacingFormatException(tr('Invalid sidebar order', '无效的侧边栏顺序'));
         }
       case SettingsCategory.taskDisplay:
         if (!NewTaskPlannedDay.values.any(
@@ -251,7 +259,7 @@ class SettingsTransfer {
             !CompositionTextDisplay.values.any(
               (item) => item.name == value['compositionTextDisplay'],
             )) {
-          throw FormatException(
+          throw UserFacingFormatException(
             tr('Invalid task display settings', '无效的任务显示设置'),
           );
         }
@@ -270,7 +278,7 @@ class SettingsTransfer {
         case SettingsCategory.widgets:
           if (value.length == 1) break;
           if (controller.widgetStore == null) {
-            throw StateError(
+            throw UserFacingStateError(
               tr('Widget profile store unavailable', '小组件配置存储不可用'),
             );
           }

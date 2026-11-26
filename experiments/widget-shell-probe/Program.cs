@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
 
 if (args.Length >= 1 && args[0] is "--widget" or "--widget-command") {
   var appExe = ArgumentValue(args, "--app-exe");
@@ -32,36 +33,36 @@ if (args.Length >= 1 && args[0] is "--widget" or "--widget-command") {
       "startup-on" or "startup-off" or "theme-system" or
       "theme-light" or "theme-dark" ||
       initialCommand.StartsWith("opacity-", StringComparison.OrdinalIgnoreCase))) {
-    var settingsStore = new WidgetSettingsStore();
-    var settings = settingsStore.Load();
-    if (initialCommand is "layout-lock" or "layout-unlock") {
-      settings.LayoutLocked = initialCommand == "layout-lock";
-      WidgetConfiguration.Update(false,settings,c=>c.LayoutLocked=settings.LayoutLocked);
-      settingsStore.Save(settings);
-    } else if (initialCommand is "startup-on" or "startup-off") {
-      var enabled = initialCommand == "startup-on";
-      StartupRegistration.SetEnabled(enabled);
-      settings.LaunchAtSignIn = enabled;
-      settingsStore.Save(settings);
-    } else if (initialCommand.StartsWith("opacity-", StringComparison.OrdinalIgnoreCase) &&
-               int.TryParse(initialCommand.AsSpan(8), out var opacity) &&
-               opacity is >= 0 and <= 100) {
-      settings.BackgroundOpacity = opacity;
-      WidgetConfiguration.Update(false,settings,c=>c.Surface("shell").Opacity=opacity);
-      settingsStore.Save(settings);
-      var appearanceStore = new AppearanceSettingsStore();
-      var appearance = appearanceStore.Load();
-      appearance.WidgetOpacity = opacity;
-      appearanceStore.Save(appearance);
-    } else if (initialCommand.StartsWith("theme-", StringComparison.OrdinalIgnoreCase)) {
-      var appearanceStore = new AppearanceSettingsStore();
-      var appearance = appearanceStore.Load();
-      appearance.Theme = initialCommand.ToLowerInvariant() switch {
-        "theme-light" => WidgetThemePreference.Light,
-        "theme-dark" => WidgetThemePreference.Dark,
-        _ => WidgetThemePreference.System,
-      };
-      appearanceStore.Save(appearance);
+    try {
+      var settingsStore = new WidgetSettingsStore();
+      var settings = settingsStore.Load();
+      if (initialCommand is "layout-lock" or "layout-unlock") {
+        settings.LayoutLocked = initialCommand == "layout-lock";
+        WidgetConfiguration.Update(false, settings, c => c.LayoutLocked = settings.LayoutLocked);
+        settingsStore.Save(settings);
+      } else if (initialCommand is "startup-on" or "startup-off") {
+        var enabled = initialCommand == "startup-on";
+        StartupRegistration.SetEnabled(enabled);
+        settings.LaunchAtSignIn = enabled;
+        settingsStore.Save(settings);
+      } else if (initialCommand.StartsWith("opacity-", StringComparison.OrdinalIgnoreCase) &&
+                 int.TryParse(initialCommand.AsSpan(8), out var opacity) &&
+                 opacity is >= 0 and <= 100) {
+        new AppearanceSettingsStore().Update(appearance => appearance.WidgetOpacity = opacity);
+        settings.BackgroundOpacity = opacity;
+        WidgetConfiguration.Update(false, settings, c => c.Surface("shell").Opacity = opacity);
+        settingsStore.Save(settings);
+      } else if (initialCommand.StartsWith("theme-", StringComparison.OrdinalIgnoreCase)) {
+        new AppearanceSettingsStore().Update(appearance => appearance.Theme = initialCommand.ToLowerInvariant() switch {
+          "theme-light" => WidgetThemePreference.Light,
+          "theme-dark" => WidgetThemePreference.Dark,
+          _ => WidgetThemePreference.System,
+        });
+      }
+    } catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) {
+      Console.Error.WriteLine(WidgetLoc.FailureMessage(error,
+        "Could not save the widget settings.", "无法保存小组件设置。"));
+      Environment.ExitCode = 1;
     }
     return;
   }
@@ -73,7 +74,9 @@ if (args.Length >= 1 && args[0] is "--widget" or "--widget-command") {
       initialCommand == "toggle" ? "show" : initialCommand == "calendar-toggle" ? "calendar-show" : initialCommand));
   } catch (Exception error) {
     Console.Error.WriteLine(error);
-    MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+    MessageBox.Show(WidgetLoc.FailureMessage(error,
+      "Could not start the Todorbit widget.", "无法启动 Todorbit 小组件。"),
+      WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
       MessageBoxButtons.OK, MessageBoxIcon.Error);
     Environment.ExitCode = 1;
   }

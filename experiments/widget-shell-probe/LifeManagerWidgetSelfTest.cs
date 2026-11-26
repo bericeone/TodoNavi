@@ -135,7 +135,33 @@ internal static partial class LifeManagerWidgetSelfTest {
         var previousLanguage = WidgetLoc.OverrideLanguage;
         try {
           using var zhProfile = new WidgetTestProfile(Path.Combine(directory, "zh-localization-profile"));
-          WidgetLoc.OverrideLanguage = "zh";
+          WidgetLoc.OverrideLanguage = null;
+          var appearancePath = Path.Combine(AppDataPaths.ActiveDirectory, "appearance-settings.json");
+          Directory.CreateDirectory(Path.GetDirectoryName(appearancePath)!);
+          if (WidgetLoc.Current != "zh") {
+            throw new InvalidOperationException("A fresh widget profile did not default to Simplified Chinese.");
+          }
+          File.WriteAllText(appearancePath, """{"language":"en"}""");
+          if (WidgetLoc.Current != "en") {
+            throw new InvalidOperationException("The widget did not pick up the persisted English language.");
+          }
+          var appearance = new AppearanceSettingsStore(appearancePath);
+          appearance.Update(settings => settings.Theme = WidgetThemePreference.Dark);
+          if (WidgetLoc.Current != "en" || appearance.Load().Theme != WidgetThemePreference.Dark) {
+            throw new InvalidOperationException("Changing the widget theme discarded the selected language.");
+          }
+          File.WriteAllText(appearancePath, """{"language":""");
+          if (WidgetLoc.Current != "en") {
+            throw new InvalidOperationException("The widget dropped its language during an incomplete preference write.");
+          }
+          try {
+            appearance.Update(settings => settings.WidgetOpacity = 80);
+            throw new InvalidOperationException("Invalid appearance settings were overwritten.");
+          } catch (System.Text.Json.JsonException) { }
+          if (File.ReadAllText(appearancePath) != """{"language":""") {
+            throw new InvalidOperationException("The original appearance settings were not preserved.");
+          }
+          File.WriteAllText(appearancePath, """{"language":"zh"}""");
           using var zhHost = new NativeDesktopWidgetHost(
             repository, new WidgetConfiguration(), false, new Size(376, 460), WidgetPalette.Dark);
           using var zhMenu = zhHost.CreateContextMenu();
@@ -911,18 +937,19 @@ internal static partial class LifeManagerWidgetSelfTest {
     if (settings.Theme != WidgetThemePreference.Dark) {
       throw new InvalidOperationException("Legacy appearance was not migrated.");
     }
-    settings.Theme = WidgetThemePreference.Light;
-    settings.WidgetOpacity = 35;
-    settings.Customization = new WidgetCustomization {
-      Version = 1,
-      Light = new Dictionary<string, string> {
-        ["background"] = "#F8F7FC", ["surface"] = "#FFFFFF",
-        ["accent"] = "#123456", ["primaryText"] = "#211B35",
-        ["secondaryText"] = "#665F78", ["border"] = "#DCD7E9",
-        ["error"] = "#B63B53",
-      },
-    };
-    store.Save(settings);
+    store.Update(value => {
+      value.Theme = WidgetThemePreference.Light;
+      value.WidgetOpacity = 35;
+      value.Customization = new WidgetCustomization {
+        Version = 1,
+        Light = new Dictionary<string, string> {
+          ["background"] = "#F8F7FC", ["surface"] = "#FFFFFF",
+          ["accent"] = "#123456", ["primaryText"] = "#211B35",
+          ["secondaryText"] = "#665F78", ["border"] = "#DCD7E9",
+          ["error"] = "#B63B53",
+        },
+      };
+    });
     if (store.Load().Theme != WidgetThemePreference.Light ||
         store.Load().WidgetOpacity != 35 ||
         WidgetPalette.FromCustom(store.Load().Customization?.Light,

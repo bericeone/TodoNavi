@@ -8,6 +8,7 @@ import '../../data/app_database.dart';
 import '../../data/life_repository.dart';
 import '../../domain/task_resources.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import 'windows_resource_dialog.dart';
 
 class TaskResourcesSection extends StatefulWidget {
@@ -101,7 +102,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
       for (final file in unique.values) {
         if (await FileSystemEntity.type(file, followLinks: false) !=
             FileSystemEntityType.file) {
-          throw StateError(
+          throw UserFacingStateError(
             tr(
               'Dropped file is missing, inaccessible, or unsupported: $file',
               '拖入的文件缺失、无法访问或不受支持：$file',
@@ -110,7 +111,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
         }
       }
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not link the dropped files.', '无法关联拖入的文件。'));
       return;
     }
     if (!mounted) return;
@@ -198,7 +199,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
         });
       }
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not load the task resources.', '无法加载任务资源。'));
     }
   }
 
@@ -212,7 +213,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
       await action();
       await _reload();
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not update the task resource.', '无法更新任务资源。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -272,12 +273,12 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
             .toLowerCase();
         if (extension.isNotEmpty &&
             !RegExp(r'^\.[a-z0-9]{1,10}$').hasMatch(extension)) {
-          throw StateError(
+          throw UserFacingStateError(
             tr('Attachment type cannot be opened here', '无法在此打开该附件类型'),
           );
         }
         if (_unsafeExtension(extension)) {
-          throw StateError(
+          throw UserFacingStateError(
             tr(
               'Executable or shortcut attachments cannot be opened here',
               '出于安全限制，无法在此打开可执行文件或快捷方式附件',
@@ -334,11 +335,11 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
             ? FileSystemEntityType.file
             : FileSystemEntityType.directory;
         if (kind != expected) {
-          throw StateError(tr('External resource is unavailable', '外部资源不可用'));
+          throw UserFacingStateError(tr('External resource is unavailable', '外部资源不可用'));
         }
         if (resource.kind == TaskResourceKind.externalFile &&
             _unsafeExtension(path.extension(target).toLowerCase())) {
-          throw StateError(
+          throw UserFacingStateError(
             tr(
               'Executable or shortcut files cannot be opened here',
               '出于安全限制，无法在此打开可执行文件或快捷方式',

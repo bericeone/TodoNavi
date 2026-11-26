@@ -1,5 +1,31 @@
 # Progress
 
+## Phase 0 AI Fork Baseline & Groundwork (2026-11-26)
+
+- Selected Fork Option A (schema 22 frozen, profile preserved, automatic
+  upstream update checks disabled via `SoftwareUpdateService.forkUpdatesDisabled`)
+  and DeepSeek (`https://api.deepseek.com/v1`, `deepseek-chat` / `deepseek-reasoner`)
+  as the default OpenAI-compatible preset.
+- Added isolated development runner `tools/ai-dev/isolated-profile.ps1`,
+  verified API mapping `docs/AI_INTEGRATION_MAP.md`, baseline record
+  `docs/AI_BASELINE.md`, upstream patch registry `docs/AI_FORK_PATCHES.md`, and
+  recorded architectural decisions in `docs/DECISIONS.md`.
+
+## Simplified Chinese localization follow-up (2026-11-26)
+
+- Closing the report date picker restores the selected period. Report limits
+  use calendar days, and switching languages preserves the period and totals.
+- The calendar preview scrolls when its localized title and actions need more
+  space. Calendar tests cover switching languages with the month view and the
+  configured first weekday in place.
+- The goal, habit, and report widget tests passed (5 tests), along with 40
+  related calendar, editor, and repository tests. The native widget Release
+  build and isolated persistence self-test passed.
+- The initial full Flutter run exposed older tests that expect English text
+  while the application starts in Chinese, including settings and workspace
+  tests. The focused follow-up covers the four localization modules and their
+  related tests.
+
 ## v1.0.18 widget hotfix published (2026-10-28)
 
 - [Public Windows x64 pre-release v1.0.18](https://github.com/2HIK4/Todorbit/releases/tag/v1.0.18),

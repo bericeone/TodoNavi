@@ -5,6 +5,7 @@ import '../../app/app_controller.dart';
 import '../../data/life_repository.dart';
 import '../../domain/notifications.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../widget/native_widget_service.dart';
 import '../shared/settings_section.dart';
 
@@ -45,7 +46,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
     } catch (failure) {
       if (mounted) {
         setState(() {
-          error = '$failure';
+          error = failureMessage(failure, 'Could not load notification settings.', '无法加载通知设置。');
           loading = false;
         });
       }
@@ -68,7 +69,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
       if (mounted) {
         setState(() {
           saving = false;
-          error = '$failure';
+          error = failureMessage(failure, 'Could not save notification settings.', '无法保存通知设置。');
         });
       }
     }

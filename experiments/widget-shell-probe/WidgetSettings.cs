@@ -83,24 +83,50 @@ internal sealed class AppearanceSettingsStore {
   }
 
   internal AppearanceSettings Load(WidgetThemePreference? legacyTheme = null) {
-    if (!File.Exists(Path)) {
-      var migrated = new AppearanceSettings {
-        Theme = legacyTheme ?? WidgetThemePreference.System,
-      };
-      Save(migrated);
-      return migrated;
-    }
     try {
-      return JsonSerializer.Deserialize<AppearanceSettings>(
-        File.ReadAllText(Path), JsonOptions) ?? new AppearanceSettings();
+      if (File.Exists(Path)) return ReadCurrent();
+      return WriteLocked(() => {
+        if (File.Exists(Path)) return ReadCurrent();
+        var migrated = new AppearanceSettings {
+          Theme = legacyTheme ?? WidgetThemePreference.System,
+        };
+        Save(migrated);
+        return migrated;
+      });
     } catch (JsonException) {
       return new AppearanceSettings();
     }
   }
 
-  internal void Save(AppearanceSettings settings) {
-    var directory = System.IO.Path.GetDirectoryName(Path)!;
-    Directory.CreateDirectory(directory);
+  internal AppearanceSettings ReadCurrent() =>
+    JsonSerializer.Deserialize<AppearanceSettings>(File.ReadAllText(Path), JsonOptions)
+      ?? throw new JsonException("Expected an appearance settings object");
+
+  internal AppearanceSettings Update(Action<AppearanceSettings> change) =>
+    WriteLocked(() => {
+      var settings = File.Exists(Path) ? ReadCurrent() : new AppearanceSettings();
+      change(settings);
+      Save(settings);
+      return settings;
+    });
+
+  private AppearanceSettings WriteLocked(Func<AppearanceSettings> action) {
+    Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+    // The Flutter appearance store locks the same byte before updating this file.
+    using var writeLock = new FileStream(Path + ".lock", FileMode.OpenOrCreate,
+      FileAccess.ReadWrite, FileShare.ReadWrite);
+    for (int attempt = 0; ; attempt++) {
+      try {
+        writeLock.Lock(0, 1);
+        break;
+      } catch (IOException error) when ((error.HResult & 0xffff) == 33 && attempt < 24) {
+        Thread.Sleep(10);
+      }
+    }
+    return action();
+  }
+
+  private void Save(AppearanceSettings settings) {
     var temporary = Path + ".tmp";
     File.WriteAllText(temporary, JsonSerializer.Serialize(settings, JsonOptions));
     File.Move(temporary, Path, overwrite: true);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/native.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/app/privacy_manager.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
@@ -13,7 +14,10 @@ import 'package:life_manager/data/privacy_store.dart';
 import 'package:life_manager/features/settings/privacy_dialog.dart';
 import 'package:life_manager/main.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   late Directory directory;
   late PrivacyStore store;
   final managers = <PrivacyManager>[];
@@ -136,6 +140,7 @@ void main() {
         ),
       );
       await controller.initialize();
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

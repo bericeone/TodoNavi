@@ -9,6 +9,7 @@ import 'package:life_manager/app/app_controller.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/main.dart';
 
 void main() {
@@ -35,6 +36,7 @@ void main() {
       ),
     );
     final controller = AppController(repository);
+    await controller.setLanguage(AppLanguage.en);
     await controller.refresh();
     try {
       await tester.pumpWidget(
@@ -79,6 +81,7 @@ void main() {
       ),
     );
     final controller = AppController(repository);
+    await controller.setLanguage(AppLanguage.en);
     await controller.refresh();
     try {
       await tester.pumpWidget(
@@ -119,6 +122,7 @@ void main() {
     final repository = LifeRepository(database);
     await repository.addTask(const TaskDraft(title: 'Study'));
     final controller = AppController(repository);
+    await controller.setLanguage(AppLanguage.en);
     await controller.refresh();
     try {
       await tester.pumpWidget(

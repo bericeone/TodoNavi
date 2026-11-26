@@ -1,4 +1,5 @@
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 String habitErrorMessage(Object failure) {
   final message = switch (failure) {
@@ -7,8 +8,7 @@ String habitErrorMessage(Object failure) {
     StateError(:final message) => message,
     _ => failure.toString(),
   };
-  if (!AppLocale.isZh) return message;
-  return switch (message) {
+  final translated = switch (message) {
     'Repeat interval must be positive' ||
     'Recurrence interval must be positive' => '重复间隔必须是正整数。',
     'Enter a positive numeric target' ||
@@ -36,6 +36,9 @@ String habitErrorMessage(Object failure) {
     'Remove the rest day before logging' => '请先取消休息日，再记录打卡。',
     'Clear the logged value before resting' => '请先清除当天的打卡记录，再设为休息日。',
     'Rest day changed or habit is archived' => '休息日已更改，或该习惯已归档。',
-    _ => message,
+    _ => null,
   };
+  return translated == null
+      ? failureMessage(failure, 'Could not update the habit.', '无法更新习惯。')
+      : tr(message, translated);
 }

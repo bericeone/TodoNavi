@@ -1,5 +1,20 @@
 # Decisions
 
+- **Optional AI Assistant in Unofficial Fork (2026-11-26):** keep Todorbit
+  offline-first and freeze SQLite schema at version 22 so the native `.NET`
+  Windows widget (`MinimumSchemaVersion = 4`, `MaximumSchemaVersion = 22`) and
+  profile compatibility remain intact. Follow Fork Option A (personal
+  replacement install): disable automatic background update checks against
+  `2HIK4/Todorbit` (`SoftwareUpdateService.forkUpdatesDisabled = true`) while
+  preserving MIT attribution. AI features default to **Off**, require explicit
+  first-run data-egress disclosure, target OpenAI-compatible Chat Completions
+  (DeepSeek preset default), store API keys strictly in `flutter_secure_storage`
+  (excluded from logs, settings transfer, and backups), store AI settings and
+  operation logs in separate profile files outside the main SQLite schema, keep
+  chat history in memory for v1, block all AI activity when
+  `PrivacyManager.locked` is true, and enforce a **ChangeDraft + explicit UI
+  confirmation + ApplyService** boundary (models can never mutate data directly).
+
 - **Widget settings and task notifications (2026-10-28):** keep format-1 widget
   fields additive, with per-kind presets and bounded settings history. Portable
   settings include appearance/order/split/presets, excluding enabled state,

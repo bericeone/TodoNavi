@@ -119,7 +119,7 @@ internal sealed class InlineQuickAddForm : Form {
       DialogResult = DialogResult.OK;
       Close();
     } catch (Exception error) {
-      feedback.Text = error.Message;
+      feedback.Text = WidgetLoc.FailureMessage(error, "Could not add the task.", "无法添加任务。");
       feedback.Visible = true;
       Height = Math.Max(68, Height);
     }

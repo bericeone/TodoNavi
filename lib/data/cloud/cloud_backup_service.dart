@@ -36,7 +36,7 @@ class CloudBackupService {
     if (await file.exists()) {
       final id = (await file.readAsString()).trim();
       if (Uuid.isValidUUID(fromString: id)) return id;
-      throw const CloudFailure('Local cloud profile identifier is invalid.');
+      throw const CloudFailure('Local cloud profile identifier is invalid.', '本地云备份配置标识无效。');
     }
     final id = const Uuid().v4();
     await file.writeAsString(id, flush: true);
@@ -50,7 +50,7 @@ class CloudBackupService {
     required CloudProgress progress,
   }) async {
     if (provider.account == null) {
-      throw const CloudFailure('Connect Google Drive first.');
+      throw const CloudFailure('Connect Google Drive first.', '请先连接 Google Drive。');
     }
     final accountId = provider.account!.id;
     final id = const Uuid().v4();
@@ -74,6 +74,7 @@ class CloudBackupService {
       if (snapshot.bytes > 50 * 1024 * 1024) {
         throw const CloudFailure(
           'Database exceeds the 50 MiB cloud snapshot limit. Use a local backup.',
+          '数据库超过 50 MiB 的云快照限制，请使用本地备份。',
         );
       }
       final bytes = await snapshot.file.readAsBytes();
@@ -87,7 +88,7 @@ class CloudBackupService {
     progress('Encrypting with your recovery passphrase', 0, 0);
     final encrypted = await codec.encrypt(manifest, passphrase);
     if (provider.account?.id != accountId) {
-      throw const CloudFailure('Google account changed. Try again.');
+      throw const CloudFailure('Google account changed. Try again.', 'Google 账号已更改，请重试。');
     }
     return provider.upload(encrypted, {
       'backupId': id,
@@ -113,6 +114,7 @@ class CloudBackupService {
         '${manifest['schema']}' != object.properties['schema']) {
       throw const CloudFailure(
         'Backup manifest does not match the selected cloud object.',
+        '备份清单与所选云备份不匹配。',
       );
     }
     if (manifest['kind'] == 'settings') {
@@ -122,6 +124,7 @@ class CloudBackupService {
     if (schema < 1 || schema > AppDatabase.currentSchemaVersion) {
       throw const CloudFailure(
         'This database schema is not supported by this Todorbit version.',
+        '当前版本的 Todorbit 不支持此数据库结构。',
       );
     }
     final directory = await Directory.systemTemp.createTemp(
@@ -138,7 +141,7 @@ class CloudBackupService {
         appSchemaVersion: AppDatabase.currentSchemaVersion,
       );
       if (staged.schemaVersion != schema) {
-        throw const CloudFailure('Backup schema differs from its manifest.');
+        throw const CloudFailure('Backup schema differs from its manifest.', '备份数据库结构与清单不一致。');
       }
       final summary = await local.summarize(staged);
       // Do not keep a second in-memory base64 database after validation.
@@ -152,7 +155,7 @@ class CloudBackupService {
   Future<void> scheduleRestore(CloudRestorePreview preview) async {
     final snapshot = preview.snapshot;
     if (snapshot == null) {
-      throw const CloudFailure('Select a full database backup.');
+      throw const CloudFailure('Select a full database backup.', '请选择完整数据库备份。');
     }
     // Reuses all managed-file, digest, integrity and schema gates. Startup
     // creates Before Restore and closes native connections before applying.

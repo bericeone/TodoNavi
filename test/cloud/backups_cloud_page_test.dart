@@ -18,6 +18,7 @@ import 'package:life_manager/features/settings/settings_transfer.dart';
 import 'package:life_manager/features/settings/settings_transfer_dialog.dart';
 
 import 'cloud_test_fakes.dart';
+import '../test_locale.dart';
 
 class _LocalFixture extends BackupService {
   _LocalFixture() : super(File('unused-test-profile/life.sqlite'));
@@ -42,6 +43,7 @@ class _LocalFixture extends BackupService {
 }
 
 void main() {
+  useEnglishTestLocale();
   for (final brightness in Brightness.values) {
     testWidgets(
       'backup page ${brightness.name} at 440px and large text keeps offline local controls usable',

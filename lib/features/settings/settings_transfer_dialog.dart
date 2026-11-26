@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../l10n/app_locale.dart';
+import '../../data/cloud/cloud_storage_provider.dart';
+import '../../l10n/failure_message.dart';
+import '../shared/sidebar_items.dart';
 import 'settings_transfer.dart';
 import 'windows_settings_file_dialog.dart';
 
@@ -54,7 +57,21 @@ class _SettingsTransferDialogState
       );
       if (mounted) Navigator.pop(context);
     } catch (error) {
-      if (mounted) setState(() => message = '$error');
+      if (mounted) {
+        setState(
+          () => message = switch (error) {
+            CloudFailure() => tr(
+              error.message,
+              error.chineseMessage ?? '云备份操作未能完成，请重试。',
+            ),
+            _ => failureMessage(
+              error,
+              'Could not upload the settings backup.',
+              '无法上传设置备份。',
+            ),
+          },
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -63,38 +80,80 @@ class _SettingsTransferDialogState
   String _preview(SettingsCategory category, AppController current) {
     final value = imported?.categories[category];
     if (value == null) return '';
+    final keepCurrent = tr('Keep current', '保持当前');
+    String enabled(Object? value) =>
+        value == true ? tr('On', '开启') : tr('Off', '关闭');
     return switch (category) {
       SettingsCategory.widgets => tr(
         'Widget appearance, navigation order, layout and custom presets',
         '小组件外观、导航顺序、布局及自定义预设',
       ),
-      SettingsCategory.appearance => tr(
-        'Theme mode: ${value['mode'] ?? 'keep current'}; light and dark colors plus theme presets',
-        '主题模式：${value['mode'] ?? '保持当前'}；包含浅色/深色配色及主题预设',
-      ),
+      SettingsCategory.appearance => () {
+        final mode = switch (value['mode']) {
+          'system' => tr('System', '跟随系统'),
+          'light' => tr('Light', '浅色'),
+          'dark' => tr('Dark', '深色'),
+          _ => keepCurrent,
+        };
+        return tr(
+          'Theme mode: $mode · Light and dark colors plus theme presets',
+          '主题模式：$mode · 包含浅色和深色配色及主题预设',
+        );
+      }(),
       SettingsCategory.hotkeys => () {
         final raw = value['presets'] as Map<String, dynamic>;
         final names = (raw['presets'] as Map).keys.whereType<String>().toList();
         final conflicts = names
             .where(current.hotkeys.presets.containsKey)
             .length;
+        final active = raw['active'] as String;
+        final label = active == 'Default' ? presetDisplayLabel(active) : active;
         return tr(
-          '${names.length} custom presets; $conflicts name conflicts with current presets; active: ${raw['active']}',
-          '${names.length} 个自定义预设；与当前预设重名 $conflicts 个；当前启用：${presetDisplayLabel('${raw['active']}')}',
+          '${names.length} custom presets · $conflicts name conflicts · Active: $label',
+          '${names.length} 个自定义预设 · $conflicts 个重名 · 当前启用：$label',
         );
       }(),
-      SettingsCategory.calendar => tr(
-        'Content: ${value['content']}; first weekday: ${value['firstWeekday']}; last view: ${value['lastMode'] ?? 'keep current'}',
-        '显示内容：${value['content']}；每周起始日：${weekdayFullLabel(value['firstWeekday'] as int)}；上次视图：${value['lastMode'] ?? '保持当前'}',
-      ),
-      SettingsCategory.navigation => tr(
-        'Sidebar order: ${(value['sidebarOrder'] as List).join(', ')}',
-        '侧边栏顺序：${(value['sidebarOrder'] as List).join('、')}',
-      ),
-      SettingsCategory.taskDisplay => tr(
-        'New task day: ${value['newTaskPlannedDay']}; completed visible: ${value['keepCompletedVisible']}; spelling: ${value['spellCheckEnabled']}; checklist text: ${value['compositionTextDisplay']}',
-        '新任务默认日期：${value['newTaskPlannedDay']}；显示已完成：${value['keepCompletedVisible']}；拼写检查：${value['spellCheckEnabled']}；子任务文本：${value['compositionTextDisplay']}',
-      ),
+      SettingsCategory.calendar => () {
+        final content = switch (value['content']) {
+          'eventsOnly' => tr('Events only', '仅日程事件'),
+          'tasksOnly' => tr('Tasks only', '仅任务'),
+          _ => tr('Tasks and events', '任务与日程事件'),
+        };
+        final firstDay = weekdayFullLabel(value['firstWeekday'] as int);
+        final view = switch (value['lastMode']) {
+          'day' => tr('Day', '日'),
+          'week' => tr('Week', '周'),
+          'month' => tr('Month', '月'),
+          _ => keepCurrent,
+        };
+        return tr(
+          'Content: $content · First weekday: $firstDay · Last view: $view',
+          '显示内容：$content · 每周起始日：$firstDay · 上次视图：$view',
+        );
+      }(),
+      SettingsCategory.navigation => () {
+        final order = (value['sidebarOrder'] as List).cast<String>().map(
+          (name) => sidebarName(WorkspaceView.values.byName(name)),
+        );
+        return tr(
+          'Sidebar order: ${order.join(', ')}',
+          '侧边栏顺序：${order.join('、')}',
+        );
+      }(),
+      SettingsCategory.taskDisplay => () {
+        final plannedDay = value['newTaskPlannedDay'] == 'today'
+            ? tr('Today', '今天')
+            : tr('No date', '无日期');
+        final completed = enabled(value['keepCompletedVisible']);
+        final spelling = enabled(value['spellCheckEnabled']);
+        final composition = value['compositionTextDisplay'] == 'full'
+            ? tr('Full', '完整显示')
+            : tr('Compact', '紧凑显示');
+        return tr(
+          'New task day: $plannedDay · Show completed: $completed · Spelling: $spelling · Checklist text: $composition',
+          '新任务默认日期：$plannedDay · 显示已完成：$completed · 拼写检查：$spelling · 子任务文本：$composition',
+        );
+      }(),
     };
   }
 
@@ -122,9 +181,10 @@ class _SettingsTransferDialogState
     } catch (error) {
       if (mounted) {
         setState(
-          () => message = tr(
-            'Could not import settings: $error',
-            '无法导入设置：$error',
+          () => message = failureMessage(
+            error,
+            'Could not import settings.',
+            '无法导入设置。',
           ),
         );
       }
@@ -156,9 +216,10 @@ class _SettingsTransferDialogState
     } catch (error) {
       if (mounted) {
         setState(
-          () => message = tr(
-            'Could not export settings: $error',
-            '无法导出设置：$error',
+          () => message = failureMessage(
+            error,
+            'Could not export settings.',
+            '无法导出设置。',
           ),
         );
       }
@@ -212,9 +273,10 @@ class _SettingsTransferDialogState
     } catch (error) {
       if (mounted) {
         setState(
-          () => message = tr(
-            'Could not apply all settings: $error',
-            '未能应用全部设置：$error',
+          () => message = failureMessage(
+            error,
+            'Could not apply all settings.',
+            '未能应用全部设置。',
           ),
         );
       }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/icon_picker.dart';
 import '../shared/event_color_picker.dart';
 import '../shared/weekdays.dart';
@@ -233,7 +234,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(tr('Could not add detail type: $error', '无法添加详情类型：$error'))));
+              .showSnackBar(SnackBar(content: Text(failureMessage(error, 'Could not add detail type.', '无法添加详情类型。'))));
         }
         return;
       }
@@ -483,7 +484,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       if (reminderMinutes != null) {
         final companion = NativeWidgetService();
         if (!Platform.isWindows || !companion.isAvailable) {
-          throw StateError(
+          throw UserFacingStateError(
             tr(
               'Event reminders require the packaged Windows tray companion',
               '日程事件提醒需要打包版 Windows 托盘助手支持',
@@ -518,7 +519,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not save event: $error', '无法保存日程事件：$error'),
+              failureMessage(error, 'Could not save event.', '无法保存日程事件。'),
             ),
           ),
         );
@@ -579,7 +580,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not delete event: $error', '无法删除日程事件：$error'),
+              failureMessage(error, 'Could not delete event.', '无法删除日程事件。'),
             ),
           ),
         );
@@ -603,7 +604,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not change lecture: $error', '无法更新此日程：$error'),
+              failureMessage(error, 'Could not update the event.', '无法更新此日程。'),
             ),
           ),
         );
@@ -625,7 +626,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
             content: Text(
               tr(
                 'End "${event.title}" before $endDate? '
-                    'Earlier lectures will remain in the calendar.',
+                    'Earlier events will remain in the calendar.',
                 '在 $endDate 之前结束“${event.title}”？早于该日期的日程仍会保留在日历中。',
               ),
             ),
@@ -645,13 +646,13 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     if (!confirmed) return;
     setState(() => busy = true);
     try {
-      await ref.read(appControllerProvider).endEventSeries(event!);
+      await ref.read(appControllerProvider).endEventSeries(event);
       if (mounted) widget.onClose();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(tr('Could not end series: $error', '无法结束系列：$error')),
+            content: Text(failureMessage(error, 'Could not end series.', '无法结束系列。')),
           ),
         );
       }
@@ -689,7 +690,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not duplicate event: $error', '无法复制日程事件：$error'),
+              failureMessage(error, 'Could not duplicate event.', '无法复制日程事件。'),
             ),
           ),
         );

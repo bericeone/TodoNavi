@@ -9,7 +9,10 @@ import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/domain/time_tracking.dart';
 import 'package:life_manager/features/time_tracking/time_tracking_dialog.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('actual work dialog starts, pauses, and logs manual work', (
     tester,
   ) async {

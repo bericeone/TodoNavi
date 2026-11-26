@@ -99,7 +99,7 @@ internal sealed class LifeManagerWidget : Form {
     addButton.FlatStyle = FlatStyle.Flat;
     addButton.FlatAppearance.BorderColor = palette.AccentBorder;
     addButton.BackColor = palette.Accent;
-    addButton.ForeColor = Color.White;
+    addButton.ForeColor = WidgetEditorStyle.OnAccent(palette);
     addButton.Font = new Font(WidgetLoc.SemiboldFontFamily, 10, FontStyle.Bold);
     addButton.Click += (_, _) => OpenQuickAdd();
 
@@ -271,7 +271,7 @@ internal sealed class LifeManagerWidget : Form {
       Process.Start(new ProcessStartInfo(path) { UseShellExecute = false });
       status.Text = WidgetLoc.Tr("Main app opened", "已打开主程序");
     } catch (Exception error) {
-      ShowError(error.Message);
+      ShowError(WidgetLoc.FailureMessage(error, "Could not open Todorbit.", "无法打开 Todorbit。"));
     }
   }
 
@@ -281,9 +281,9 @@ internal sealed class LifeManagerWidget : Form {
     }
     var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
     if (File.Exists(sibling)) return sibling;
-    throw new FileNotFoundException(WidgetLoc.Tr(
+    throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
       "Pass --app-exe PATH when the main executable is not beside the widget.",
-      "当主程序不在小组件同级目录时，请通过 --app-exe PATH 指定路径。"));
+      "当主程序不在小组件同级目录时，请通过 --app-exe PATH 指定路径。")));
   }
 
   private void RunAction(Action action) {
@@ -293,7 +293,7 @@ internal sealed class LifeManagerWidget : Form {
     try {
       action();
     } catch (Exception error) {
-      ShowError(error.Message);
+      ShowError(WidgetLoc.FailureMessage(error, "The widget action failed.", "小组件操作失败。"));
     } finally {
       busy = false;
       SetControlsEnabled(true);
@@ -446,17 +446,19 @@ internal sealed record WidgetPalette(
       return fallback;
     }
   }
+  // Default dark palette: onetake `tabletop` dark (warm charcoal + vermilion).
   internal static WidgetPalette Dark { get; } = new(
-    Color.FromArgb(23, 20, 32), Color.FromArgb(244, 240, 252),
-    Color.FromArgb(200, 192, 213), Color.FromArgb(37, 33, 49),
-    Color.FromArgb(37, 33, 49), Color.FromArgb(185, 164, 244),
-    Color.FromArgb(185, 164, 244), Color.FromArgb(76, 67, 92),
-    Color.FromArgb(255, 155, 176));
+    Color.FromArgb(0x16, 0x15, 0x13), Color.FromArgb(0xF2, 0xEF, 0xE9),
+    Color.FromArgb(0xA3, 0x9E, 0x94), Color.FromArgb(0x21, 0x1F, 0x1C),
+    Color.FromArgb(0x21, 0x1F, 0x1C), Color.FromArgb(0xFF, 0x6B, 0x4A),
+    Color.FromArgb(0xFF, 0x6B, 0x4A), Color.FromArgb(0x36, 0x33, 0x2E),
+    Color.FromArgb(0xFF, 0x7A, 0x7A));
 
+  // Default light palette: onetake `tabletop` (warm stone + crisp ink + vermilion).
   internal static WidgetPalette Light { get; } = new(
-    Color.FromArgb(248, 247, 252), Color.FromArgb(33, 27, 53),
-    Color.FromArgb(102, 95, 120), Color.White,
-    Color.White, Color.FromArgb(109, 86, 189),
-    Color.FromArgb(109, 86, 189), Color.FromArgb(220, 215, 233),
-    Color.FromArgb(182, 59, 83));
+    Color.FromArgb(0xF2, 0xEF, 0xE9), Color.FromArgb(0x1B, 0x1A, 0x18),
+    Color.FromArgb(0x6D, 0x69, 0x60), Color.White,
+    Color.White, Color.FromArgb(0xD4, 0x40, 0x1F),
+    Color.FromArgb(0xD4, 0x40, 0x1F), Color.FromArgb(0xD5, 0xD0, 0xC6),
+    Color.FromArgb(0xC4, 0x32, 0x2B));
 }

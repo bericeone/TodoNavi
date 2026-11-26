@@ -9,11 +9,14 @@ import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/notifications.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../widget/native_widget_service.dart';
 import 'task_notification_field.dart';
 import '../../domain/task_view_preferences.dart';
 import '../shared/icon_picker.dart';
 import '../shared/checklist_entry.dart';
+import '../shared/onetake_controls.dart';
+import '../../theme/onetake_theme.dart';
 import '../shared/inline_spelling_controller.dart';
 import '../../domain/recurrence.dart';
 import '../calendar/session_editor.dart';
@@ -228,7 +231,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       if (mounted) setState(() => organizationPickerRevision++);
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
+            .showSnackBar(SnackBar(content: Text(failureMessage(error, 'Could not create the category.', '无法创建分类。'))));
       }
     }
   }
@@ -260,7 +263,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       if (mounted) setState(() => organizationPickerRevision++);
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
+            .showSnackBar(SnackBar(content: Text(failureMessage(error, 'Could not create the project.', '无法创建项目。'))));
       }
     }
   }
@@ -546,7 +549,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       if (notificationChanged &&
           notification.enabled &&
           !NativeWidgetService().isAvailable) {
-        throw StateError(
+        throw UserFacingStateError(
           tr(
             'The Windows companion is required for task notifications.',
             '任务提醒通知需要 Windows 配套组件运行。',
@@ -556,7 +559,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       if (notificationChanged &&
           notification.mode == 'custom' &&
           !notification.at!.isAfter(DateTime.now().toUtc())) {
-        throw FormatException(
+        throw UserFacingFormatException(
           tr('Choose a future notification time.', '请选择未来的提醒时间。'),
         );
       }
@@ -568,7 +571,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 s.outcome == SessionOutcome.upcoming &&
                 s.endsAt.isAfter(DateTime.now().toUtc()),
           )) {
-        throw FormatException(
+        throw UserFacingFormatException(
           tr(
             'Add an upcoming work session or choose a custom notification time.',
             '请先添加待开始的工作时段，或选择自定义提醒时间。',
@@ -650,7 +653,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
               .where((task) => task.id == widget.parentTaskId)
               .firstOrNull;
           if (parent == null) {
-            throw StateError(tr('Parent task is unavailable', '父任务不可用'));
+            throw UserFacingStateError(tr('Parent task is unavailable', '父任务不可用'));
           }
           await controller.addSubtask(parent, draft);
         } else if (recurrenceKind == null) {
@@ -680,7 +683,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           if (draftChecklist.isNotEmpty ||
               checklistEntry.text.trim().isNotEmpty ||
               draftSubtasks.isNotEmpty) {
-            throw FormatException(
+            throw UserFacingFormatException(
               tr(
                 'Draft checklist items and subtasks cannot be added to a recurring task yet',
                 '暂不支持在新建循环任务时直接添加草稿检查项和子任务',
@@ -688,7 +691,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             );
           }
           if (draft.scheduledDate == null) {
-            throw FormatException(
+            throw UserFacingFormatException(
               tr('Select a scheduled day for recurrence', '请为循环任务选择计划日期'),
             );
           }
@@ -698,7 +701,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           if (interval == null ||
               interval < 1 ||
               (countText.isNotEmpty && (count == null || count < 1))) {
-            throw FormatException(
+            throw UserFacingFormatException(
               tr('Enter positive recurrence numbers', '请输入大于零的循环数值'),
             );
           }
@@ -767,7 +770,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not save task: $error', '无法保存任务：$error'),
+              failureMessage(error, 'Could not save task.', '无法保存任务。'),
             ),
           ),
         );
@@ -799,7 +802,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     if (cleaned.isEmpty) return null;
     final value = int.tryParse(cleaned);
     if (value == null || value < (allowZero ? 0 : 1)) {
-      throw FormatException(
+      throw UserFacingFormatException(
         tr(
           '$label must be ${allowZero ? 'zero or a positive' : 'a positive'} whole number',
           '$label必须为${allowZero ? '零或正' : '正'}整数',
@@ -910,9 +913,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr(
-                'Could not skip occurrence: $error',
-                '无法跳过本次任务：$error',
+              failureMessage(
+                error,
+                'Could not skip occurrence.',
+                '无法跳过本次任务。',
               ),
             ),
           ),
@@ -942,7 +946,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not resume series: $error', '无法恢复循环系列：$error'),
+              failureMessage(error, 'Could not resume series.', '无法恢复循环系列。'),
             ),
           ),
         );
@@ -1000,9 +1004,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr(
-                'Could not save prerequisites: $error',
-                '无法保存前置任务：$error',
+              failureMessage(
+                error,
+                'Could not save prerequisites.',
+                '无法保存前置任务。',
               ),
             ),
           ),
@@ -1078,12 +1083,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          key: const ValueKey('task-title-field'),
-                          controller: title,
-                          autofocus: widget.task == null,
-                          decoration: InputDecoration(
-                            labelText: tr('Title *', '标题 *'),
+                        child: OnetakeFocusRing(
+                          child: TextField(
+                            key: const ValueKey('task-title-field'),
+                            controller: title,
+                            autofocus: widget.task == null,
+                            decoration: InputDecoration(
+                              labelText: tr('Title *', '标题 *'),
+                            ),
                           ),
                         ),
                       ),
@@ -1113,13 +1120,15 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    key: const ValueKey('task-notes-field'),
-                    controller: notes,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      labelText: tr('Notes', '备注'),
+                  OnetakeFocusRing(
+                    child: TextField(
+                      key: const ValueKey('task-notes-field'),
+                      controller: notes,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        labelText: tr('Notes', '备注'),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1675,15 +1684,17 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: saving ? null : _save,
-            icon: const Icon(Icons.save_outlined),
-            label: Text(
-              saving
-                  ? tr('Saving…', '正在保存…')
-                  : widget.task == null
-                  ? tr('Create task', '创建任务')
-                  : tr('Save changes', '保存更改'),
+          OnetakePressScale(
+            child: FilledButton.icon(
+              onPressed: saving ? null : _save,
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: Text(
+                saving
+                    ? tr('Saving…', '正在保存…')
+                    : widget.task == null
+                    ? tr('Create task', '创建任务')
+                    : tr('Save changes', '保存更改'),
+              ),
             ),
           ),
         ],
@@ -1696,34 +1707,44 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     DateTime? date,
     VoidCallback pick,
     VoidCallback clear,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: pick,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(
-                  date == null ? tr('No date', '无日期') : localDate(date),
-                  overflow: TextOverflow.ellipsis,
+  ) {
+    final ot = OnetakeTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: pick,
+                  icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                  label: Text(
+                    date == null ? tr('No date', '无日期') : localDate(date),
+                    overflow: TextOverflow.ellipsis,
+                    style: date == null
+                        ? null
+                        : ot.monoStyle.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: ot.ink,
+                          ),
+                  ),
                 ),
               ),
-            ),
-            if (date != null)
-              IconButton(
-                tooltip: tr('Clear $label', '清除$label'),
-                onPressed: clear,
-                icon: const Icon(Icons.close, size: 18),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
+              if (date != null)
+                IconButton(
+                  tooltip: tr('Clear $label', '清除$label'),
+                  onPressed: clear,
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

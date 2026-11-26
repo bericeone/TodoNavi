@@ -25,12 +25,14 @@ class CloudBackupCodec {
     if (passphrase.length < 12 || utf8.encode(passphrase).length > 1024) {
       throw const CloudFailure(
         'Use a recovery passphrase of 12–1024 characters.',
+        '恢复口令必须包含 12 至 1024 个字符。',
       );
     }
     final plaintext = utf8.encode(jsonEncode(package));
     if (plaintext.length > maxPlaintextBytes) {
       throw const CloudFailure(
         'This profile is too large for the cloud backup format (70 MiB package limit).',
+        '此配置的数据过大，超出云备份 70 MiB 的文件大小限制。',
       );
     }
     final salt = SecretKeyData.random(length: 16).bytes;
@@ -69,6 +71,7 @@ class CloudBackupCodec {
         utf8.encode(passphrase).length > 1024) {
       throw const CloudFailure(
         'Invalid encrypted backup or recovery passphrase.',
+        '加密备份或恢复口令无效。',
       );
     }
     try {
@@ -100,6 +103,7 @@ class CloudBackupCodec {
     } catch (_) {
       throw const CloudFailure(
         'Cannot open this backup. The passphrase is wrong, the file is damaged, or its format is unsupported.',
+        '无法打开此备份。请检查口令是否正确、文件是否损坏，以及格式是否受支持。',
       );
     }
   }

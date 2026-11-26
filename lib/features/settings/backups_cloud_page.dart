@@ -14,6 +14,7 @@ import '../../data/cloud/cloud_storage_provider.dart';
 import '../../data/cloud/google_drive_auth.dart';
 import '../../data/cloud/google_drive_provider.dart';
 import '../../l10n/app_locale.dart';
+import '../shared/date_labels.dart';
 import 'backup_dialog.dart';
 import 'settings_transfer.dart';
 import 'settings_transfer_dialog.dart';
@@ -98,18 +99,23 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
   }
 
   void _progress(String value, int done, int total) {
-    if (mounted) {
-      cloudProgress.value = (
-        stage: value,
-        fraction: total > 0 ? done / total : null,
-      );
-    }
-    if (mounted) {
-      setState(() {
-        stage = value;
-        progress = total > 0 ? done / total : null;
-      });
-    }
+    if (!mounted) return;
+    final label = tr(value, switch (value) {
+      'Creating verified SQLite snapshot' => '正在创建并校验 SQLite 快照',
+      'Encrypting with your recovery passphrase' => '正在使用恢复口令加密',
+      'Decrypting and validating backup' => '正在解密并校验备份',
+      'Uploading encrypted backup' => '正在上传加密备份',
+      'Verifying stored backup' => '正在校验已存储的备份',
+      'Verifying remote content' => '正在校验远程内容',
+      'Downloading encrypted backup' => '正在下载加密备份',
+      _ => '正在处理…',
+    });
+    final fraction = total > 0 ? done / total : null;
+    cloudProgress.value = (stage: label, fraction: fraction);
+    setState(() {
+      stage = label;
+      progress = fraction;
+    });
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -127,7 +133,10 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
       if (mounted) {
         setState(
           () => error = switch (failure) {
-            CloudFailure() => failure.message,
+            CloudFailure() => tr(
+              failure.message,
+              failure.chineseMessage ?? '云备份操作未能完成，请重试。',
+            ),
             SocketException() || http.ClientException() => tr(
               'Network unavailable. Local backups remain available. Try again when connected.',
               '网络不可用。本地备份仍可使用，请在连接网络后重试。',
@@ -322,7 +331,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           // Keep the category dialog open on upload failures/cancellation.
           final passphrase = await _passphrase(create: true);
           if (passphrase == null || !mounted) {
-            throw CloudFailure(tr('Backup canceled.', '备份已取消。'));
+            throw const CloudFailure('Backup canceled.', '备份已取消。');
           }
           Object? failure;
           await _run(() async {
@@ -348,11 +357,9 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             }
           });
           if (failure != null) {
-            throw CloudFailure(
-              tr(
-                'Settings backup failed. Close this dialog to review the error.',
-                '设置备份失败。请关闭此对话框以查看错误详情。',
-              ),
+            throw const CloudFailure(
+              'Settings backup failed. Close this dialog to review the error.',
+              '设置备份失败。请关闭此对话框以查看错误详情。',
             );
           }
         },
@@ -381,7 +388,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             'Backup: ${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
                 'Source profile: ${preview.manifest['profileId']}\n'
                 'Target profile: ${service!.local.databaseFile.parent.path}\n\n'
-                '${preview.summary?.description}\n\n'
+                '${backupSummaryLabel(preview.summary)}\n\n'
                 'This replaces all database records and the included personalization after you close and reopen Todorbit. It does not merge tasks. '
                 'A verified local Before Restore database backup is created first. '
                 'Current personalization is saved separately as JSON. Credentials and privacy controls stay on this device. '
@@ -390,7 +397,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             '备份时间：${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
                 '来源配置：${preview.manifest['profileId']}\n'
                 '目标配置：${service!.local.databaseFile.parent.path}\n\n'
-                '${preview.summary?.description}\n\n'
+                '${backupSummaryLabel(preview.summary)}\n\n'
                 '关闭并重新打开 Todorbit 后，此操作将替换所有数据库记录及所含个性化设置，不会合并任务。'
                 '系统会先自动创建一份经过校验的“恢复前”本地数据库备份，并将当前个性化设置另存为 JSON 文件。'
                 '登录凭据与隐私控制仍保留在本机。外部关联文件未打包在内，恢复后可能需要重新关联。'
@@ -473,7 +480,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
               (int.tryParse(item.properties['schema'] ?? '') ?? 9999) <=
                   AppDatabase.currentSchemaVersion));
 
-  String _date(DateTime value) => value.toLocal().toString().split('.').first;
+  String _date(DateTime value) => localDateTimeLabel(context, value);
   String _kindLabel(CloudBackupKind? kind) => switch (kind) {
     CloudBackupKind.full => tr('full', '完整备份'),
     CloudBackupKind.settings => tr('settings', '设置备份'),
@@ -608,11 +615,9 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                             .chooseImport();
                         if (file == null) return;
                         if (await file.length() > 16 * 1024) {
-                          throw CloudFailure(
-                            tr(
-                              'Desktop OAuth configuration exceeds 16 KiB.',
-                              '桌面端 OAuth 配置文件超过 16 KiB。',
-                            ),
+                          throw const CloudFailure(
+                            'Desktop OAuth configuration exceeds 16 KiB.',
+                            '桌面端 OAuth 配置文件超过 16 KiB。',
                           );
                         }
                         await auth!.importClientConfiguration(

@@ -43,8 +43,9 @@ abstract interface class CloudStorageProvider {
 }
 
 class CloudFailure implements Exception {
-  const CloudFailure(this.message);
+  const CloudFailure(this.message, [this.chineseMessage]);
   final String message;
+  final String? chineseMessage;
   @override
   String toString() => message;
 }

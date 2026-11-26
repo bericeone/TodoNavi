@@ -6,7 +6,10 @@ import 'package:life_manager/data/widget_configuration_store.dart';
 import 'package:life_manager/domain/widget_configuration.dart';
 import 'package:life_manager/features/shared/download_size.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   test(
     'production widget enabled flags survive reload and additive migration',
     () async {

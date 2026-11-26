@@ -6,11 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/main.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('one task stays one row and checkbox through repeated hover', (
     tester,
   ) async {
@@ -22,6 +26,7 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -78,6 +83,7 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

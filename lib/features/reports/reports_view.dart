@@ -20,6 +20,7 @@ class ReportsView extends ConsumerStatefulWidget {
 }
 
 class _ReportsViewState extends ConsumerState<ReportsView> {
+  final _periodFieldKey = GlobalKey<FormFieldState<_Period>>();
   _Period period = _Period.month;
   DateTimeRange? customRange;
 
@@ -44,17 +45,24 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
         '报表日期范围（最多 366 天）',
       ),
     );
-    if (chosen == null) return;
-    if (chosen.duration.inDays > 365) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              tr('Choose a range of at most 366 days.', '请选择不超过 366 天的日期范围。'),
-            ),
+    if (!mounted) return;
+    if (chosen == null) {
+      _periodFieldKey.currentState?.reset();
+      return;
+    }
+    final span = RecurrenceRule.daysBetween(
+      localDate(chosen.start),
+      localDate(chosen.end),
+    );
+    if (span > 365) {
+      _periodFieldKey.currentState?.reset();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('Choose a range of at most 366 days.', '请选择不超过 366 天的日期范围。'),
           ),
-        );
-      }
+        ),
+      );
       return;
     }
     setState(() {
@@ -143,7 +151,7 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
             SizedBox(
               width: 170,
               child: AnchoredSelectField<_Period>(
-                key: ValueKey(period),
+                key: _periodFieldKey,
                 initialValue: period,
                 onChanged: (value) {
                   if (value != null) _setPeriod(value);

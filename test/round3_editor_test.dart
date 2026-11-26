@@ -10,7 +10,10 @@ import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/shared/icon_picker.dart';
 import 'package:life_manager/features/workspace/task_editor.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   test('all registered icon choices have unique keys and known fallbacks', () {
     expect(builtInIcons.length, greaterThan(20));
     for (final entry in builtInIcons.entries) {

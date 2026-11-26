@@ -6,6 +6,7 @@ import '../../domain/models.dart';
 import '../../domain/task_composition.dart';
 import '../../domain/task_view_preferences.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/inline_spelling_controller.dart';
 import '../shared/checklist_entry.dart';
 import 'checklist_item_dialog.dart';
@@ -46,7 +47,7 @@ class _TaskCompositionSectionState
       await action();
       if (mounted) setState(() => error = null);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not update the task details.', '无法更新任务详情。'));
     }
   }
 

@@ -13,6 +13,7 @@ class AppearancePreferenceStore {
   AppearancePreferenceStore(this.file);
 
   final File file;
+  Future<void> _pendingWrites = Future<void>.value();
 
   static Future<AppearancePreferenceStore> openDefault() async {
     final directory = ProfilePaths.activeDirectory();
@@ -22,29 +23,31 @@ class AppearancePreferenceStore {
     );
   }
 
-  Future<ThemeModePreference> load() async {
-    final name = (await _read())['theme']?.toString().toLowerCase();
+  Future<ThemeModePreference> load() async => _theme(await _read());
+
+  ThemeModePreference _theme(Map<String, dynamic> data) {
+    final name = data['theme']?.toString().toLowerCase();
     return ThemeModePreference.values.firstWhere(
       (item) => item.name == name,
       orElse: () => ThemeModePreference.system,
     );
   }
 
-  Future<void> save(ThemeModePreference theme) async {
-    await _write({...await _read(), 'theme': theme.name});
-  }
+  Future<void> save(ThemeModePreference theme) =>
+      _update({'theme': theme.name});
 
   Future<AppLanguage> loadLanguage() async {
     final code = (await _read())['language']?.toString();
     return AppLanguage.fromCode(code);
   }
 
-  Future<void> saveLanguage(AppLanguage language) async {
-    await _write({...await _read(), 'language': language.code});
-  }
+  Future<void> saveLanguage(AppLanguage language) =>
+      _update({'language': language.code});
 
-  Future<ThemeCustomization> loadCustomization() async {
-    final data = await _read();
+  Future<ThemeCustomization> loadCustomization() async =>
+      _customization(await _read());
+
+  ThemeCustomization _customization(Map<String, dynamic> data) {
     final value = data['customization'];
     try {
       final parsed = value == null
@@ -59,13 +62,26 @@ class AppearancePreferenceStore {
     }
   }
 
-  Future<void> saveCustomization(ThemeCustomization value) async {
-    await _write({
-      ...await _read(),
-      'customization': value.toJson(),
-      'widgetOpacity': value.widgetOpacity,
-    });
+  Future<
+    ({
+      ThemeModePreference theme,
+      AppLanguage language,
+      ThemeCustomization customization,
+    })
+  >
+  loadAppearance({bool requireValid = false}) async {
+    final data = await _read(requireValid: requireValid);
+    return (
+      theme: _theme(data),
+      language: AppLanguage.fromCode(data['language']?.toString()),
+      customization: _customization(data),
+    );
   }
+
+  Future<void> saveCustomization(ThemeCustomization value) => _update({
+    'customization': value.toJson(),
+    'widgetOpacity': value.widgetOpacity,
+  });
 
   Future<TaskViewPreferences> loadTaskViewPreferences() async {
     final data = await _read();
@@ -81,22 +97,18 @@ class AppearancePreferenceStore {
     );
   }
 
-  Future<void> saveTaskViewPreferences(TaskViewPreferences value) async {
-    await _write({
-      ...await _read(),
-      'newTaskPlannedDay': value.newTaskPlannedDay.name,
-      'keepCompletedVisible': value.keepCompletedVisible,
-      'spellCheckEnabled': value.spellCheckEnabled,
-      'compositionTextDisplay': value.compositionTextDisplay.name,
-    });
-  }
+  Future<void> saveTaskViewPreferences(TaskViewPreferences value) => _update({
+    'newTaskPlannedDay': value.newTaskPlannedDay.name,
+    'keepCompletedVisible': value.keepCompletedVisible,
+    'spellCheckEnabled': value.spellCheckEnabled,
+    'compositionTextDisplay': value.compositionTextDisplay.name,
+  });
 
   Future<HotkeyPreferences> loadHotkeys() async =>
       HotkeyPreferences.fromJson((await _read())['hotkeys']);
 
-  Future<void> saveHotkeys(HotkeyPreferences value) async {
-    await _write({...await _read(), 'hotkeys': value.toJson()});
-  }
+  Future<void> saveHotkeys(HotkeyPreferences value) =>
+      _update({'hotkeys': value.toJson()});
 
   Future<int> loadFirstWeekday() async {
     final value = (await _read())['firstWeekday'];
@@ -105,7 +117,7 @@ class AppearancePreferenceStore {
 
   Future<void> saveFirstWeekday(int value) async {
     if (value < 1 || value > 7) throw ArgumentError.value(value);
-    await _write({...await _read(), 'firstWeekday': value});
+    await _update({'firstWeekday': value});
   }
 
   Future<String?> loadLastCalendarMode() async {
@@ -119,7 +131,7 @@ class AppearancePreferenceStore {
     if (!const ['day', 'week', 'month'].contains(value)) {
       throw ArgumentError.value(value);
     }
-    await _write({...await _read(), 'lastCalendarMode': value});
+    await _update({'lastCalendarMode': value});
   }
 
   Future<List<String>> loadSidebarOrder(List<String> defaults) async {
@@ -129,29 +141,44 @@ class AppearancePreferenceStore {
     return [...saved, ...defaults.where((item) => !saved.contains(item))];
   }
 
-  Future<void> saveSidebarOrder(List<String> value) async {
-    await _write({...await _read(), 'sidebarOrder': value});
+  Future<void> saveSidebarOrder(List<String> value) =>
+      _update({'sidebarOrder': List.of(value)});
+
+  Future<void> _update(Map<String, dynamic> changes) {
+    final write = _pendingWrites.then((_) async {
+      await file.parent.create(recursive: true);
+      // The Windows companion locks the same byte before updating this file.
+      final lock = await File('${file.path}.lock').open(mode: FileMode.append);
+      try {
+        await lock.lock(FileLock.blockingExclusive, 0, 1);
+        await _write({...await _read(requireValid: true), ...changes});
+      } finally {
+        await lock.close();
+      }
+    });
+    _pendingWrites = write.then<void>((_) {}, onError: (Object _) {});
+    return write;
   }
 
-  Future<Map<String, dynamic>> _read() async {
+  Future<Map<String, dynamic>> _read({bool requireValid = false}) async {
     if (!await file.exists()) return {};
     try {
       final value = jsonDecode(await file.readAsString());
       if (value is Map<String, dynamic>) return value;
+      throw const FormatException('Expected an appearance settings object');
     } on FormatException {
-      // Interrupted writes leave safe defaults in memory.
+      if (requireValid) rethrow;
+      // Use defaults for display while preserving the original file.
     }
     return {};
   }
 
   Future<void> _write(Map<String, dynamic> value) async {
-    await file.parent.create(recursive: true);
     final temporary = File('${file.path}.dart.tmp');
     await temporary.writeAsString(
       const JsonEncoder.withIndent('  ').convert(value),
       flush: true,
     );
-    await temporary.copy(file.path);
-    await temporary.delete();
+    await temporary.rename(file.path);
   }
 }

@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'features/shared/week_start_localizations.dart';
 import 'features/shared/desktop_tooltip_theme.dart';
 import 'l10n/app_locale.dart';
+import 'l10n/failure_message.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,8 @@ import 'data/privacy_store.dart';
 import 'data/profile_paths.dart';
 import 'data/software_update_service.dart';
 import 'domain/appearance.dart';
+import 'theme/onetake_theme.dart';
+import 'features/shared/onetake_motion.dart';
 import 'features/workspace/workspace.dart';
 import 'features/settings/privacy_dialog.dart';
 import 'features/settings/settings_transfer.dart';
@@ -39,6 +42,14 @@ Future<void> _startApplication(
   bool migrationApproved = false,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppearancePreferenceStore? earlyAppearanceStore;
+  try {
+    earlyAppearanceStore = await AppearancePreferenceStore.openDefault();
+    AppLocale.current = await earlyAppearanceStore.loadLanguage();
+  } catch (failure) {
+    AppLocale.current = AppLanguage.zh;
+    debugPrint('Could not load the display language at startup: $failure');
+  }
   final privacyStore = await PrivacyStore.openDefault();
   late final PrivacySettings privacySettings;
   try {
@@ -49,6 +60,9 @@ Future<void> _startApplication(
   } catch (_) {
     runApp(
       MaterialApp(
+        locale: AppLocale.locale,
+        supportedLocales: _supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Scaffold(
           body: Center(
             child: Text(
@@ -103,14 +117,19 @@ Future<void> _startApplication(
         backupService: backupService,
         hasPendingRestore: await backupService.hasScheduledRestore(),
         arguments: args,
-        failure: '$failure',
+        failure: failureMessage(
+          failure,
+          'Could not prepare the Todorbit database.',
+          '无法准备 Todorbit 数据库。',
+        ),
       ),
     );
     return;
   }
   final privacy = PrivacyManager(privacyStore, privacySettings);
   privacy.startInactivityCheck();
-  final appearanceStore = await AppearancePreferenceStore.openDefault();
+  final appearanceStore =
+      earlyAppearanceStore ?? await AppearancePreferenceStore.openDefault();
   final calendarPreferenceStore = await CalendarPreferenceStore.openDefault();
   final controller = AppController(
     LifeRepository(database),
@@ -141,13 +160,15 @@ Future<void> _startApplication(
         hasPendingRestore: await backupService.hasScheduledRestore(),
         arguments: args,
         failure: controllerInitialized
-            ? tr(
-                'Database opened, but restored personalization could not be finalized: $failure',
-                '数据库已打开，但无法完成个性化设置恢复：$failure',
+            ? failureMessage(
+                failure,
+                'Database opened, but restored personalization could not be finalized.',
+                '数据库已打开，但无法完成个性化设置恢复。',
               )
-            : tr(
-                'Database or profile settings could not be loaded: $failure',
-                '无法加载数据库或配置文件设置：$failure',
+            : failureMessage(
+                failure,
+                'Database or profile settings could not be loaded.',
+                '无法加载数据库或配置文件设置。',
               ),
         databaseOpened: controllerInitialized,
       ),
@@ -159,7 +180,9 @@ Future<void> _startApplication(
   } catch (_) {
     // A status receipt must never block access to a verified database.
   }
-  if (Platform.isWindows) unawaited(_checkUpdatesInBackground());
+  if (Platform.isWindows && !SoftwareUpdateService.forkUpdatesDisabled) {
+    unawaited(_checkUpdatesInBackground());
+  }
   if (Platform.isWindows) {
     final companion = NativeWidgetService();
     if (companion.isAvailable && kReleaseMode) {
@@ -257,6 +280,8 @@ Future<void> _checkUpdatesInBackground() async {
   }
 }
 
+const _supportedLocales = [Locale('zh', 'CN'), Locale('en', 'US')];
+
 class _MigrationApprovalApp extends StatefulWidget {
   const _MigrationApprovalApp({
     required this.arguments,
@@ -274,6 +299,9 @@ class _MigrationApprovalAppState extends State<_MigrationApprovalApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    locale: AppLocale.locale,
+    supportedLocales: _supportedLocales,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Scaffold(
       body: Center(
         child: SizedBox(
@@ -355,7 +383,11 @@ class _StartupFailureAppState extends State<_StartupFailureApp> {
     } catch (failure) {
       if (mounted) {
         setState(() {
-          error = '$failure';
+          error = failureMessage(
+            failure,
+            'Could not cancel the scheduled restore.',
+            '无法取消已安排的恢复。',
+          );
           busy = false;
         });
       }
@@ -364,6 +396,9 @@ class _StartupFailureAppState extends State<_StartupFailureApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    locale: AppLocale.locale,
+    supportedLocales: _supportedLocales,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Scaffold(
       body: Center(
         child: Padding(
@@ -482,11 +517,17 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
     final file = widget.databaseFile;
     if (Platform.isWindows && file != null) {
       _databaseChanges = file.parent.watch().listen((event) {
-        final changed = event.path.toLowerCase();
-        final databaseChanged = changed.startsWith(file.path.toLowerCase());
+        final changed = [
+          event.path.toLowerCase(),
+          if (event case FileSystemMoveEvent(destination: final destination?))
+            destination.toLowerCase(),
+        ];
+        final databaseChanged = changed.any(
+          (path) => path.startsWith(file.path.toLowerCase()),
+        );
         final appearanceChanged =
             widget.appearanceFile != null &&
-            changed == widget.appearanceFile!.path.toLowerCase();
+            changed.contains(widget.appearanceFile!.path.toLowerCase());
         if (!databaseChanged && !appearanceChanged) return;
         _databaseRefreshPending |= databaseChanged;
         _appearanceRefreshPending |= appearanceChanged;
@@ -542,7 +583,7 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
     };
     return MaterialApp(
       locale: language.locale,
-      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
+      supportedLocales: _supportedLocales,
       localizationsDelegates: [
         WeekStartLocalizationsDelegate(controller.firstWeekday),
         GlobalWidgetsLocalizations.delegate,
@@ -551,6 +592,8 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
       title: 'Todorbit',
       debugShowCheckedModeBanner: false,
       themeMode: mode,
+      themeAnimationDuration: OnetakeMotion.themeMorph,
+      themeAnimationCurve: Curves.easeOutCubic,
       theme: _theme(
         Brightness.light,
         ref.watch(appControllerProvider).customization.light,
@@ -598,76 +641,175 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
   }
 
   ThemeData _theme(Brightness brightness, ThemePalette palette) {
-    // Custom colors replace the seed's tonal backgrounds. Select the stronger
-    // black/white contrast for their foregrounds as well (at least 4.5:1).
-    Color foregroundOn(Color background) {
-      final luminance = background.computeLuminance();
-      return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05)
-          ? Colors.black
-          : Colors.white;
-    }
+    final ot = OnetakeTheme.fromPalette(brightness, palette);
+    final isDark = brightness == Brightness.dark;
+    final foregroundOn = OnetakeTheme.readableOn;
+
+    // Keep ColorScheme containers opaque so callers using `.withValues(alpha:)`
+    // soften the tint rather than accidentally amplifying alpha on `accent`.
+    final primaryContainer = Color.lerp(
+      ot.cardSurface,
+      ot.accent,
+      isDark ? 0.22 : 0.11,
+    )!;
+    final errorContainer = Color.lerp(
+      ot.cardSurface,
+      ot.error,
+      isDark ? 0.22 : 0.10,
+    )!;
 
     final scheme =
         ColorScheme.fromSeed(
           seedColor: palette['accent'],
           brightness: brightness,
         ).copyWith(
-          surface: palette['surface'],
-          onSurface: palette['primaryText'],
-          onSurfaceVariant: palette['secondaryText'],
-          primary: palette['accent'],
-          onPrimary: foregroundOn(palette['accent']),
-          outline: palette['border'],
-          outlineVariant: palette['border'],
-          error: palette['error'],
-          onError: foregroundOn(palette['error']),
+          surface: ot.cardSurface,
+          surfaceContainerLowest: ot.deepSurface,
+          surfaceContainerLow: ot.deepSurface,
+          surfaceContainer: ot.cardSurface,
+          surfaceContainerHigh: ot.cardSurface,
+          surfaceContainerHighest: ot.deepSurface,
+          onSurface: ot.ink,
+          onSurfaceVariant: ot.mute,
+          primary: ot.accent,
+          onPrimary: foregroundOn(ot.accent),
+          primaryContainer: primaryContainer,
+          onPrimaryContainer: ot.ink,
+          secondary: ot.ink,
+          onSecondary: foregroundOn(ot.ink),
+          secondaryContainer: ot.deepSurface,
+          onSecondaryContainer: ot.ink,
+          outline: ot.hairlineStrong,
+          outlineVariant: ot.hairline,
+          error: ot.error,
+          onError: foregroundOn(ot.error),
+          errorContainer: errorContainer,
+          onErrorContainer: ot.error,
         );
-    const fontFallback = <String>[
-      'Microsoft YaHei UI',
-      'Microsoft YaHei',
-      'Segoe UI',
-    ];
+
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      fontFamilyFallback: fontFallback,
+      fontFamily: 'Inter',
+      fontFamilyFallback: OnetakeTheme.sansFallback,
     );
     final text = base.textTheme;
     return ThemeData(
       useMaterial3: true,
-      fontFamilyFallback: fontFallback,
+      fontFamily: 'Inter',
+      fontFamilyFallback: OnetakeTheme.sansFallback,
+      extensions: <ThemeExtension<dynamic>>[ot],
       visualDensity: ref.read(appControllerProvider).customization.compact
           ? VisualDensity.compact
           : VisualDensity.standard,
       colorScheme: scheme,
       tooltipTheme: desktopTooltipTheme(scheme),
-      scaffoldBackgroundColor: palette['background'],
+      scaffoldBackgroundColor: ot.ground,
+      splashFactory: InkSparkle.splashFactory,
+      hoverColor: ot.ink.withValues(alpha: isDark ? 0.06 : 0.04),
+      highlightColor: ot.ink.withValues(alpha: isDark ? 0.08 : 0.05),
       textTheme: text.copyWith(
         headlineMedium: text.headlineMedium?.copyWith(
-          fontSize: 26,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.4,
+          fontSize: 28,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.65,
+          height: 1.15,
+          color: ot.ink,
         ),
-        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-        bodySmall: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        titleLarge: text.titleLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.35,
+          color: ot.ink,
+        ),
+        titleMedium: text.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+          color: ot.ink,
+        ),
+        titleSmall: text.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
+          color: ot.ink,
+        ),
+        bodyMedium: text.bodyMedium?.copyWith(color: ot.ink, height: 1.4),
+        bodySmall: text.bodySmall?.copyWith(color: ot.mute, height: 1.4),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BorderSide(color: ot.accent, width: 1.5);
+          }
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)) {
+            return BorderSide(color: ot.accent, width: 1.6);
+          }
+          return BorderSide(color: ot.hairlineStrong, width: 1.5);
+        }),
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return ot.accent;
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStatePropertyAll(foregroundOn(ot.accent)),
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered)) return ot.accentSoft;
+          if (states.contains(WidgetState.focused) ||
+              states.contains(WidgetState.pressed)) {
+            return ot.accentGlow;
+          }
+          return null;
+        }),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return foregroundOn(ot.accent);
+          }
+          return ot.mute;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return ot.accent;
+          return ot.deepSurface;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.transparent;
+          return ot.hairlineStrong;
+        }),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        filled: true,
+        fillColor: ot.cardSurface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: ot.hairline),
+        ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: ot.hairline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: scheme.primary, width: 2),
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: scheme.primary, width: 1.75),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: ot.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: ot.error, width: 1.75),
         ),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
+          horizontal: 13,
           vertical: 11,
         ),
-        helperStyle: TextStyle(color: scheme.onSurfaceVariant),
+        labelStyle: TextStyle(color: ot.mute, fontWeight: FontWeight.w500),
+        floatingLabelStyle: TextStyle(
+          color: ot.accent,
+          fontWeight: FontWeight.w600,
+        ),
+        helperStyle: TextStyle(color: ot.mute),
       ),
       expansionTileTheme: const ExpansionTileThemeData(
         childrenPadding: EdgeInsets.symmetric(vertical: 12),
@@ -675,38 +817,174 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
         collapsedShape: Border(),
       ),
       cardTheme: CardThemeData(
+        color: ot.cardSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: ot.hairline),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: ot.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: ot.hairline),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: ot.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: Colors.black.withValues(alpha: isDark ? 0.55 : 0.14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: ot.hairline),
+        ),
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(ot.cardSurface),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: ot.hairline),
+            ),
+          ),
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: ot.cardSurface,
+        selectedColor: ot.accentSoft,
+        side: BorderSide(color: ot.hairline),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(
+          color: ot.ink,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(0, 38)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 16),
           ),
+          elevation: const WidgetStatePropertyAll(0),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return ot.deepSurface;
+            }
+            if (states.contains(WidgetState.pressed)) {
+              return ot.accent;
+            }
+            return ot.primaryActionBg;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return ot.mute.withValues(alpha: 0.6);
+            }
+            if (states.contains(WidgetState.pressed)) {
+              return foregroundOn(ot.accent);
+            }
+            return ot.primaryActionFg;
+          }),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: 'Inter',
+              fontFamilyFallback: OnetakeTheme.sansFallback,
+              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+              letterSpacing: -0.1,
+            ),
+          ),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(0, 38)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 14),
           ),
-          side: BorderSide(color: scheme.outlineVariant),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return Colors.transparent;
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return ot.ground;
+            }
+            return ot.cardSurface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return ot.mute.withValues(alpha: 0.5);
+            }
+            return ot.ink;
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return BorderSide(color: ot.hairline.withValues(alpha: 0.6));
+            }
+            if (states.contains(WidgetState.hovered) ||
+                states.contains(WidgetState.focused)) {
+              return BorderSide(color: ot.hairlineStrong);
+            }
+            return BorderSide(color: ot.hairline);
+          }),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: 'Inter',
+              fontFamilyFallback: OnetakeTheme.sansFallback,
+              fontWeight: FontWeight.w500,
+              fontSize: 13.5,
+            ),
+          ),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: ot.ink,
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return ot.cardSurface;
+            return ot.deepSurface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return ot.ink;
+            return ot.mute;
+          }),
+          side: WidgetStatePropertyAll(BorderSide(color: ot.hairline)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isDark ? ot.cardSurface : ot.ink,
+        contentTextStyle: TextStyle(
+          color: isDark ? ot.ink : ot.cardSurface,
+          fontSize: 13,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: isDark ? BorderSide(color: ot.hairline) : BorderSide.none,
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
+        color: ot.hairline,
         thickness: 1,
+        space: 1,
       ),
     );
   }

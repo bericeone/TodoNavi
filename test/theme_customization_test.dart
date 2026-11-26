@@ -67,9 +67,20 @@ void main() {
       ThemePalette.light['surface'],
     );
     expect(bad.contrast('primaryText', 'surface'), closeTo(1, 0.01));
-    expect(
-      ThemePalette.light.contrast('primaryText', 'surface'),
-      greaterThan(4.5),
-    );
+    for (final preset in [
+      ThemePalette.light,
+      ThemePalette.dark,
+      ThemePalette.nightViolet,
+      ThemePalette.paper,
+      ThemePalette.ember,
+      ThemePalette.classicLight,
+      ThemePalette.classicDark,
+      ThemePalette.ocean,
+      ThemePalette.dusk,
+    ]) {
+      expect(preset.contrast('primaryText', 'surface'), greaterThan(4.5));
+      expect(preset.contrast('primaryText', 'background'), greaterThan(4.5));
+      expect(preset.contrast('secondaryText', 'surface'), greaterThan(3.0));
+    }
   });
 }

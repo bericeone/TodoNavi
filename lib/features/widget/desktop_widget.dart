@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../data/profile_paths.dart';
+import '../../domain/appearance.dart';
 import '../../domain/models.dart';
+import '../../theme/onetake_theme.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 /// Small second-process UI used only for desktop attachment feasibility.
 /// Native runner owns positioning and attachment; this widget owns data actions.
@@ -25,20 +28,34 @@ class DesktopWidgetApp extends StatelessWidget {
   final Directory? diagnosticsDirectory;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: tr('Todorbit Widget', 'Todorbit 小组件'),
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5365B5)),
-    ),
-    home: _DesktopWidgetHome(
-      onExit: onExit,
-      onOpenApp: onOpenApp,
-      diagnostics: diagnostics,
-      diagnosticsDirectory: diagnosticsDirectory,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final palette = ThemePalette.light;
+    final ot = OnetakeTheme.fromPalette(Brightness.light, palette);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: tr('Todorbit Widget', 'Todorbit 小组件'),
+      theme: ThemeData(
+        useMaterial3: true,
+        fontFamily: 'Inter',
+        fontFamilyFallback: OnetakeTheme.sansFallback,
+        scaffoldBackgroundColor: ot.ground,
+        colorScheme: ColorScheme.fromSeed(seedColor: ot.accent).copyWith(
+          surface: ot.cardSurface,
+          onSurface: ot.ink,
+          onSurfaceVariant: ot.mute,
+          primary: ot.accent,
+          outlineVariant: ot.hairline,
+        ),
+        extensions: <ThemeExtension<dynamic>>[ot],
+      ),
+      home: _DesktopWidgetHome(
+        onExit: onExit,
+        onOpenApp: onOpenApp,
+        diagnostics: diagnostics,
+        diagnosticsDirectory: diagnosticsDirectory,
+      ),
+    );
+  }
 }
 
 class _DesktopWidgetHome extends ConsumerStatefulWidget {
@@ -110,7 +127,7 @@ class _DesktopWidgetHomeState extends ConsumerState<_DesktopWidgetHome>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Widget action failed: $error', '小组件操作失败：$error'),
+              failureMessage(error, 'Widget action failed.', '小组件操作失败。'),
             ),
           ),
         );

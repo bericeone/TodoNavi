@@ -6,7 +6,56 @@ import 'dart:math' as math;
 import '../../data/backup_service.dart';
 import '../../data/app_database.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import 'windows_database_file_dialog.dart';
+
+String backupSummaryLabel(BackupSummary? summary) {
+  final counts = summary?.counts.entries.where((entry) => entry.value > 0);
+  if (counts == null || counts.isEmpty) {
+    return tr('No records in this backup', '此备份中没有记录');
+  }
+  return counts.map((entry) {
+    final label = switch (entry.key) {
+      'tasks' => '项任务',
+      'events' => '个日程事件',
+      'categories' => '个分类',
+      'projects' => '个项目',
+      'habits' => '项习惯',
+      'goals' => '个目标',
+      'work sessions' => '个工作时段',
+      'task recurrence series' => '个重复任务系列',
+      _ => '条记录',
+    };
+    return tr('${entry.value} ${entry.key}', '${entry.value} $label');
+  }).join(' · ');
+}
+
+String _backupFailureMessage(Object failure, String en, String zh) {
+  final message = switch (failure) {
+    StateError(:final message) => message,
+    ArgumentError(:final message) => message,
+    _ => null,
+  };
+  return switch (message) {
+    'Backup name already exists' =>
+      tr('A backup with this name already exists.', '已存在同名备份。'),
+    'The export filename already exists' ||
+    'The export filename was created by another process' =>
+      tr('The export file already exists.', '导出文件已存在。'),
+    'The export folder does not exist' =>
+      tr('The export folder does not exist.', '导出文件夹不存在。'),
+    'Import file is missing' => tr('The import file is missing.', '找不到导入文件。'),
+    'Choose a .sqlite filename' =>
+      tr('Choose a .sqlite filename.', '请选择扩展名为 .sqlite 的文件。'),
+    'Snapshot is not a Todorbit database' =>
+      tr('This backup is not a Todorbit database.', '此备份不是 Todorbit 数据库。'),
+    'A restore is already scheduled. Cancel it first.' =>
+      tr('Cancel the existing scheduled restore first.', '请先取消已安排的恢复。'),
+    'Backup changed. Reload the list.' =>
+      tr('The backup changed. Reload the list.', '备份已更改，请重新加载列表。'),
+    _ => failureMessage(failure, en, zh),
+  };
+}
 
 class BackupDialog extends StatefulWidget {
   const BackupDialog({
@@ -18,7 +67,7 @@ class BackupDialog extends StatefulWidget {
     this.embedded = false,
   });
   final BackupService service;
-  final String? automaticError;
+  final Object? automaticError;
   final Future<File?> Function()? chooseImport;
   final Future<File?> Function()? chooseExport;
   final bool embedded;
@@ -55,7 +104,7 @@ class _BackupDialogState extends State<BackupDialog> {
         });
       }
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = _backupFailureMessage(failure, 'Could not load backups.', '无法加载备份。'));
     }
   }
 
@@ -73,7 +122,7 @@ class _BackupDialogState extends State<BackupDialog> {
         );
       }
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = _backupFailureMessage(failure, 'Could not create the backup.', '无法创建备份。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -100,7 +149,7 @@ class _BackupDialogState extends State<BackupDialog> {
         );
       }
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = _backupFailureMessage(failure, 'Could not export the database.', '无法导出数据库。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -131,7 +180,7 @@ class _BackupDialogState extends State<BackupDialog> {
       await _reload();
       if (mounted) await _schedule(imported, importedFrom: source.path);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = _backupFailureMessage(failure, 'Could not import the database.', '无法导入数据库。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -144,9 +193,10 @@ class _BackupDialogState extends State<BackupDialog> {
     } catch (failure) {
       if (mounted) {
         setState(
-          () => error = tr(
-            'Could not preview backup: $failure',
-            '无法预览备份：$failure',
+          () => error = _backupFailureMessage(
+            failure,
+            'Could not preview backup.',
+            '无法预览备份。',
           ),
         );
       }
@@ -162,11 +212,11 @@ class _BackupDialogState extends State<BackupDialog> {
         content: Text(
           tr(
             '${importedFrom == null ? 'Stored backup' : 'Imported backup'} from ${_date(dialogContext, record.createdAt)}.\n\n'
-                '${summary.description.isEmpty ? 'No records in this backup' : summary.description}.\n\n'
+                '${backupSummaryLabel(summary)}.\n\n'
                 'When you next start Todorbit, this backup replaces your current tasks, events, and other database records. It does not merge them. Todorbit first saves your current database as a Before Restore backup so you can recover it.\n\n'
                 'Changes made since this backup will no longer appear in the active database.',
             '${importedFrom == null ? '已保存的备份' : '导入的备份'}（创建时间：${_date(dialogContext, record.createdAt)}）。\n\n'
-                '${summary.description.isEmpty ? '此备份中没有记录' : summary.description}。\n\n'
+                '${backupSummaryLabel(summary)}。\n\n'
                 '下次启动 Todorbit 时，此备份将替换您当前的任务、日程及其他所有数据库记录，不会进行合并。Todorbit 会先将当前数据库自动保存为一份“恢复前”备份，以便随时找回。\n\n'
                 '在此备份之后所做的更改将不再显示在当前数据库中。',
           ),
@@ -195,7 +245,7 @@ class _BackupDialogState extends State<BackupDialog> {
       );
       await _reload();
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = _backupFailureMessage(failure, 'Could not schedule the restore.', '无法安排恢复。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -210,7 +260,7 @@ class _BackupDialogState extends State<BackupDialog> {
       await widget.service.cancelScheduledRestore();
       await _reload();
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = _backupFailureMessage(failure, 'Could not cancel the scheduled restore.', '无法取消已安排的恢复。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -302,9 +352,10 @@ class _BackupDialogState extends State<BackupDialog> {
             ),
             if (widget.automaticError != null)
               Text(
-                tr(
-                  'Automatic backup failed: ${widget.automaticError}',
-                  '自动备份失败：${widget.automaticError}',
+                _backupFailureMessage(
+                  widget.automaticError!,
+                  'The automatic backup failed.',
+                  '自动备份失败。',
                 ),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
@@ -318,7 +369,10 @@ class _BackupDialogState extends State<BackupDialog> {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(10),
-                  child: Text(restoreResult!),
+                  child: Text(tr(
+                    restoreResult!,
+                    '已恢复选定的备份，并成功打开数据库。',
+                  )),
                 ),
               ),
             if (pendingName != null)

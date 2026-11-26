@@ -21,7 +21,81 @@ class ThemePalette {
     'error',
   ];
 
+  /// Default light palette: onetake `tabletop` (warm stone ground, white
+  /// elevated cards, crisp hairline borders, restrained vermilion accent).
   static const light = ThemePalette({
+    'background': Color(0xFFF2EFE9),
+    'surface': Color(0xFFFFFFFF),
+    'accent': Color(0xFFD4401F),
+    'primaryText': Color(0xFF1B1A18),
+    'secondaryText': Color(0xFF6D6960),
+    'border': Color(0xFFD5D0C6),
+    'success': Color(0xFF17A05E),
+    'warning': Color(0xFFB36B14),
+    'error': Color(0xFFC4322B),
+  });
+
+  /// Default dark palette: onetake `tabletop` dark (warm charcoal ground,
+  /// warm stone cards, cream ink, luminous vermilion accent).
+  static const dark = ThemePalette({
+    'background': Color(0xFF161513),
+    'surface': Color(0xFF211F1C),
+    'accent': Color(0xFFFF6B4A),
+    'primaryText': Color(0xFFF2EFE9),
+    'secondaryText': Color(0xFFA39E94),
+    'border': Color(0xFF36332E),
+    'success': Color(0xFF4BD492),
+    'warning': Color(0xFFF4C64F),
+    'error': Color(0xFFFF7A7A),
+  });
+
+  /// Named alias for the default `tabletop` light look.
+  static const tabletop = light;
+
+  /// Named alias for the default `tabletop` dark look.
+  static const tabletopDark = dark;
+
+  /// onetake `dusk` dark look: near-black violet night, luminous violet accent.
+  static const nightViolet = ThemePalette({
+    'background': Color(0xFF15131C),
+    'surface': Color(0xFF1F1C29),
+    'accent': Color(0xFF8A7BFF),
+    'primaryText': Color(0xFFEFECE6),
+    'secondaryText': Color(0xFF9A96A8),
+    'border': Color(0xFF34313F),
+    'success': Color(0xFF4BD492),
+    'warning': Color(0xFFF4C64F),
+    'error': Color(0xFFFF7A8A),
+  });
+
+  /// onetake `paper` light look: calm white page, crisp ink, single green tick.
+  static const paper = ThemePalette({
+    'background': Color(0xFFF8F8F6),
+    'surface': Color(0xFFFFFFFF),
+    'accent': Color(0xFF14854E),
+    'primaryText': Color(0xFF161616),
+    'secondaryText': Color(0xFF6E6E6A),
+    'border': Color(0xFFE4E4E0),
+    'success': Color(0xFF14854E),
+    'warning': Color(0xFFB36B14),
+    'error': Color(0xFFB42323),
+  });
+
+  /// onetake `ember` light look: warm cream paper, espresso ink, amber accent.
+  static const ember = ThemePalette({
+    'background': Color(0xFFFDFBF7),
+    'surface': Color(0xFFFFFDF9),
+    'accent': Color(0xFFC8501C),
+    'primaryText': Color(0xFF2B1D14),
+    'secondaryText': Color(0xFF7C6959),
+    'border': Color(0xFFE6DACE),
+    'success': Color(0xFF267A56),
+    'warning': Color(0xFFB36B14),
+    'error': Color(0xFFB63B3B),
+  });
+
+  /// Original Todorbit lavender light palette, kept as an optional preset.
+  static const classicLight = ThemePalette({
     'background': Color(0xFFF8F7FC),
     'surface': Color(0xFFFFFFFF),
     'accent': Color(0xFF6D56BD),
@@ -32,7 +106,9 @@ class ThemePalette {
     'warning': Color(0xFF9B5F16),
     'error': Color(0xFFB63B53),
   });
-  static const dark = ThemePalette({
+
+  /// Original Todorbit deep lavender dark palette, kept as an optional preset.
+  static const classicDark = ThemePalette({
     'background': Color(0xFF171420),
     'surface': Color(0xFF252131),
     'accent': Color(0xFFB9A4F4),
@@ -43,6 +119,7 @@ class ThemePalette {
     'warning': Color(0xFFF3C37C),
     'error': Color(0xFFFF9BB0),
   });
+
   static const ocean = ThemePalette({
     'background': Color(0xFFF4F9FA),
     'surface': Color(0xFFFFFFFF),

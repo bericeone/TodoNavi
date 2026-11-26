@@ -1,4 +1,6 @@
-# Todorbit
+# Todorbit (Unofficial AI Fork)
+
+> **Unofficial Fork Notice**: This repository is a personal secondary-development fork of [2HIK4/Todorbit](https://github.com/2HIK4/Todorbit) (original creator: [Hussam Alkhatib](https://2hik4.github.io/), MIT License). It remains **offline-first** (SQLite schema 22 compatible with the native Windows widget) with an **optional, default-off AI assistant** (OpenAI-compatible / DeepSeek) and automatic upstream self-updates disabled.
 
 [Official website](https://2hik4.github.io/Todorbit/) · [Privacy Policy](https://2hik4.github.io/Todorbit/privacy.html) · [Terms of Service](https://2hik4.github.io/Todorbit/terms.html)
 

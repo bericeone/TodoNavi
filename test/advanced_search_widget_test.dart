@@ -8,7 +8,10 @@ import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/search/advanced_search_dialog.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'create saved view with zero matches, cancel, and restore focus',
     (tester) async {

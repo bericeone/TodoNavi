@@ -5,6 +5,7 @@ import '../../app/app_controller.dart';
 import '../../domain/goals.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../shared/date_labels.dart';
 import '../shared/about_view_button.dart';
 import 'goal_dialogs.dart';
 
@@ -160,7 +161,12 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                   }
                 },
                 child: Text(
-                  tr('Due: ${deadline ?? 'None'}', '截止：${deadline ?? '无'}'),
+                  deadline == null
+                      ? tr('Due: None', '截止：无')
+                      : tr(
+                          'Due: ${localDayLabel(context, deadline!)}',
+                          '截止：${localDayLabel(context, deadline!)}',
+                        ),
                 ),
               ),
             ],
@@ -263,7 +269,7 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                     ),
                   }),
                   subtitle: Text(
-                    '${item.localDate} · +${item.units} ${goal.unit}',
+                    '${localDayLabel(context, item.localDate)} · +${item.units} ${goal.unit}',
                   ),
                 ),
               const Divider(),
@@ -434,6 +440,7 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
 
   Widget _card(BuildContext context, AppController controller, Goal goal) {
     final today = localDate(DateTime.now());
+    final deadline = goal.deadlineDate;
     final overdue =
         !goal.completed &&
         goal.deadlineDate != null &&
@@ -475,11 +482,11 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
               ],
             ),
             if (goal.description.isNotEmpty) Text(goal.description),
-            if (goal.deadlineDate != null)
+            if (deadline != null)
               Text(
                 tr(
-                  'Deadline: ${goal.deadlineDate}${overdue ? ' · Overdue' : ''}',
-                  '截止日期：${goal.deadlineDate}${overdue ? ' · 已逾期' : ''}',
+                  'Deadline: ${localDayLabel(context, deadline)}${overdue ? ' · Overdue' : ''}',
+                  '截止日期：${localDayLabel(context, deadline)}${overdue ? ' · 已逾期' : ''}',
                 ),
               ),
             const SizedBox(height: 8),
@@ -519,10 +526,10 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                 subtitle: Text(
                   tr(
                     'Checkpoint at ${milestone.threshold} ${goal.unit}'
-                        '${milestone.deadlineDate == null ? '' : ' · due ${milestone.deadlineDate}'}'
+                        '${milestone.deadlineDate == null ? '' : ' · due ${localDayLabel(context, milestone.deadlineDate!)}'}'
                         '${goal.progress.total >= milestone.threshold ? ' · reached' : ''}',
                     '节点目标：${milestone.threshold} ${goal.unit}'
-                        '${milestone.deadlineDate == null ? '' : ' · 截止 ${milestone.deadlineDate}'}'
+                        '${milestone.deadlineDate == null ? '' : ' · 截止 ${localDayLabel(context, milestone.deadlineDate!)}'}'
                         '${goal.progress.total >= milestone.threshold ? ' · 已达成' : ''}',
                   ),
                 ),

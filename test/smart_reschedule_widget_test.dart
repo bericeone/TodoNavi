@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
@@ -12,7 +13,10 @@ import 'package:life_manager/domain/recurrence.dart';
 import 'package:life_manager/features/scheduling/smart_reschedule.dart';
 import 'package:life_manager/main.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('Smart Reschedule asks before same-series date collision', (
     tester,
   ) async {
@@ -106,6 +110,7 @@ void main() {
     final controller = AppController(repository);
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

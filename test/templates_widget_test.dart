@@ -8,7 +8,10 @@ import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/templates/templates_dialog.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('saved task template can be applied from the manager', (
     tester,
   ) async {

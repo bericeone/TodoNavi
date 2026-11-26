@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shared/dialog_action_bar.dart';
+import '../shared/date_labels.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/goals.dart';
 import '../../domain/habits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 String goalFailureMessage(Object failure) {
   final reason = switch (failure) {
@@ -70,7 +72,7 @@ String goalFailureMessage(Object failure) {
       'A linked habit changed or was deleted',
       '关联的习惯已更改或删除。',
     ),
-    _ => failure.toString(),
+    _ => failureMessage(failure, 'Could not update the goal.', '无法更新目标。'),
   };
 }
 
@@ -228,7 +230,12 @@ class _GoalEditorDialogState extends ConsumerState<GoalEditorDialog> {
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: busy ? null : () => _pick(start: true),
-                    child: Text(tr('Start day: $startDate', '开始日期：$startDate')),
+                    child: Text(
+                      tr(
+                        'Start day: ${localDayLabel(context, startDate)}',
+                        '开始日期：${localDayLabel(context, startDate)}',
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -237,10 +244,12 @@ class _GoalEditorDialogState extends ConsumerState<GoalEditorDialog> {
                         child: OutlinedButton(
                           onPressed: busy ? null : () => _pick(start: false),
                           child: Text(
-                            tr(
-                              'Deadline: ${deadlineDate ?? 'None'}',
-                              '截止日期：${deadlineDate ?? '无'}',
-                            ),
+                            deadlineDate == null
+                                ? tr('Deadline: None', '截止日期：无')
+                                : tr(
+                                    'Deadline: ${localDayLabel(context, deadlineDate!)}',
+                                    '截止日期：${localDayLabel(context, deadlineDate!)}',
+                                  ),
                           ),
                         ),
                       ),

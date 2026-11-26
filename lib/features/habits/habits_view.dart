@@ -6,6 +6,7 @@ import '../../domain/habits.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../l10n/app_locale.dart';
+import '../shared/date_labels.dart';
 import '../shared/about_view_button.dart';
 import 'habit_editor.dart';
 import 'habit_error_message.dart';
@@ -63,7 +64,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
     final result = await showDialog<(double, String)>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${habit.title} · $day'),
+        title: Text('${habit.title} · ${localDayLabel(context, day)}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -130,14 +131,15 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
   }
 
   Future<void> _clear(HabitEntry entry) async {
+    final date = localDayLabel(context, entry.localDate);
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Clear habit log?', '清除打卡记录？')),
         content: Text(
           tr(
-            'Clear the recorded value for ${entry.localDate}? The change remains in history.',
-            '清除 ${entry.localDate} 的打卡数值？变更仍会保留在历史记录中。',
+            'Clear the recorded value for $date? The change remains in history.',
+            '清除 $date 的打卡数值？变更仍会保留在历史记录中。',
           ),
         ),
         actions: [
@@ -250,7 +252,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
               OutlinedButton.icon(
                 onPressed: _pickDay,
                 icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(day),
+                label: Text(localDayLabel(context, day)),
               ),
               IconButton(
                 tooltip: tr('Next day', '后一天'),
@@ -378,7 +380,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
             ),
             if (habit.notes.isNotEmpty) Text(habit.notes),
             Text(
-              '$day · $status${entry == null ? '' : ' · ${entry.value}${habit.unit.isEmpty ? '' : ' ${habit.unit}'}'}',
+              '${localDayLabel(context, day)} · $status${entry == null ? '' : ' · ${entry.value}${habit.unit.isEmpty ? '' : ' ${habit.unit}'}'}',
             ),
             const SizedBox(height: 8),
             Wrap(

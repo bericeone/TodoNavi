@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/contributors.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../workspace/windows_resource_dialog.dart';
 
 class ContributorsView extends StatelessWidget {
@@ -24,7 +25,7 @@ class ContributorsView extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(tr('Could not open link: $error', '无法打开链接：$error')),
+            content: Text(failureMessage(error, 'Could not open link.', '无法打开链接。')),
           ),
         );
       }
@@ -43,10 +44,18 @@ class ContributorsView extends StatelessWidget {
           try {
             registry = ContributorRegistry.parse(snapshot.data!);
           } catch (failure) {
-            error = '$failure';
+            error = failureMessage(
+              failure,
+              'Contributor list unavailable.',
+              '无法加载贡献者列表。',
+            );
           }
         } else if (snapshot.hasError) {
-          error = '${snapshot.error}';
+          error = failureMessage(
+            snapshot.error!,
+            'Contributor list unavailable.',
+            '无法加载贡献者列表。',
+          );
         }
         return ListView(
           padding: const EdgeInsets.all(28),
@@ -104,10 +113,7 @@ class ContributorsView extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 10),
-            if (error != null)
-              Text(
-                tr('Contributor list unavailable: $error', '无法加载贡献者列表：$error'),
-              ),
+            if (error != null) Text(error),
             if (registry == null && error == null)
               const LinearProgressIndicator(),
             if (registry != null && registry.community.isEmpty)

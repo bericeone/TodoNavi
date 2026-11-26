@@ -30,7 +30,7 @@ class _SettingsSectionState extends State<SettingsSection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(13),
       side: BorderSide(color: theme.colorScheme.outlineVariant),
     );
     return Padding(

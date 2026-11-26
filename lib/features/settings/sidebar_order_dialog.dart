@@ -5,6 +5,7 @@ import '../../app/app_controller.dart';
 import '../shared/sidebar_items.dart';
 import '../../domain/settings_history.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/settings_history_scope.dart';
 
 class SidebarOrderDialog extends ConsumerStatefulWidget {
@@ -47,9 +48,10 @@ class _SidebarOrderDialogState extends ConsumerState<SidebarOrderDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr(
-                'Could not save sidebar order: $error',
-                '无法保存侧边栏顺序：$error',
+              failureMessage(
+                error,
+                'Could not save sidebar order.',
+                '无法保存侧边栏顺序。',
               ),
             ),
           ),

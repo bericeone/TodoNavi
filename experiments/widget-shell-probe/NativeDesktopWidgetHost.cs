@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
+using System.Text.Json;
 
 internal sealed partial class NativeWidgetApplicationContext : ApplicationContext {
   private readonly LifeManagerWidgetRepository repository;
@@ -8,7 +9,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
   private readonly WidgetSettingsStore settingsStore = new();
   private readonly WidgetSettings settings;
   private readonly AppearanceSettingsStore appearanceStore = new();
-  private readonly AppearanceSettings appearance;
+  private AppearanceSettings appearance;
   private readonly PrivacyState privacy = PrivacyState.OpenDefault();
   private readonly WidgetCommandServer commandServer;
   private readonly SynchronizationContext uiContext;
@@ -68,13 +69,16 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     appearanceDebounce = new System.Windows.Forms.Timer { Interval = 150 };
     appearanceDebounce.Tick += (_, _) => {
       appearanceDebounce.Stop();
-      var updated = appearanceStore.Load();
-      appearance.Theme = updated.Theme;
-      appearance.Customization = updated.Customization;
+      try {
+        appearance = appearanceStore.ReadCurrent();
+      } catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) {
+        Trace.WriteLine(error);
+        return;
+      }
       refreshTrayMenuLabels?.Invoke();
       host?.SetPalette(ResolvePalette(appearance.Theme));
       calendarHost?.SetPalette(ResolvePalette(appearance.Theme));
-      var opacity = updated.WidgetOpacity ?? updated.Customization?.WidgetOpacity;
+      var opacity = appearance.WidgetOpacity ?? appearance.Customization?.WidgetOpacity;
       if (!File.Exists(WidgetConfiguration.PathFor(false)) && opacity is >= 0 and <= 100) host?.SetBackgroundOpacity(opacity.Value);
       host?.Present("language-changed");
       calendarHost?.RefreshFromDatabase();
@@ -145,7 +149,9 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
         settingsStore.Save(settings);
       } catch (Exception error) {
         launch.Checked = StartupRegistration.IsEnabled();
-        MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+        MessageBox.Show(WidgetLoc.FailureMessage(error,
+          "Could not change widget startup settings.", "无法更改小组件启动设置。"),
+          WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
           MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     };
@@ -280,10 +286,9 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     if (command.StartsWith("opacity-", StringComparison.OrdinalIgnoreCase) &&
         int.TryParse(command.AsSpan(8), out var opacity) &&
         opacity is >= 0 and <= 100) {
+      if (!SaveAppearance(settings => settings.WidgetOpacity = opacity)) return;
       settings.BackgroundOpacity = opacity;
       settingsStore.Save(settings);
-      appearance.WidgetOpacity = opacity;
-      appearanceStore.Save(appearance);
       if (host != null) host.SetBackgroundOpacity(opacity);
       else WidgetConfiguration.Update(false, settings, c => c.Surface("shell").Opacity = opacity);
       return;
@@ -324,10 +329,22 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
   }
 
   private void SetTheme(WidgetThemePreference value) {
-    appearance.Theme = value;
-    appearanceStore.Save(appearance);
+    if (!SaveAppearance(settings => settings.Theme = value)) return;
     host?.SetPalette(ResolvePalette(value));
     calendarHost?.SetPalette(ResolvePalette(value));
+  }
+
+  private bool SaveAppearance(Action<AppearanceSettings> change) {
+    try {
+      appearance = appearanceStore.Update(change);
+      return true;
+    } catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) {
+      MessageBox.Show(WidgetLoc.FailureMessage(error,
+        "Could not save the widget appearance.", "无法保存小组件外观设置。"),
+        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+        MessageBoxButtons.OK, MessageBoxIcon.Error);
+      return false;
+    }
   }
 
   private void SetView(WidgetTaskView value) {
@@ -417,7 +434,9 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     try {
       Process.Start(new ProcessStartInfo(ResolveMainApp()) { UseShellExecute = false });
     } catch (Exception error) {
-      MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+      MessageBox.Show(WidgetLoc.FailureMessage(error,
+        "Could not open Todorbit.", "无法打开 Todorbit。"),
+        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
   }
@@ -428,9 +447,9 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     }
     var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
     if (File.Exists(sibling)) return sibling;
-    throw new FileNotFoundException(WidgetLoc.Tr(
+    throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
       "Todorbit is not beside the widget executable.",
-      "未在小组件程序旁找到 Todorbit 主程序。"));
+      "未在小组件程序旁找到 Todorbit 主程序。")));
   }
 
   private void ExitCompletely() {
@@ -770,8 +789,13 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
 
     PaintSurface(graphics, "input", AddRect, palette.Panel);
     if (hoverTarget == HitTarget.Add) {
-      using var hover = new SolidBrush(Color.FromArgb(18, palette.Accent));
-      FillRoundedRectangle(graphics, hover, AddRect, 7);
+      var inputRadius = configuration.Surface("input").Radius;
+      using var hover = new SolidBrush(Color.FromArgb(16, palette.Accent));
+      FillRoundedRectangle(graphics, hover, AddRect, inputRadius);
+      using var ring = new Pen(Color.FromArgb(135, palette.Accent), 1.25f);
+      var ringBounds = AddRect;
+      ringBounds.Inflate(-0.6f, -0.6f);
+      DrawRoundedRectangle(graphics, ring, ringBounds, inputRadius);
     }
     using var plusFont = new Font(WidgetLoc.FontFamily, 20, FontStyle.Regular, GraphicsUnit.Pixel);
     using var accentBrush = new SolidBrush(palette.Accent);
@@ -794,18 +818,24 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       int taskIndex, int visibleIndex, Font font) {
     var row = TaskRowRect(visibleIndex);
     PaintSurface(graphics, "taskRow",row,palette.Row);
+    if (visibleIndex > 0) {
+      using var divider = new Pen(Color.FromArgb(140, palette.Border), 1f);
+      graphics.DrawLine(divider, row.X + 10, row.Y, row.Right - 10, row.Y);
+    }
     if ((hoverTarget == HitTarget.TaskRow || hoverTarget == HitTarget.TaskCheckbox) &&
         hoverTask == taskIndex) {
       using var hover = new SolidBrush(configuration.Surface("taskHover").Resolve(palette.Accent));
-      FillRoundedRectangle(graphics, hover, row, 6);
+      FillRoundedRectangle(graphics, hover, row, configuration.Surface("taskRow").Radius);
     }
     var box = CheckboxRect(visibleIndex);
-    using var boxPen = new Pen(palette.AccentBorder, 1.5f);
-    graphics.DrawRectangle(boxPen, box.X, box.Y, box.Width, box.Height);
-    if (hoverTarget == HitTarget.TaskCheckbox && hoverTask == taskIndex) {
-      using var checkboxHover = new SolidBrush(Color.FromArgb(42, palette.Accent));
-      graphics.FillRectangle(checkboxHover, box);
+    var boxHovered = hoverTarget == HitTarget.TaskCheckbox && hoverTask == taskIndex;
+    if (boxHovered) {
+      using var checkboxHover = new SolidBrush(Color.FromArgb(34, palette.Accent));
+      FillRoundedRectangle(graphics, checkboxHover, box, 5f);
     }
+    var restingBorder = Blend(palette.Border, palette.Foreground, 0.20f);
+    using var boxPen = new Pen(boxHovered ? palette.Accent : restingBorder, 1.5f);
+    DrawRoundedRectangle(graphics, boxPen, box, 5f);
     using var textBrush = new SolidBrush(SurfaceText("taskRow"));
     using var format = new StringFormat {
       LineAlignment = StringAlignment.Center,
@@ -833,10 +863,14 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
 
   private void DrawIconButton(Graphics graphics, RectangleF bounds,
       HeaderIcon icon, bool hovered) {
-    var color = pressedTarget == HitTarget.Open ? Blend(palette.Row,palette.Accent,0.4f) : hovered ? Blend(palette.Row, palette.Accent, 0.24f) : palette.Panel;
+    var color = pressedTarget == HitTarget.Open ? Blend(palette.Row,palette.Accent,0.28f) : hovered ? Blend(palette.Row, palette.Accent, 0.14f) : palette.Panel;
     using var brush = new SolidBrush(color);
-    FillRoundedRectangle(graphics, brush, bounds, 6);
-    using var pen = new Pen(palette.Foreground, 1.7f) {
+    FillRoundedRectangle(graphics, brush, bounds, 8);
+    using var outline = new Pen(hovered ? palette.Accent : palette.Border, 1f);
+    var inset = bounds;
+    inset.Inflate(-0.5f, -0.5f);
+    DrawRoundedRectangle(graphics, outline, inset, 8);
+    using var pen = new Pen(palette.Foreground, 1.65f) {
       StartCap = LineCap.Round, EndCap = LineCap.Round,
     };
     var centerX = bounds.X + bounds.Width / 2;
@@ -863,8 +897,8 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       var selected = settings.View == view;
       if (!selected) PaintSurface(graphics, "navigationButton", bounds, palette.Panel);
       if (selected || hoverTarget == ViewTarget(view)) {
-        using var brush = new SolidBrush(selected ? configuration.Surface("selectedNavigation").Resolve(palette.Accent) : Blend(palette.Panel,palette.Accent,0.24f));
-        FillRoundedRectangle(graphics, brush, bounds, configuration.Surface("navigationButton").Radius);
+        using var brush = new SolidBrush(selected ? configuration.Surface("selectedNavigation").Resolve(palette.Accent) : Blend(palette.Panel,palette.Accent,0.16f));
+        FillRoundedRectangle(graphics, brush, bounds, configuration.Surface(selected ? "selectedNavigation" : "navigationButton").Radius);
       }
       using var text = new SolidBrush(selected ? SurfaceText("selectedNavigation") : SurfaceText("navigationButton"));
       using var format = CenterFormat();
@@ -1326,9 +1360,9 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     }
     var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
     if (File.Exists(sibling)) return sibling;
-    throw new FileNotFoundException(WidgetLoc.Tr(
+    throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
       "Pass --app-exe PATH when the main executable is not beside the widget.",
-      "当主程序不在小组件同级目录时，请通过 --app-exe PATH 指定路径。"));
+      "当主程序不在小组件同级目录时，请通过 --app-exe PATH 指定路径。")));
   }
 
   private void RunAction(Action action) {
@@ -1336,7 +1370,9 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       action();
     } catch (Exception error) {
       statusText = WidgetLoc.Tr("Action failed", "操作失败");
-      MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+      MessageBox.Show(WidgetLoc.FailureMessage(error,
+        "The widget action failed.", "小组件操作失败。"),
+        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
   }

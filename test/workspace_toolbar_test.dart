@@ -8,12 +8,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/appearance.dart';
 import 'package:life_manager/main.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'Schedule History toolbar action has a visible themed icon and opens history',
     (tester) async {
@@ -27,6 +31,7 @@ void main() {
           ThemeModePreference.dark,
         ]) {
           controller.theme = preference;
+          await controller.setLanguage(AppLanguage.en);
           await tester.pumpWidget(
             ProviderScope(
               overrides: [

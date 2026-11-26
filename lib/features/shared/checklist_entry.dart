@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_locale.dart';
+import 'onetake_controls.dart';
 
 // Draft and saved checklists use the same label clearance and action spacing.
 class ChecklistEntry extends StatelessWidget {
@@ -23,13 +24,15 @@ class ChecklistEntry extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: TextField(
-            key: fieldKey,
-            controller: controller,
-            decoration: InputDecoration(
-              labelText: tr('New checklist item', '新建检查项'),
+          child: OnetakeFocusRing(
+            child: TextField(
+              key: fieldKey,
+              controller: controller,
+              decoration: InputDecoration(
+                labelText: tr('New checklist item', '新建检查项'),
+              ),
+              onSubmitted: (_) => onAdd(),
             ),
-            onSubmitted: (_) => onAdd(),
           ),
         ),
         const SizedBox(width: 8),

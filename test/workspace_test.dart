@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
@@ -14,7 +15,10 @@ import 'package:life_manager/features/workspace/series_editor.dart';
 import 'package:life_manager/features/workspace/task_editor.dart';
 import 'package:life_manager/main.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('view information opens and closes from its icon', (
     tester,
   ) async {
@@ -23,6 +27,7 @@ void main() {
     final controller = AppController(LifeRepository(database));
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -153,6 +158,7 @@ void main() {
     final controller = AppController(repository);
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -208,6 +214,7 @@ void main() {
     final controller = AppController(LifeRepository(database));
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -247,6 +254,7 @@ void main() {
     final controller = AppController(LifeRepository(database));
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -260,17 +268,23 @@ void main() {
       await tester.tap(find.text('New task'));
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'Title *'), 'Read');
+      final editorScrollable = find
+          .descendant(
+            of: find.byType(TaskEditor),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         find.text('Estimates and schedule protection'),
         220,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: editorScrollable,
       );
       await tester.tap(find.text('Estimates and schedule protection'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.widgetWithText(TextField, 'Planned minutes'),
         220,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: editorScrollable,
       );
       await tester.enterText(
         find.widgetWithText(TextField, 'Planned minutes'),
@@ -303,6 +317,7 @@ void main() {
     await controller.refresh();
     controller.navigate(WorkspaceView.all);
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -377,6 +392,7 @@ void main() {
     final controller = AppController(repository);
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

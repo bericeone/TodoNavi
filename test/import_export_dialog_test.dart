@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/backup_service.dart';
 import 'package:life_manager/features/settings/backup_dialog.dart';
+import 'test_locale.dart';
 
 class _TransferService extends BackupService {
   _TransferService() : super(File('unused-live.sqlite'));
@@ -60,6 +61,7 @@ class _TransferService extends BackupService {
 }
 
 void main() {
+  useEnglishTestLocale();
   testWidgets('cancelled pickers do not import, export, or queue restore', (
     tester,
   ) async {

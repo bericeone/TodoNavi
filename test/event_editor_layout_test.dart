@@ -9,7 +9,10 @@ import 'package:life_manager/features/calendar/event_editor.dart';
 import 'package:life_manager/features/shared/event_color_picker.dart';
 import 'package:life_manager/features/shared/weekdays.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'event form keeps focused title label inside dialog and opens category below',
     (tester) async {
@@ -78,7 +81,8 @@ void main() {
         await tester.ensureVisible(find.text('Save event'));
         await tester.tap(find.text('Save event'));
         await tester.pumpAndSettle();
-        expect(controller.events.single.details.single.value, 'Room 204');
+        final savedEvent = (await repo.events()).single;
+        expect(savedEvent.details.single.value, 'Room 204');
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());

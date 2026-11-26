@@ -49,8 +49,8 @@ internal sealed class PrivacyState {
   }
 
   internal void RequireUnlocked() {
-    if (IsLocked()) throw new InvalidOperationException(WidgetLoc.Tr(
+    if (IsLocked()) throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
       "Todorbit is locked. Open the main app and enter your PIN.",
-      "Todorbit 已锁定，请打开主程序并输入 PIN 码解锁。"));
+      "Todorbit 已锁定，请打开主程序并输入 PIN 码解锁。")));
   }
 }

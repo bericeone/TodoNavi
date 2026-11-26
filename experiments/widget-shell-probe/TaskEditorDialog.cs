@@ -274,7 +274,7 @@ internal sealed class TaskEditorDialog : Form {
       DialogResult = DialogResult.OK;
       Close();
     } catch (Exception error) {
-      feedback.Text = error.Message;
+      feedback.Text = WidgetLoc.FailureMessage(error, "Could not save the task.", "无法保存任务。");
       feedback.Visible = true;
     }
   }

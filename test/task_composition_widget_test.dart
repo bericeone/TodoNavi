@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/main.dart';
 import 'package:life_manager/features/workspace/task_editor.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('draft subtask dialog closes without a disposed spelling field', (
     tester,
   ) async {
@@ -60,6 +64,7 @@ void main() {
     final controller = AppController(repository);
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

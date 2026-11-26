@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/appearance.dart';
@@ -17,7 +18,10 @@ import 'package:life_manager/features/workspace/task_editor.dart';
 import 'package:life_manager/features/shared/anchored_select_field.dart';
 import 'package:life_manager/features/shared/checklist_entry.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('custom action backgrounds retain readable foregrounds', (
     tester,
   ) async {
@@ -25,6 +29,7 @@ void main() {
     final controller = AppController(LifeRepository(database));
     await controller.refresh();
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -93,6 +98,7 @@ void main() {
       ],
     );
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -200,6 +206,7 @@ void main() {
       await controller.refresh();
       controller.theme = ThemeModePreference.light;
       try {
+        await controller.setLanguage(AppLanguage.en);
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
@@ -266,6 +273,7 @@ void main() {
     await controller.refresh();
     controller.theme = ThemeModePreference.light;
     try {
+      await controller.setLanguage(AppLanguage.en);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

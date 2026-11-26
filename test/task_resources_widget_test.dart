@@ -10,6 +10,7 @@ import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/domain/task_resources.dart';
 import 'package:life_manager/features/workspace/task_resources_section.dart';
 import 'package:life_manager/features/workspace/windows_resource_dialog.dart';
+import 'test_locale.dart';
 
 class _FileDialog extends WindowsResourceDialog {
   _FileDialog(this.file);
@@ -20,6 +21,7 @@ class _FileDialog extends WindowsResourceDialog {
 }
 
 void main() {
+  useEnglishTestLocale();
   testWidgets('Explorer drop links one file and ignores duplicate paths', (
     tester,
   ) async {

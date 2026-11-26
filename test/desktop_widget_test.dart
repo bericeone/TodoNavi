@@ -10,7 +10,10 @@ import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/widget/desktop_widget.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('widget can add and complete a real task', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 480));
     final database = AppDatabase(NativeDatabase.memory());

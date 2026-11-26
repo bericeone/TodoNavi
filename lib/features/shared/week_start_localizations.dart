@@ -43,23 +43,24 @@ class WeekStartLocalizationsDelegate
       locale.languageCode == 'en' || locale.languageCode == 'zh';
 
   @override
-  Future<MaterialLocalizations> load(Locale locale) async {
+  Future<MaterialLocalizations> load(Locale locale) {
     if (locale.languageCode == 'zh') {
-      await GlobalMaterialLocalizations.delegate.load(locale);
-      const name = 'zh_CN';
-      final effective = intl.DateFormat.localeExists(name) ? name : 'zh';
-      return WeekStartMaterialLocalizationsZh(
-        firstWeekday: firstWeekday,
-        fullYearFormat: intl.DateFormat.y(effective),
-        compactDateFormat: intl.DateFormat.yMd(effective),
-        shortDateFormat: intl.DateFormat.yMMMd(effective),
-        mediumDateFormat: intl.DateFormat.MMMEd(effective),
-        longDateFormat: intl.DateFormat.yMMMMEEEEd(effective),
-        yearMonthFormat: intl.DateFormat.yMMMM(effective),
-        shortMonthDayFormat: intl.DateFormat.MMMd(effective),
-        decimalFormat: intl.NumberFormat.decimalPattern(effective),
-        twoDigitZeroPaddedFormat: intl.NumberFormat('00', effective),
-      );
+      return GlobalMaterialLocalizations.delegate.load(locale).then((_) {
+        const name = 'zh_CN';
+        final effective = intl.DateFormat.localeExists(name) ? name : 'zh';
+        return WeekStartMaterialLocalizationsZh(
+          firstWeekday: firstWeekday,
+          fullYearFormat: intl.DateFormat.y(effective),
+          compactDateFormat: intl.DateFormat.yMd(effective),
+          shortDateFormat: intl.DateFormat.yMMMd(effective),
+          mediumDateFormat: intl.DateFormat.MMMEd(effective),
+          longDateFormat: intl.DateFormat.yMMMMEEEEd(effective),
+          yearMonthFormat: intl.DateFormat.yMMMM(effective),
+          shortMonthDayFormat: intl.DateFormat.MMMd(effective),
+          decimalFormat: intl.NumberFormat.decimalPattern(effective),
+          twoDigitZeroPaddedFormat: intl.NumberFormat('00', effective),
+        );
+      });
     }
     return SynchronousFuture<MaterialLocalizations>(
       WeekStartMaterialLocalizations(firstWeekday),

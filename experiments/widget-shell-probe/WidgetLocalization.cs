@@ -1,27 +1,39 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.Text.Json;
 
 internal static class WidgetLoc {
+  private sealed record SavedLanguage(string Path, string Code);
+  private static volatile SavedLanguage? lastLanguage;
+  private static readonly object UserMessageKey = new();
+
   internal static string? OverrideLanguage { get; set; }
 
   internal static string Current {
     get {
       if (OverrideLanguage != null) return OverrideLanguage;
+      string? path = null;
       try {
-        var path = Path.Combine(AppDataPaths.ActiveDirectory, "appearance-settings.json");
+        path = Path.Combine(AppDataPaths.ActiveDirectory, "appearance-settings.json");
+        var code = "zh";
         if (File.Exists(path)) {
           using var doc = JsonDocument.Parse(File.ReadAllText(path));
           if (doc.RootElement.ValueKind == JsonValueKind.Object &&
               doc.RootElement.TryGetProperty("language", out var lang) &&
               lang.ValueKind == JsonValueKind.String) {
-            return string.Equals(lang.GetString(), "en", StringComparison.OrdinalIgnoreCase)
+            code = string.Equals(lang.GetString(), "en", StringComparison.OrdinalIgnoreCase)
               ? "en" : "zh";
           }
         }
-      } catch {
-        // Fall back to Chinese default when file is temporarily locked or absent.
+        lastLanguage = new SavedLanguage(path, code);
+        return code;
+      } catch (Exception error) when (error is IOException or JsonException or
+          UnauthorizedAccessException or InvalidOperationException) {
+        var previous = lastLanguage;
+        return previous != null &&
+            string.Equals(previous.Path, path, StringComparison.OrdinalIgnoreCase)
+          ? previous.Code : "zh";
       }
-      return "zh";
     }
   }
 
@@ -36,4 +48,14 @@ internal static class WidgetLoc {
     IsZh ? "Microsoft YaHei UI" : "Segoe UI Semibold";
 
   internal static string Tr(string en, string zh) => IsZh ? zh : en;
+
+  internal static Exception UserError(Exception error) {
+    error.Data[UserMessageKey] = true;
+    return error;
+  }
+
+  internal static string FailureMessage(Exception error, string en, string zh) {
+    Trace.WriteLine(error);
+    return error.Data.Contains(UserMessageKey) ? error.Message : Tr(en, zh);
+  }
 }

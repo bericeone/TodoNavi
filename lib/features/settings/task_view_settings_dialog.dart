@@ -6,6 +6,7 @@ import '../../app/app_controller.dart';
 import '../../domain/task_view_preferences.dart';
 import '../../domain/settings_history.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/settings_history_scope.dart';
 
 class TaskViewSettingsDialog extends ConsumerStatefulWidget {
@@ -41,7 +42,7 @@ class _TaskViewSettingsDialogState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not save setting: $failure', '无法保存设置：$failure'),
+              failureMessage(failure, 'Could not save setting.', '无法保存设置。'),
             ),
           ),
         );

@@ -20,6 +20,8 @@ import '../../data/software_update_service.dart';
 import '../../data/update_helper_launcher.dart';
 import '../../app/app_controller.dart';
 import '../../l10n/app_locale.dart';
+import '../shared/date_labels.dart';
+import '../../l10n/failure_message.dart';
 import '../widget/native_widget_service.dart';
 
 enum UpdateStatus {
@@ -105,7 +107,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.failed;
-          _error = '$error';
+          _error = failureMessage(error, 'Could not load update settings.', '无法加载更新设置。');
         });
       }
     }
@@ -128,7 +130,9 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
     );
     final message = await results.first.readAsString();
-    return message.startsWith('Update failed:') ? message.trim() : null;
+    if (!message.startsWith('Update failed:')) return null;
+    debugPrint(message.trim());
+    return tr('The last update could not be installed.', '上一次更新安装失败。');
   }
 
   Future<void> _save(UpdatePreferences value) async {
@@ -139,9 +143,10 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.failed;
-          _error = tr(
-            'Could not save update settings: $error',
-            '无法保存更新设置：$error',
+          _error = failureMessage(
+            error,
+            'Could not save update settings.',
+            '无法保存更新设置。',
           );
         });
       }
@@ -183,14 +188,14 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.offline;
-          _error = tr('No internet connection: $error', '无网络连接：$error');
+          _error = failureMessage(error, 'No internet connection.', '无网络连接。');
         });
       }
     } catch (error) {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.failed;
-          _error = '$error';
+          _error = failureMessage(error, 'Could not check for updates.', '无法检查更新。');
         });
       }
     }
@@ -225,7 +230,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.failed;
-          _error = '$error';
+          _error = failureMessage(error, 'Could not download the update.', '无法下载更新。');
         });
       }
     }
@@ -278,7 +283,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         setState(() {
           _installing = false;
           _status = UpdateStatus.failed;
-          _error = tr('Could not start update: $error', '无法启动更新程序：$error');
+          _error = failureMessage(error, 'Could not start update.', '无法启动更新程序。');
         });
       }
     }
@@ -286,13 +291,13 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
 
   Future<void> _launchInstaller(File package) async {
     if (!Platform.isWindows) {
-      throw StateError(tr('Windows updates only', '仅支持 Windows 更新'));
+      throw UserFacingStateError(tr('Windows updates only', '仅支持 Windows 更新'));
     }
     final release = _release!;
     if ((await package.length()) != release.size ||
         (await sha256.bind(package.openRead()).first).toString() !=
             release.sha256Digest) {
-      throw StateError(
+      throw UserFacingStateError(
         tr(
           'Downloaded package changed after verification',
           '已下载的安装包在校验后被修改',
@@ -321,7 +326,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
             !await File(path.join(extracted.path, 'flutter_windows.dll'))
                 .exists() ||
             !await File(path.join(extracted.path, 'sqlite3.dll')).exists()) {
-          throw StateError(
+          throw UserFacingStateError(
             tr(
               'Portable archive lacks required application files',
               '便携版压缩包缺少必要的应用文件',
@@ -334,7 +339,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         if (await container.exists()) await container.delete(recursive: true);
       }
     } else if (path.extension(package.path).toLowerCase() != '.exe') {
-      throw StateError(tr('Unexpected installer package', '非预期的安装包格式'));
+      throw UserFacingStateError(tr('Unexpected installer package', '非预期的安装包格式'));
     }
     final script = File(path.join(package.parent.path, 'update-helper.ps1'));
     final bundled = await rootBundle.loadString('tools/update-helper.ps1');
@@ -440,7 +445,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
           subtitle: Text(
             _preferences.lastChecked == null
                 ? tr('Never', '从未')
-                : _preferences.lastChecked!.toLocal().toString(),
+                : localDateTimeLabel(context, _preferences.lastChecked!),
           ),
         ),
         SwitchListTile(

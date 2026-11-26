@@ -14,6 +14,7 @@ import '../../app/app_controller.dart';
 import '../../domain/appearance.dart';
 import '../../domain/settings_history.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/settings_history_scope.dart';
 import '../workspace/windows_resource_dialog.dart';
 
@@ -110,7 +111,7 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
       final file = File(path);
       if (import) {
         if (await file.length() > 65536) {
-          throw FormatException(tr('Theme file is too large', '主题文件过大'));
+          throw UserFacingFormatException(tr('Theme file is too large', '主题文件过大'));
         }
         final value = ThemeCustomization.fromJson(
           jsonDecode(await file.readAsString()),
@@ -124,7 +125,7 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
         });
       } else {
         if (await file.exists()) {
-          throw FormatException(tr('File already exists', '文件已存在'));
+          throw UserFacingFormatException(tr('File already exists', '文件已存在'));
         }
         await file.writeAsString(
           const JsonEncoder.withIndent('  ').convert(draft.toJson()),
@@ -133,7 +134,11 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
         setState(() => message = tr('Theme exported.', '主题已导出。'));
       }
     } catch (error) {
-      setState(() => message = tr('Theme file: $error', '主题文件错误：$error'));
+      setState(() => message = failureMessage(
+        error,
+        import ? 'Could not read the theme file.' : 'Could not export the theme.',
+        import ? '无法读取主题文件。' : '无法导出主题。',
+      ));
     }
   }
 
@@ -222,18 +227,48 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                         onTap: () => editColor(key),
                       ),
                     const Divider(),
-                    ListTile(
-                      title: Text(tr('Preview task', '任务预览')),
-                      subtitle: Text(
-                        tr(
-                          'Your colors update here before saving.',
-                          '保存前可在此实时预览配色效果。',
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette['surface'],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette['border']),
+                      ),
+                      child: ListTile(
+                        title: Text(
+                          tr('Preview task', '任务预览'),
+                          style: TextStyle(
+                            color: palette['primaryText'],
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          tr(
+                            'Your colors update here before saving.',
+                            '保存前可在此实时预览配色效果。',
+                          ),
+                          style: TextStyle(color: palette['secondaryText']),
+                        ),
+                        leading: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: palette['accent'],
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Icon(
+                            Icons.check,
+                            size: 15,
+                            color:
+                                (palette['accent'].computeLuminance() + 0.05) /
+                                        0.05 >=
+                                    1.05 /
+                                        (palette['accent'].computeLuminance() +
+                                            0.05)
+                                ? Colors.black
+                                : Colors.white,
+                          ),
                         ),
                       ),
-                      tileColor: palette['surface'],
-                      textColor: palette['primaryText'],
-                      iconColor: palette['accent'],
-                      leading: const Icon(Icons.check_circle_outline),
                     ),
                     if (contrast < 4.5)
                       Padding(
@@ -248,19 +283,50 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                           ),
                         ),
                       ),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 4,
                       children: [
-                        TextButton(
-                          onPressed: () => update(
-                            dark ? ThemePalette.dusk : ThemePalette.ocean,
+                        if (!dark) ...[
+                          TextButton(
+                            onPressed: () => update(ThemePalette.tabletop),
+                            child: Text(tr('Tabletop (Default)', '暖案浅（默认）')),
                           ),
-                          child: Text(
-                            dark
-                                ? tr('Try Dusk', '试用暮色主题')
-                                : tr('Try Ocean', '试用海洋主题'),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.paper),
+                            child: Text(tr('Paper', '静纸浅')),
                           ),
-                        ),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.ember),
+                            child: Text(tr('Ember', '暖笺浅')),
+                          ),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.ocean),
+                            child: Text(tr('Ocean', '海洋浅')),
+                          ),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.classicLight),
+                            child: Text(tr('Classic Lavender', '原版浅紫')),
+                          ),
+                        ] else ...[
+                          TextButton(
+                            onPressed: () => update(ThemePalette.tabletopDark),
+                            child: Text(tr('Tabletop Dark (Default)', '暖案炭黑（默认）')),
+                          ),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.nightViolet),
+                            child: Text(tr('Night Violet', '暮紫深')),
+                          ),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.dusk),
+                            child: Text(tr('Slate Dusk', '石板暮色')),
+                          ),
+                          TextButton(
+                            onPressed: () => update(ThemePalette.classicDark),
+                            child: Text(tr('Classic Dark', '原版深紫')),
+                          ),
+                        ],
                         TextButton(
                           onPressed: () => update(defaults),
                           child: Text(tr('Reset this mode', '重置当前模式')),
@@ -279,7 +345,7 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                     ),
                     for (final entry in draft.presets.entries)
                       ListTile(
-                        title: Text(presetDisplayLabel(entry.key)),
+                        title: Text(entry.key),
                         onTap: () => update(entry.value),
                         trailing: PopupMenuButton<String>(
                           onSelected: (action) async {
@@ -367,9 +433,10 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                                   );
                                 } catch (error) {
                                   setState(
-                                    () => message = tr(
-                                      'Could not open profile: $error',
-                                      '无法打开作者主页：$error',
+                                    () => message = failureMessage(
+                                      error,
+                                      'Could not open profile.',
+                                      '无法打开作者主页。',
                                     ),
                                   );
                                 }
@@ -551,9 +618,10 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                 if (context.mounted) Navigator.pop(context);
               } catch (error) {
                 setState(
-                  () => message = tr(
-                    'Could not save theme: $error',
-                    '无法保存主题：$error',
+                  () => message = failureMessage(
+                    error,
+                    'Could not save theme.',
+                    '无法保存主题。',
                   ),
                 );
               }

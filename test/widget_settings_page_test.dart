@@ -9,6 +9,7 @@ import 'package:life_manager/data/widget_configuration_store.dart';
 import 'package:life_manager/domain/widget_configuration.dart';
 import 'package:life_manager/features/settings/widget_settings_page.dart';
 import 'package:life_manager/features/widget/native_widget_service.dart';
+import 'test_locale.dart';
 
 class MemoryWidgetConfigurations extends WidgetConfigurationStore {
   MemoryWidgetConfigurations() : super(Directory('unused'));
@@ -70,6 +71,7 @@ class FailingWidgetConfigurations extends MemoryWidgetConfigurations {
 }
 
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'continuous slider movement previews before pointer release without disk writes',
     (tester) async {

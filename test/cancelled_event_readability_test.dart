@@ -11,7 +11,10 @@ import 'package:life_manager/domain/appearance.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/calendar/calendar_view.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   for (final brightness in Brightness.values) {
     testWidgets(
       'cancelled events stay readable and distinct in ${brightness.name}',

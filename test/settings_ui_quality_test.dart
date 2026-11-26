@@ -24,7 +24,10 @@ import 'package:life_manager/features/shared/settings_section.dart';
 import 'package:life_manager/features/shared/text_prompt_dialog.dart';
 import 'package:life_manager/features/widget/native_widget_service.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   for (final brightness in Brightness.values) {
     testWidgets(
       'settings sections group controls and retain drafts ($brightness)',

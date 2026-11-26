@@ -59,6 +59,7 @@ void main() {
       expect(find.text('报表日期范围（最多 366 天）'), findsOneWidget);
       await tester.tap(find.byTooltip(dateLabels.closeButtonTooltip));
       await tester.pumpAndSettle();
+      expect(find.text('最近 7 天'), findsOneWidget);
       await controller.setLanguage(AppLanguage.en);
       await tester.pumpAndSettle();
       expect(find.text('Statistics and reports'), findsOneWidget);

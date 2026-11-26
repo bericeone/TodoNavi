@@ -10,7 +10,10 @@ import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/features/settings/notification_dialog.dart';
 import 'package:life_manager/features/widget/native_widget_service.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('opt-in saves settings and starts the companion', (tester) async {
     if (!Platform.isWindows) return;
     await tester.binding.setSurfaceSize(const Size(850, 680));

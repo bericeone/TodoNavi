@@ -13,7 +13,10 @@ import 'package:life_manager/features/habits/habit_editor.dart';
 import 'package:life_manager/features/search/advanced_search_dialog.dart';
 import 'package:life_manager/features/shared/anchored_select_field.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('new and edit Habit and Goal forms keep controls reachable', (
     tester,
   ) async {

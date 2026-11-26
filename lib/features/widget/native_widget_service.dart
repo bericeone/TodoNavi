@@ -9,6 +9,7 @@ import '../../data/app_database.dart';
 import '../../data/profile_paths.dart';
 import '../../domain/widget_configuration.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 class WidgetControlState {
   const WidgetControlState({
@@ -143,7 +144,7 @@ class NativeWidgetService {
       );
     }
     if (!File(executablePath).existsSync()) {
-      throw StateError(
+      throw UserFacingStateError(
         tr(
           'Native widget companion was not found beside Todorbit: $executablePath',
           '未在 Todorbit 同级目录找到原生小组件程序：$executablePath',

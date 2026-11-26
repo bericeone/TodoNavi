@@ -79,19 +79,19 @@ class WidgetConfiguration {
        ),
        surfaces = Map.unmodifiable({...defaults, ...?surfaces});
   static const defaults = <String, WidgetSurface>{
-    'shell': WidgetSurface(border: true, radius: 12),
-    'content': WidgetSurface(),
-    'input': WidgetSurface(border: true, radius: 7),
+    'shell': WidgetSurface(border: true, radius: 15),
+    'content': WidgetSurface(border: true, radius: 12),
+    'input': WidgetSurface(border: true, radius: 10),
     'header': WidgetSurface(opacity: 0),
     'navigation': WidgetSurface(opacity: 0),
-    'navigationButton': WidgetSurface(radius: 6),
-    'selectedNavigation': WidgetSurface(radius: 6),
+    'navigationButton': WidgetSurface(border: true, radius: 9),
+    'selectedNavigation': WidgetSurface(radius: 9),
     'taskRow': WidgetSurface(radius: 8),
-    'taskHover': WidgetSurface(opacity: 24, radius: 8),
-    'calendarCell': WidgetSurface(opacity: 0, radius: 4),
-    'agenda': WidgetSurface(),
-    'selectedDate': WidgetSurface(radius: 4),
-    'today': WidgetSurface(opacity: 0, border: true, thickness: 2, radius: 4),
+    'taskHover': WidgetSurface(opacity: 16, radius: 8),
+    'calendarCell': WidgetSurface(opacity: 0, radius: 6),
+    'agenda': WidgetSurface(border: true, radius: 12),
+    'selectedDate': WidgetSurface(radius: 6),
+    'today': WidgetSurface(opacity: 0, border: true, thickness: 1.5, radius: 6),
   };
   final bool enabled, showTitle, showOpenButton, layoutLocked, protectText;
   final WidgetNavigationPosition navigationPosition;

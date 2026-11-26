@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/time_tracking.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 String _duration(Duration value) {
   return formatWorkClock(value);
@@ -54,7 +55,7 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
     try {
       await action();
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not update work time.', '无法更新工作时长。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }

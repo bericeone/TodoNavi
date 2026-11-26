@@ -8,6 +8,7 @@ import 'package:life_manager/features/settings/widget_settings_page.dart';
 import 'package:life_manager/features/shared/settings_history_scope.dart';
 import 'package:life_manager/data/widget_configuration_store.dart';
 import 'package:life_manager/domain/widget_presets.dart';
+import 'test_locale.dart';
 
 class PresetMemoryStore extends WidgetConfigurationStore {
   PresetMemoryStore() : super(Directory('unused-widget-upgrade-test'));
@@ -21,6 +22,7 @@ class PresetMemoryStore extends WidgetConfigurationStore {
 }
 
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'custom presets stay draft until Apply and Cancel discards a duplicate',
     (tester) async {

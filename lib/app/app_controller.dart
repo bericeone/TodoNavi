@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter_riverpod/legacy.dart';
@@ -65,7 +66,7 @@ class AppController extends ChangeNotifier {
   final CalendarPreferenceStore? calendarPreferenceStore;
   final BackupService? backupService;
   final WidgetConfigurationStore? widgetStore;
-  String? backupError;
+  Object? backupError;
 
   List<Category> categories = [];
   List<Project> projects = [];
@@ -104,6 +105,7 @@ class AppController extends ChangeNotifier {
   String? selectedTaskId;
   ThemeModePreference theme = ThemeModePreference.system;
   AppLanguage language = AppLanguage.zh;
+  int _languageRevision = 0;
   ThemeCustomization customization = const ThemeCustomization();
   TaskViewPreferences taskViewPreferences = const TaskViewPreferences();
   HotkeyPreferences hotkeys = HotkeyPreferences();
@@ -259,10 +261,11 @@ class AppController extends ChangeNotifier {
 
   Future<void> initialize() async {
     if (appearanceStore != null) {
-      theme = await appearanceStore!.load();
-      language = await appearanceStore!.loadLanguage();
+      final appearance = await appearanceStore!.loadAppearance();
+      theme = appearance.theme;
+      language = appearance.language;
       AppLocale.current = language;
-      customization = await appearanceStore!.loadCustomization();
+      customization = appearance.customization;
       taskViewPreferences = await appearanceStore!.loadTaskViewPreferences();
       hotkeys = await appearanceStore!.loadHotkeys();
       firstWeekday = await appearanceStore!.loadFirstWeekday();
@@ -381,7 +384,7 @@ class AppController extends ChangeNotifier {
       );
       backupError = null;
     } catch (failure) {
-      backupError = '$failure';
+      backupError = failure;
     }
     notifyListeners();
   }
@@ -389,29 +392,31 @@ class AppController extends ChangeNotifier {
   Future<void> reloadTheme() async {
     final store = appearanceStore;
     if (store == null) return;
-    final value = await store.load();
-    final lang = await store.loadLanguage();
-    final palette = await store.loadCustomization();
-    customization = palette;
-    theme = value;
-    language = lang;
-    AppLocale.current = lang;
+    final revision = _languageRevision;
+    try {
+      final appearance = await store.loadAppearance(requireValid: true);
+      customization = appearance.customization;
+      theme = appearance.theme;
+      if (revision == _languageRevision) {
+        language = appearance.language;
+        AppLocale.current = language;
+      }
+    } on FileSystemException catch (failure) {
+      debugPrint('Could not reread appearance settings: $failure');
+      return;
+    } on FormatException catch (failure) {
+      debugPrint('Could not parse appearance settings: $failure');
+      return;
+    }
     notifyListeners();
   }
 
   Future<void> setLanguage(AppLanguage value) async {
-    final previous = language;
+    await appearanceStore?.saveLanguage(value);
+    _languageRevision++;
     language = value;
     AppLocale.current = value;
     notifyListeners();
-    try {
-      await appearanceStore?.saveLanguage(value);
-    } catch (_) {
-      language = previous;
-      AppLocale.current = previous;
-      notifyListeners();
-      rethrow;
-    }
   }
 
   Future<void> saveCustomization(ThemeCustomization value) async {

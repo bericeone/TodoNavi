@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/hotkeys.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/settings_section.dart';
 import '../shared/text_prompt_dialog.dart';
 
@@ -31,8 +32,23 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
 
   void _error(Object failure) {
     if (!mounted) return;
+    final message = switch (failure) {
+      FormatException(message: 'Unsupported shortcut') =>
+        tr('Unsupported shortcut.', '不支持此快捷键。'),
+      FormatException(message: 'Shortcut already assigned') =>
+        tr('Shortcut already assigned.', '此快捷键已被使用。'),
+      FormatException(message: 'Choose a unique preset name') =>
+        tr('Choose a unique preset name.', '请输入未被使用的预设名称。'),
+      FormatException(message: 'Preset unavailable') =>
+        tr('Preset unavailable.', '此预设已不可用。'),
+      FormatException(message: 'Default preset cannot be renamed') =>
+        tr('The default preset cannot be renamed.', '默认预设无法重命名。'),
+      FormatException(message: 'Default preset cannot be deleted') =>
+        tr('The default preset cannot be deleted.', '默认预设无法删除。'),
+      _ => failureMessage(failure, 'Could not save the shortcut settings.', '无法保存快捷键设置。'),
+    };
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$failure')));
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _update(HotkeyPreferences next) async {
@@ -128,7 +144,9 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                         for (final name in hotkeys.presets.keys)
                           DropdownMenuItem(
                             value: name,
-                            child: Text(presetDisplayLabel(name)),
+                            child: Text(
+                              name == 'Default' ? presetDisplayLabel(name) : name,
+                            ),
                           ),
                       ],
                       onChanged: (name) {

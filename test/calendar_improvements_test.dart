@@ -13,12 +13,17 @@ import 'package:life_manager/features/calendar/event_editor.dart';
 import 'package:life_manager/features/calendar/calendar_view.dart';
 import 'package:life_manager/features/shared/weekdays.dart';
 import 'package:life_manager/features/settings/sidebar_order_dialog.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/main.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'test_privacy.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
+
   testWidgets('calendar controls stay in place across display modes', (
     tester,
   ) async {
@@ -101,6 +106,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1280, 800));
     final db = AppDatabase(NativeDatabase.memory());
     final controller = AppController(LifeRepository(db));
+    await controller.setLanguage(AppLanguage.en);
     await controller.refresh();
     try {
       await tester.pumpWidget(
@@ -145,6 +151,13 @@ void main() {
         {CalendarMode.month},
       );
       expect(find.text('Sun'), findsOneWidget);
+      await controller.setLanguage(AppLanguage.zh);
+      await tester.pumpAndSettle();
+      expect(find.text('周日'), findsOneWidget);
+      final calendar = tester.element(find.byType(CalendarView));
+      expect(Localizations.localeOf(calendar), AppLanguage.zh.locale);
+      expect(MaterialLocalizations.of(calendar).firstDayOfWeekIndex, 0);
+      expect(controller.lastCalendarMode, 'month');
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       await db.close();

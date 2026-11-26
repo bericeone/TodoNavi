@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../scheduling/smart_reschedule.dart';
 
 class SequenceDialog extends ConsumerStatefulWidget {
@@ -59,7 +60,7 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Sequence change failed: $error', '任务序列更新失败：$error'),
+              failureMessage(error, 'Sequence change failed.', '任务序列更新失败。'),
             ),
           ),
         );

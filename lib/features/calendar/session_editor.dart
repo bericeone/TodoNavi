@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/dialog_action_bar.dart';
 
 class SessionEditor extends ConsumerStatefulWidget {
@@ -127,7 +128,7 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not save session: $error', '无法保存专注时段：$error'),
+              failureMessage(error, 'Could not save session.', '无法保存专注时段。'),
             ),
           ),
         );
@@ -174,7 +175,7 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not delete session: $error', '无法删除专注时段：$error'),
+              failureMessage(error, 'Could not delete session.', '无法删除专注时段。'),
             ),
           ),
         );

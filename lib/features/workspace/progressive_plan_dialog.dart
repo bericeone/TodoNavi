@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 class ProgressivePlanDialog extends ConsumerStatefulWidget {
   const ProgressivePlanDialog({super.key, required this.task});
@@ -72,7 +73,7 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(tr('Could not save plan: $error', '无法保存计划：$error')),
+            content: Text(failureMessage(error, 'Could not save plan.', '无法保存计划。')),
           ),
         );
       }
@@ -173,7 +174,7 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(
                                 context,
-                              ).showSnackBar(SnackBar(content: Text('$error')));
+                              ).showSnackBar(SnackBar(content: Text(failureMessage(error, 'Could not update the plan step.', '无法更新计划步骤。'))));
                             }
                           }
                         },
@@ -206,7 +207,7 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(
                                 context,
-                              ).showSnackBar(SnackBar(content: Text('$error')));
+                              ).showSnackBar(SnackBar(content: Text(failureMessage(error, 'Could not update the plan step.', '无法更新计划步骤。'))));
                             }
                           }
                         },

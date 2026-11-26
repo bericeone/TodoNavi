@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../data/app_database.dart';
 import '../../data/life_repository.dart';
+import '../../domain/appearance.dart';
 import '../../domain/models.dart';
 import '../../domain/navigation_request.dart';
 import '../calendar/event_editor.dart';
@@ -19,6 +20,7 @@ import '../../domain/time_tracking.dart';
 import '../../domain/saved_views.dart';
 import '../../domain/hotkeys.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../branding/brand_mark.dart';
 import '../calendar/calendar_view.dart';
 import '../habits/habits_view.dart';
@@ -30,7 +32,6 @@ import '../time_tracking/time_tracking_dialog.dart';
 import '../templates/templates_dialog.dart';
 import '../search/advanced_search_dialog.dart';
 import '../settings/backup_dialog.dart';
-import '../support/support_button.dart';
 import '../settings/theme_dialog.dart';
 import '../settings/settings_hub_dialog.dart';
 import '../settings/widget_settings_page.dart';
@@ -38,6 +39,9 @@ import '../scheduling/smart_reschedule.dart';
 import '../shared/icon_picker.dart';
 import '../shared/event_color_picker.dart';
 import '../shared/sidebar_items.dart';
+import '../shared/onetake_controls.dart';
+import '../shared/onetake_motion.dart';
+import '../../theme/onetake_theme.dart';
 import '../widget/native_widget_service.dart';
 import 'task_editor.dart';
 import 'sequence_dialog.dart';
@@ -224,7 +228,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       if (!mounted || deferIfEditing(request)) return;
       if (request.kind == 'task') {
         if (!controller.tasks.any((t) => t.id == request.id)) {
-          throw StateError(tr('Task is no longer available', '该任务已不可用'));
+          throw UserFacingStateError(tr('Task is no longer available', '该任务已不可用'));
         }
         controller.navigate(WorkspaceView.all);
         controller.select(request.id);
@@ -247,7 +251,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               )
               .firstOrNull;
           if (event == null) {
-            throw StateError(
+            throw UserFacingStateError(
               tr('Event occurrence is no longer available', '该日程实例已不可用'),
             );
           }
@@ -262,7 +266,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               .where((s) => s.id == request.id)
               .firstOrNull;
           if (session == null) {
-            throw StateError(
+            throw UserFacingStateError(
               tr('Session is no longer available', '该工作时段已不可用'),
             );
           }
@@ -530,7 +534,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('Action failed: $error', '操作失败：$error'))),
+          SnackBar(content: Text(failureMessage(error, 'Action failed.', '操作失败。'))),
         );
       }
     }
@@ -538,7 +542,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
 
   Future<String?> _nameDialog(String title, {String initial = ''}) async {
     var name = initial;
-    return showDialog<String>(
+    return showOnetakeDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
@@ -555,9 +559,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             onPressed: () => Navigator.pop(context),
             child: Text(tr('Cancel', '取消')),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, name.trim()),
-            child: Text(tr('Save', '保存')),
+          OnetakePressScale(
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, name.trim()),
+              child: Text(tr('Save', '保存')),
+            ),
           ),
         ],
       ),
@@ -570,7 +576,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     String? confirmLabel,
   }) async {
     final effectiveConfirmLabel = confirmLabel ?? tr('Delete', '删除');
-    return await showDialog<bool>(
+    return await showOnetakeDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(title),
@@ -580,9 +586,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(tr('Cancel', '取消')),
               ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(effectiveConfirmLabel),
+              OnetakePressScale(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(effectiveConfirmLabel),
+                ),
               ),
             ],
           ),
@@ -596,7 +604,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     String? scope,
   }) async {
     final controller = ref.read(appControllerProvider);
-    await showDialog<bool>(
+    await showOnetakeDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => SmartRescheduleDialog(
@@ -612,30 +620,31 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     );
   }
 
-  Future<void> _showHistory() => showDialog<void>(
+  Future<void> _showHistory() => showOnetakeDialog<void>(
     context: context,
     builder: (_) => const ScheduleHistoryDialog(),
   );
 
-  Future<void> _showSearch() => showDialog<void>(
+  Future<void> _showSearch() => showOnetakeDialog<void>(
     context: context,
     builder: (_) => const QuickSearchDialog(),
   );
 
-  Future<void> _showTemplates() => showDialog<void>(
+  Future<void> _showTemplates() => showOnetakeDialog<void>(
     context: context,
     builder: (_) => const TemplatesDialog(),
   );
 
-  Future<void> _showArchiveTrash() => showDialog<void>(
+  Future<void> _showArchiveTrash() => showOnetakeDialog<void>(
     context: context,
     builder: (_) => const ArchiveTrashDialog(),
   );
 
-  Future<void> _showAdvancedSearch([SavedView? savedView]) => showDialog<void>(
-    context: context,
-    builder: (_) => AdvancedSearchDialog(savedView: savedView),
-  );
+  Future<void> _showAdvancedSearch([SavedView? savedView]) =>
+      showOnetakeDialog<void>(
+        context: context,
+        builder: (_) => AdvancedSearchDialog(savedView: savedView),
+      );
 
   Future<void> _deleteSavedView(SavedView savedView) async {
     if (await _confirm(
@@ -833,25 +842,56 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     width: 1,
                     color: Theme.of(context).colorScheme.outlineVariant,
                   ),
-                  Expanded(child: _mainPanel(controller, wide)),
-                  if (wide && editor) ...[
-                    VerticalDivider(
-                      width: 1,
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    SizedBox(
-                      width: constraints.maxWidth >= 1200 ? 440 : 370,
-                      child: TaskEditor(
+                  Expanded(
+                    child: OnetakeViewTransition(
+                      child: KeyedSubtree(
                         key: ValueKey(
-                          creating ? 'new' : controller.selectedTask!.id,
+                          '${controller.view.name}:${controller.scopeId ?? ''}',
                         ),
-                        task: creating ? null : controller.selectedTask,
-                        initialScheduled: creating ? newTaskInitialDate : null,
-                        onSaved: _closeEditor,
-                        onCancel: _closeEditor,
+                        child: _mainPanel(controller, wide),
                       ),
                     ),
-                  ],
+                  ),
+                  OnetakeInspectorReveal(
+                    visible: wide && editor,
+                    width: (constraints.maxWidth >= 1200 ? 440 : 370) + 1,
+                    child: (wide && editor)
+                        ? Row(
+                            children: [
+                              VerticalDivider(
+                                width: 1,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.outlineVariant,
+                              ),
+                              Expanded(
+                                child: Material(
+                                  color: OnetakeTheme.of(context).deepSurface,
+                                  child: OnetakeViewTransition(
+                                    slideOffset: const Offset(0.03, 0),
+                                    beginScale: 0.985,
+                                    child: TaskEditor(
+                                      key: ValueKey(
+                                        creating
+                                            ? 'new'
+                                            : controller.selectedTask!.id,
+                                      ),
+                                      task: creating
+                                          ? null
+                                          : controller.selectedTask,
+                                      initialScheduled: creating
+                                          ? newTaskInitialDate
+                                          : null,
+                                      onSaved: _closeEditor,
+                                      onCancel: _closeEditor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               );
             },
@@ -861,33 +901,108 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     );
   }
 
+  int? _sidebarCount(AppController controller, WorkspaceView view) {
+    final today = localDate(DateTime.now());
+    return switch (view) {
+      WorkspaceView.today => controller.tasks
+          .where((t) => t.isOpen && t.scheduledDate == today)
+          .length,
+      WorkspaceView.all => controller.tasks.where((t) => t.isOpen).length,
+      WorkspaceView.inbox => controller.tasks
+          .where(
+            (t) => t.isOpen && t.categoryId == null && t.projectId == null,
+          )
+          .length,
+      WorkspaceView.overdue => controller.tasks
+          .where(
+            (t) =>
+                t.isOpen &&
+                t.deadlineDate != null &&
+                t.deadlineDate!.compareTo(today) < 0,
+          )
+          .length,
+      _ => null,
+    };
+  }
+
   Widget _sidebar(AppController controller) {
-    final scheme = Theme.of(context).colorScheme;
+    final ot = OnetakeTheme.of(context);
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: ot.deepSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (controller.activeTimer case final run?)
-            Card(
-              margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              color: scheme.surfaceContainer,
+            Container(
+              margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+              decoration: BoxDecoration(
+                color: ot.cardSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ot.hairline),
+                boxShadow: ot.cardShadows,
+              ),
               child: ListTile(
                 dense: true,
-                leading: Icon(
-                  run.needsReview(DateTime.now())
-                      ? Icons.warning_amber_rounded
-                      : Icons.timer_outlined,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 2,
                 ),
-                title: Text(
-                  '${formatWorkClock(TimeEntry.distinctDuration(controller.timeEntries.where((entry) => entry.timerRunId == run.id), run.needsReview(DateTime.now()) ? run.lastSeenAt : DateTime.now()))} · ${run.needsReview(DateTime.now())
-                      ? tr('Review', '待确认')
-                      : run.state == TimerState.running
-                      ? tr('Running', '计时中')
-                      : tr('Paused', '已暂停')}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                leading: run.needsReview(DateTime.now())
+                    ? Icon(Icons.warning_amber_rounded, color: ot.warning)
+                    : Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: ot.accent,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: ot.accentGlow,
+                              blurRadius: 0,
+                              spreadRadius: 4,
+                            ),
+                          ],
+                        ),
+                      ),
+                title: Row(
+                  children: [
+                    Text(
+                      formatWorkClock(
+                        TimeEntry.distinctDuration(
+                          controller.timeEntries.where(
+                            (entry) => entry.timerRunId == run.id,
+                          ),
+                          run.needsReview(DateTime.now())
+                              ? run.lastSeenAt
+                              : DateTime.now(),
+                        ),
+                      ),
+                      style: ot.monoStyle.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: ot.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        run.needsReview(DateTime.now())
+                            ? tr('Review', '待确认')
+                            : run.state == TimerState.running
+                            ? tr('Running', '计时中')
+                            : tr('Paused', '已暂停'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: run.needsReview(DateTime.now())
+                              ? ot.warning
+                              : ot.accent,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 subtitle: Text(
                   controller.tasks
@@ -897,6 +1012,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       tr('Deleted task', '已删除的任务'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: ot.mute),
                 ),
                 onTap: run.taskId == null
                     ? null
@@ -930,62 +1046,126 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 8, 14),
+            padding: const EdgeInsets.fromLTRB(16, 18, 8, 12),
             child: Row(
               children: [
                 const BrandMark(),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Todorbit',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16.5,
+                      letterSpacing: -0.35,
+                      color: ot.ink,
+                    ),
                   ),
                 ),
-                SupportButton(
-                  reducedMotion: controller.customization.reducedMotion,
-                  claimIntroduction: controller.appearanceStore == null
-                      ? null
-                      : () => controller.repository.claimSupportIntroduction(
-                          File.fromUri(
-                            controller.appearanceStore!.file.parent.uri.resolve(
-                              'support-introduction.json',
+                OnetakePressScale(
+                  scaleDown: 0.93,
+                  hoverScale: 1.04,
+                  child: IconButton(
+                    tooltip: Theme.of(context).brightness == Brightness.dark
+                        ? tr('Switch to Light Mode', '切换至浅色模式（暖案浅）')
+                        : tr('Switch to Dark Mode', '切换至深色模式（暖案炭黑）'),
+                    onPressed: () {
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      _run(
+                        () => controller.setTheme(
+                          isDark
+                              ? ThemeModePreference.light
+                              : ThemeModePreference.dark,
+                        ),
+                      );
+                    },
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      transitionBuilder: (child, animation) {
+                        final spring = CurvedAnimation(
+                          parent: animation,
+                          curve: OnetakeSpringCurve.snappyBounce,
+                        );
+                        return RotationTransition(
+                          turns: Tween<double>(
+                            begin: 0.85,
+                            end: 1.0,
+                          ).animate(spring),
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.78,
+                              end: 1.0,
+                            ).animate(spring),
+                            child: FadeTransition(
+                              opacity: CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutCubic,
+                              ),
+                              child: child,
                             ),
                           ),
-                        ),
+                        );
+                      },
+                      child: Icon(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        key: ValueKey(Theme.of(context).brightness),
+                        size: 19,
+                        color: ot.mute,
+                      ),
+                    ),
+                  ),
                 ),
-                IconButton(
-                  tooltip: tr('Archive and Trash', '归档与回收站'),
-                  onPressed: _showArchiveTrash,
-                  icon: const Icon(Icons.archive_outlined, size: 20),
+                OnetakePressScale(
+                  scaleDown: 0.93,
+                  hoverScale: 1.04,
+                  child: IconButton(
+                    tooltip: tr('Archive and Trash', '归档与回收站'),
+                    onPressed: _showArchiveTrash,
+                    icon: Icon(
+                      Icons.archive_outlined,
+                      size: 19,
+                      color: ot.mute,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               children: [
                 for (final view in controller.sidebarOrder)
-                  _nav(controller, view, sidebarName(view), sidebarIcon(view)),
-                const SizedBox(height: 8),
+                  _nav(
+                    controller,
+                    view,
+                    sidebarName(view),
+                    sidebarIcon(view),
+                    count: _sidebarCount(controller, view),
+                  ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.only(left: 10),
                         child: Text(
                           tr('CATEGORIES', '分类'),
-                          style: const TextStyle(
+                          style: ot.monoStyle.copyWith(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.9,
+                            color: ot.mute,
                           ),
                         ),
                       ),
                     ),
                     IconButton(
                       tooltip: tr('Add category', '添加分类'),
-                      icon: const Icon(Icons.add, size: 19),
+                      icon: Icon(Icons.add, size: 18, color: ot.mute),
                       onPressed: () async {
                         final name = await _nameDialog(
                           tr('New category', '新建分类'),
@@ -1154,18 +1334,19 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       ),
                     ),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.only(left: 10),
                         child: Text(
                           tr('SAVED VIEWS', '已保存视图'),
-                          style: const TextStyle(
+                          style: ot.monoStyle.copyWith(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.9,
+                            color: ot.mute,
                           ),
                         ),
                       ),
@@ -1177,7 +1358,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         builder: (_) =>
                             const AdvancedSearchDialog(creatingSavedView: true),
                       ),
-                      icon: const Icon(Icons.add, size: 19),
+                      icon: Icon(Icons.add, size: 18, color: ot.mute),
                     ),
                   ],
                 ),
@@ -1220,54 +1401,75 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               ],
             ),
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
+          Container(
+            margin: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            decoration: BoxDecoration(
+              color: ot.ground,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: ot.hairline),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 36,
+                    ),
+                    tooltip: tr(
+                      'Quick Search (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                      '快速搜索 (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                    ),
+                    onPressed: _showSearch,
+                    icon: Icon(Icons.search_outlined, size: 19, color: ot.mute),
                   ),
-                  tooltip: tr(
-                    'Quick Search (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
-                    '快速搜索 (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                  IconButton(
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 36,
+                    ),
+                    tooltip: tr('Advanced search', '高级搜索'),
+                    onPressed: () => _showAdvancedSearch(),
+                    icon: Icon(
+                      Icons.manage_search_outlined,
+                      size: 19,
+                      color: ot.mute,
+                    ),
                   ),
-                  onPressed: _showSearch,
-                  icon: const Icon(Icons.search_outlined),
-                ),
-                IconButton(
-                  constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
+                  IconButton(
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 36,
+                    ),
+                    tooltip: tr('Task sequences', '任务序列'),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const SequenceDialog(),
+                    ),
+                    icon: Icon(
+                      Icons.format_list_numbered,
+                      size: 19,
+                      color: ot.mute,
+                    ),
                   ),
-                  tooltip: tr('Advanced search', '高级搜索'),
-                  onPressed: () => _showAdvancedSearch(),
-                  icon: const Icon(Icons.manage_search_outlined),
-                ),
-                IconButton(
-                  constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
+                  IconButton(
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 36,
+                    ),
+                    tooltip: tr('Templates', '模板'),
+                    onPressed: _showTemplates,
+                    icon: Icon(
+                      Icons.copy_all_outlined,
+                      size: 19,
+                      color: ot.mute,
+                    ),
                   ),
-                  tooltip: tr('Task sequences', '任务序列'),
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const SequenceDialog(),
-                  ),
-                  icon: const Icon(Icons.format_list_numbered),
-                ),
-                IconButton(
-                  constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
-                  ),
-                  tooltip: tr('Templates', '模板'),
-                  onPressed: _showTemplates,
-                  icon: const Icon(Icons.copy_all_outlined),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           Padding(
@@ -1348,16 +1550,23 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           ),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: ListTile(
-              dense: true,
-              leading: const Icon(Icons.settings_outlined),
-              title: Text(tr('Settings', '设置')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showDialog<void>(
-                context: context,
-                builder: (_) => SettingsHubDialog(
-                  nativeWidget: nativeWidget,
-                  showDataProfile: _showDataProfile,
+            child: OnetakePressScale(
+              scaleDown: 0.96,
+              hoverScale: 1.0,
+              child: ListTile(
+                dense: true,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                leading: const Icon(Icons.settings_outlined),
+                title: Text(tr('Settings', '设置')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showOnetakeDialog<void>(
+                  context: context,
+                  builder: (_) => SettingsHubDialog(
+                    nativeWidget: nativeWidget,
+                    showDataProfile: _showDataProfile,
+                  ),
                 ),
               ),
             ),
@@ -1374,28 +1583,31 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     IconData icon, {
     String? id,
     Widget? trailing,
+    int? count,
   }) {
+    final ot = OnetakeTheme.of(context);
     final active = controller.view == view && controller.scopeId == id;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Material(
-        color: active
-            ? Theme.of(context).colorScheme.secondaryContainer
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(9),
-        child: ListTile(
-          dense: true,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-          leading: Icon(icon, size: 19),
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: trailing,
-          selected: active,
-          onTap: () {
-            setState(() => creating = false);
-            controller.navigate(view, id: id);
-          },
-        ),
-      ),
+    final effectiveTrailing =
+        trailing ??
+        (count != null && count > 0
+            ? Text(
+                '$count',
+                style: ot.monoStyle.copyWith(
+                  fontSize: 12,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: active ? ot.ink : ot.mute,
+                ),
+              )
+            : null);
+    return OnetakeSelectableTile(
+      selected: active,
+      leadingIcon: icon,
+      title: title,
+      trailing: effectiveTrailing,
+      onTap: () {
+        setState(() => creating = false);
+        controller.navigate(view, id: id);
+      },
     );
   }
 
@@ -1535,8 +1747,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           '${items.length} ${items.length == 1 ? 'task' : 'tasks'}',
                           '${items.length} 项任务',
                         ),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        style: OnetakeTheme.of(context).monoStyle.copyWith(
+                          fontSize: 13,
+                          color: OnetakeTheme.of(context).mute,
                         ),
                       ),
                     ],
@@ -1596,18 +1809,22 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     semanticLabel: tr('Schedule History', '重排历史'),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: items.any((task) => task.isOpen)
-                      ? () => _showSmart()
-                      : null,
-                  icon: const Icon(Icons.auto_fix_high),
-                  label: Text(tr('Reschedule', '智能重排')),
+                OnetakePressScale(
+                  child: OutlinedButton.icon(
+                    onPressed: items.any((task) => task.isOpen)
+                        ? () => _showSmart()
+                        : null,
+                    icon: const Icon(Icons.auto_fix_high, size: 17),
+                    label: Text(tr('Reschedule', '智能重排')),
+                  ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: _newTask,
-                  icon: const Icon(Icons.add),
-                  label: Text(tr('New task', '新建任务')),
+                OnetakePressScale(
+                  child: FilledButton.icon(
+                    onPressed: _newTask,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(tr('New task', '新建任务')),
+                  ),
                 ),
               ],
             ),
@@ -1617,41 +1834,37 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           Padding(
             padding: const EdgeInsets.fromLTRB(28, 0, 24, 16),
             child: Wrap(
-              spacing: 10,
+              spacing: 8,
               runSpacing: 8,
               children: [
-                Chip(
-                  avatar: const Icon(Icons.today, size: 17),
-                  label: Text(
-                    tr(
-                      '$today · ${items.length} planned tasks',
-                      '$today · ${items.length} 项计划任务',
-                    ),
+                OnetakeMetricPill(
+                  dotColor: OnetakeTheme.of(context).accent,
+                  count: today,
+                  label: tr(
+                    '· ${items.length} planned tasks',
+                    '· ${items.length} 项计划任务',
                   ),
                 ),
-                ActionChip(
-                  avatar: const Icon(Icons.event_outlined, size: 17),
-                  label: Text(tr('$todayEvents events', '$todayEvents 项日程')),
+                OnetakeMetricPill(
+                  icon: Icons.event_outlined,
+                  count: '$todayEvents',
+                  label: tr('events', '项日程'),
                   onPressed: () => controller.navigate(WorkspaceView.calendar),
                 ),
-                ActionChip(
-                  avatar: const Icon(Icons.schedule_outlined, size: 17),
-                  label: Text(
-                    tr(
-                      '$todaySessions work sessions',
-                      '$todaySessions 个工作时段',
-                    ),
-                  ),
+                OnetakeMetricPill(
+                  icon: Icons.schedule_outlined,
+                  count: '$todaySessions',
+                  label: tr('work sessions', '个工作时段'),
                   onPressed: () => controller.navigate(WorkspaceView.calendar),
                 ),
                 if (overdueCount > 0)
-                  ActionChip(
-                    avatar: const Icon(Icons.warning_amber_rounded, size: 17),
-                    label: Text(
-                      tr(
-                        '$overdueCount overdue deadline${overdueCount == 1 ? '' : 's'}',
-                        '$overdueCount 项已逾期',
-                      ),
+                  OnetakeMetricPill(
+                    dotColor: OnetakeTheme.of(context).error,
+                    tone: OnetakePillTone.danger,
+                    count: '$overdueCount',
+                    label: tr(
+                      'overdue deadline${overdueCount == 1 ? '' : 's'}',
+                      '项已逾期',
                     ),
                     onPressed: () => controller.navigate(WorkspaceView.overdue),
                   ),
@@ -1665,9 +1878,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           ) <=
                           0,
                 ))
-                  ActionChip(
-                    avatar: const Icon(Icons.flag_outlined, size: 17),
-                    label: Text(tr('Goals due soon', '近期到期目标')),
+                  OnetakeMetricPill(
+                    icon: Icons.flag_outlined,
+                    tone: OnetakePillTone.accent,
+                    label: tr('Goals due soon', '近期到期目标'),
                     onPressed: () => controller.navigate(WorkspaceView.goals),
                   ),
               ],
@@ -1676,38 +1890,82 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         Expanded(
           child: items.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.task_alt_outlined,
-                        size: 42,
-                        color: Theme.of(context).colorScheme.outline,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 30,
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        controller.view == WorkspaceView.today
-                            ? tr('No tasks planned for today', '今天暂无计划任务')
-                            : tr('Nothing here yet', '这里还没有内容'),
-                        style: Theme.of(context).textTheme.titleMedium,
+                      decoration: BoxDecoration(
+                        color: OnetakeTheme.of(context).cardSurface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: OnetakeTheme.of(context).hairline,
+                        ),
+                        boxShadow: OnetakeTheme.of(context).cardShadows,
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        controller.view == WorkspaceView.today
-                            ? tr(
-                                'Add a task or review today’s calendar.',
-                                '添加一个任务，或查看今天的日历安排。',
-                              )
-                            : tr(
-                                'Create a task or choose another view.',
-                                '创建一个新任务，或切换到其他视图。',
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: OnetakeTheme.of(context).accentSoft,
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: OnetakeTheme.of(
+                                  context,
+                                ).accent.withValues(alpha: 0.25),
                               ),
+                            ),
+                            child: Icon(
+                              Icons.task_alt_outlined,
+                              size: 24,
+                              color: OnetakeTheme.of(context).accent,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            controller.view == WorkspaceView.today
+                                ? tr('No tasks planned for today', '今天暂无计划任务')
+                                : tr('Nothing here yet', '这里还没有内容'),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            controller.view == WorkspaceView.today
+                                ? tr(
+                                    'Add a task or review today’s calendar.',
+                                    '添加一个任务，或查看今天的日历安排。',
+                                  )
+                                : tr(
+                                    'Create a task or choose another view.',
+                                    '创建一个新任务，或切换到其他视图。',
+                                  ),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 18),
+                          OnetakePressScale(
+                            child: FilledButton.icon(
+                              onPressed: _newTask,
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(
+                                tr('Create your first task', '创建第一项任务'),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
                   itemCount: roots.length,
                   itemBuilder: (context, index) {
                     final task = roots[index];
@@ -1718,22 +1976,61 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         )
                         .toList();
                     final expanded = _expandedTaskIds.contains(task.id);
-                    return Column(
-                      children: [
-                        _taskRow(
-                          controller,
-                          task,
-                          wide,
-                          childCount: children.length,
-                          expanded: expanded,
+                    final isFirst = index == 0;
+                    final isLast = index == roots.length - 1;
+                    final ot = OnetakeTheme.of(context);
+                    return OnetakeStaggeredEntry(
+                      key: ValueKey('row:${controller.view.name}:${task.id}'),
+                      index: index,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: ot.cardSurface,
+                          borderRadius: BorderRadius.vertical(
+                            top: isFirst
+                                ? const Radius.circular(15)
+                                : Radius.zero,
+                            bottom: isLast
+                                ? const Radius.circular(15)
+                                : Radius.zero,
+                          ),
+                          border: Border(
+                            top: BorderSide(color: ot.hairline),
+                            left: BorderSide(color: ot.hairline),
+                            right: BorderSide(color: ot.hairline),
+                            bottom: isLast
+                                ? BorderSide(color: ot.hairline)
+                                : BorderSide.none,
+                          ),
+                          boxShadow: isLast ? ot.cardShadows : const [],
                         ),
-                        if (expanded)
-                          for (final child in children)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 26),
-                              child: _taskRow(controller, child, wide),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            _taskRow(
+                              controller,
+                              task,
+                              wide,
+                              childCount: children.length,
+                              expanded: expanded,
                             ),
-                      ],
+                            if (expanded)
+                              for (final child in children)
+                                Container(
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      top: BorderSide(
+                                        color: ot.hairline.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  padding: const EdgeInsets.only(left: 28),
+                                  child: _taskRow(controller, child, wide),
+                                ),
+                          ],
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -1749,34 +2046,52 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     int childCount = 0,
     bool expanded = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final ot = OnetakeTheme.of(context);
     final done = task.status == TaskStatus.completed;
     final focusActive = controller.activeTimer?.taskId == task.id;
+    final selected = controller.selectedTaskId == task.id;
     final unmetPrerequisites = controller.unmetPrerequisites(task.id);
     final overdue =
         task.isOpen &&
         task.deadlineDate != null &&
         task.deadlineDate!.compareTo(localDate(DateTime.now())) < 0;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: focusActive
-          ? scheme.primaryContainer.withValues(alpha: 0.7)
-          : controller.selectedTaskId == task.id
-          ? scheme.secondaryContainer.withValues(alpha: 0.55)
-          : null,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          setState(() => creating = false);
-          controller.select(task.id);
-          if (!wide) _showNarrowEditor(task);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            children: [
-              if (childCount > 0)
-                IconButton(
+    final checklistTotal = controller.checklistItems
+        .where((item) => item.taskId == task.id)
+        .length;
+    final checklistDone = checklistTotal == 0
+        ? 0
+        : controller.checklistItems
+              .where((item) => item.taskId == task.id && item.done)
+              .length;
+    final completedChildren = childCount == 0
+        ? 0
+        : controller.tasks
+              .where(
+                (child) =>
+                    controller.taskParents[child.id] == task.id &&
+                    child.status == TaskStatus.completed,
+              )
+              .length;
+
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return OnetakeInteractiveRow(
+      selected: selected,
+      focusActive: focusActive,
+      onTap: () {
+        setState(() => creating = false);
+        controller.select(task.id);
+        if (!wide) _showNarrowEditor(task);
+      },
+      builder: (context, hovered) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            if (childCount > 0)
+              OnetakePressScale(
+                scaleDown: 0.92,
+                hoverScale: 1.05,
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
                   tooltip: expanded
                       ? tr('Collapse subtasks', '收起子任务')
                       : tr('Expand subtasks', '展开子任务'),
@@ -1787,30 +2102,56 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       _expandedTaskIds.add(task.id);
                     }
                   }),
-                  icon: Icon(
-                    expanded ? Icons.expand_more : Icons.chevron_right,
+                  icon: AnimatedRotation(
+                    turns: expanded ? 0.25 : 0.0,
+                    duration: reduced
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: OnetakeSpringCurve.snappyBounce,
+                    child: Icon(Icons.chevron_right, size: 19, color: ot.mute),
                   ),
                 ),
-              Tooltip(
-                message: done
-                    ? tr('Reopen task', '重新打开任务')
-                    : tr('Complete task', '完成任务'),
-                child: Checkbox(
-                  value: done,
-                  onChanged: (value) =>
-                      _run(() => controller.setComplete(task, value ?? false)),
-                ),
               ),
-              Icon(
+            Tooltip(
+              message: done
+                  ? tr('Reopen task', '重新打开任务')
+                  : tr('Complete task', '完成任务'),
+              child: OnetakeCheckbox(
+                value: done,
+                onChanged: (value) =>
+                    _run(() => controller.setComplete(task, value ?? false)),
+              ),
+            ),
+            const SizedBox(width: 4),
+            AnimatedScale(
+              scale: (!reduced && hovered) ? 1.08 : 1.0,
+              duration: reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: OnetakeSpringCurve.snappyBounce,
+              child: Icon(
                 iconForKey(
                   controller.iconForTask(task),
                   Icons.task_alt_outlined,
                 ),
-                size: 19,
-                color: scheme.primary,
+                size: 17,
+                color: focusActive
+                    ? ot.accent
+                    : done
+                    ? ot.mute.withValues(alpha: 0.5)
+                    : hovered
+                    ? ot.ink
+                    : ot.mute,
               ),
-              const SizedBox(width: 8),
-              Expanded(
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AnimatedPadding(
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: OnetakeSpringCurve.snappyBounce,
+                padding: EdgeInsets.only(left: (!reduced && hovered) ? 2.5 : 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1819,99 +2160,79 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.1,
                         decoration: done ? TextDecoration.lineThrough : null,
-                        color: done
-                            ? scheme.onSurface.withValues(alpha: 0.55)
-                            : null,
+                        decorationColor: ot.hairlineStrong,
+                        color: done ? ot.mute : ot.ink,
                       ),
                     ),
                     if (task.scheduledDate != null ||
                         task.deadlineDate != null ||
                         task.status == TaskStatus.inProgress ||
+                        focusActive ||
                         childCount > 0 ||
-                        controller.checklistItems.any(
-                          (item) => item.taskId == task.id,
-                        ) ||
+                        checklistTotal > 0 ||
                         task.status == TaskStatus.waiting ||
                         task.status == TaskStatus.onHold ||
                         unmetPrerequisites.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.only(top: 5),
                         child: Wrap(
-                          spacing: 12,
+                          spacing: 6,
                           runSpacing: 4,
                           children: [
-                            if (childCount > 0)
-                              Text(
-                                tr(
-                                  'Subtasks ${controller.tasks.where((child) => controller.taskParents[child.id] == task.id && child.status == TaskStatus.completed).length}/$childCount',
-                                  '子任务 ${controller.tasks.where((child) => controller.taskParents[child.id] == task.id && child.status == TaskStatus.completed).length}/$childCount',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            if (controller.checklistItems.any(
-                              (item) => item.taskId == task.id,
-                            ))
-                              Text(
-                                tr(
-                                  'Checklist ${controller.checklistItems.where((item) => item.taskId == task.id && item.done).length}/'
-                                  '${controller.checklistItems.where((item) => item.taskId == task.id).length}',
-                                  '检查项 ${controller.checklistItems.where((item) => item.taskId == task.id && item.done).length}/'
-                                  '${controller.checklistItems.where((item) => item.taskId == task.id).length}',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
                             if (focusActive ||
                                 task.status == TaskStatus.inProgress)
-                              Text(
-                                focusActive
+                              OnetakeMetaTag(
+                                text: focusActive
                                     ? tr('Focus running', '专注计时中')
                                     : tr('In progress', '进行中'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.primary,
+                                tone: OnetakePillTone.accent,
+                                mono: false,
+                              ),
+                            if (childCount > 0)
+                              OnetakeMetaTag(
+                                text: tr(
+                                  'Subtasks $completedChildren/$childCount',
+                                  '子任务 $completedChildren/$childCount',
                                 ),
+                                emphasized: hovered,
+                              ),
+                            if (checklistTotal > 0)
+                              OnetakeMetaTag(
+                                text: tr(
+                                  'Checklist $checklistDone/$checklistTotal',
+                                  '检查项 $checklistDone/$checklistTotal',
+                                ),
+                                emphasized: hovered,
                               ),
                             if (task.scheduledDate != null)
-                              Text(
-                                tr(
+                              OnetakeMetaTag(
+                                text: tr(
                                   'Plan ${task.scheduledDate}',
                                   '计划 ${task.scheduledDate}',
                                 ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                                emphasized: hovered,
                               ),
                             if (task.deadlineDate != null)
-                              Text(
-                                tr(
+                              OnetakeMetaTag(
+                                text: tr(
                                   'Due ${task.deadlineDate}',
                                   '截止 ${task.deadlineDate}',
                                 ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: overdue
-                                      ? scheme.error
-                                      : scheme.onSurfaceVariant,
-                                ),
+                                tone: overdue
+                                    ? OnetakePillTone.danger
+                                    : OnetakePillTone.neutral,
+                                emphasized: hovered,
                               ),
                             if (task.status == TaskStatus.waiting ||
                                 task.status == TaskStatus.onHold)
-                              Text(
-                                taskStatusLabel(task.status),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                              OnetakeMetaTag(
+                                text: taskStatusLabel(task.status),
+                                mono: false,
+                                emphasized: hovered,
                               ),
                             if (unmetPrerequisites.isNotEmpty)
                               Tooltip(
@@ -1919,15 +2240,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                                   'Waiting for ${unmetPrerequisites.map((item) => item.title).join(', ')}',
                                   '等待前置任务：${unmetPrerequisites.map((item) => item.title).join('、')}',
                                 ),
-                                child: Text(
-                                  tr(
+                                child: OnetakeMetaTag(
+                                  text: tr(
                                     'Blocked by ${unmetPrerequisites.length}',
                                     '受 ${unmetPrerequisites.length} 项前置任务阻塞',
                                   ),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: scheme.error,
-                                  ),
+                                  tone: OnetakePillTone.danger,
+                                  mono: false,
                                 ),
                               ),
                           ],
@@ -1936,41 +2255,80 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   ],
                 ),
               ),
-              if (task.priority >= 2)
-                Icon(
-                  Icons.flag_outlined,
-                  size: 18,
-                  color: task.priority == 3 ? scheme.error : scheme.primary,
+            ),
+            if (task.priority >= 2)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: task.priority == 3 ? ot.error : ot.accent,
+                  ),
                 ),
-              if (task.isOpen)
-                IconButton(
+              ),
+            if (task.isOpen)
+              OnetakePressScale(
+                scaleDown: 0.91,
+                hoverScale: 1.05,
+                child: IconButton(
                   tooltip: task.status == TaskStatus.inProgress
                       ? tr('Work or focus actions', '任务与专注操作')
                       : tr('Start task or focus', '开始任务或专注'),
                   onPressed: () => _quickStart(task),
                   icon: Icon(
                     focusActive ? Icons.timer : Icons.play_circle_outline,
+                    size: 20,
+                    color: focusActive
+                        ? ot.accent
+                        : hovered
+                        ? ot.ink
+                        : ot.mute,
                   ),
                 ),
-              PopupMenuButton<String>(
+              ),
+            OnetakePressScale(
+              scaleDown: 0.91,
+              hoverScale: 1.05,
+              child: PopupMenuButton<String>(
                 tooltip: tr('Task actions', '任务操作'),
+                iconColor: hovered ? ot.ink : ot.mute,
+                popUpAnimationStyle: OnetakeMotion.popupAnimation(context),
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: OnetakeMenuItemRow(
+                      index: 0,
+                      icon: Icons.edit_outlined,
+                      label: tr('Edit', '编辑'),
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'complete',
-                    child: Text(
-                      done ? tr('Reopen', '重新打开') : tr('Complete', '标记完成'),
+                    child: OnetakeMenuItemRow(
+                      index: 1,
+                      icon: done
+                          ? Icons.replay_outlined
+                          : Icons.check_circle_outline,
+                      label: done ? tr('Reopen', '重新打开') : tr('Complete', '标记完成'),
                     ),
                   ),
                   if (task.isOpen)
                     PopupMenuItem(
                       value: 'reschedule',
-                      child: Text(tr('Smart Reschedule', '智能重排')),
+                      child: OnetakeMenuItemRow(
+                        index: 2,
+                        icon: Icons.auto_fix_high_outlined,
+                        label: tr('Smart Reschedule', '智能重排'),
+                      ),
                     ),
                   PopupMenuItem(
                     value: 'archive',
-                    child: Text(
-                      task.recurrenceSeriesId == null
+                    child: OnetakeMenuItemRow(
+                      index: 3,
+                      icon: Icons.archive_outlined,
+                      label: task.recurrenceSeriesId == null
                           ? tr('Archive', '归档')
                           : tr('Archive occurrence', '归档本次任务'),
                     ),
@@ -1978,21 +2336,31 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   if (task.recurrenceSeriesId != null)
                     PopupMenuItem(
                       value: 'archiveSeries',
-                      child: Text(tr('Archive entire series', '归档整个系列')),
+                      child: OnetakeMenuItemRow(
+                        index: 4,
+                        icon: Icons.inventory_2_outlined,
+                        label: tr('Archive entire series', '归档整个系列'),
+                      ),
                     ),
                   PopupMenuItem(
                     value: 'delete',
-                    child: Text(
-                      task.recurrenceSeriesId == null
+                    child: OnetakeMenuItemRow(
+                      index: 5,
+                      icon: Icons.delete_outline,
+                      label: task.recurrenceSeriesId == null
                           ? tr('Delete', '删除')
                           : tr('Move occurrence to Trash', '将本次任务移入回收站'),
+                      danger: true,
                     ),
                   ),
                   if (task.recurrenceSeriesId != null)
                     PopupMenuItem(
                       value: 'deleteSeries',
-                      child: Text(
-                        tr('Move entire series to Trash', '将整个系列移入回收站'),
+                      child: OnetakeMenuItemRow(
+                        index: 6,
+                        icon: Icons.delete_sweep_outlined,
+                        label: tr('Move entire series to Trash', '将整个系列移入回收站'),
+                        danger: true,
                       ),
                     ),
                 ],
@@ -2039,15 +2407,15 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   }
                 },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Future<void> _showNarrowEditor(LifeTask task) async {
-    await showDialog<void>(
+    await showOnetakeDialog<void>(
       context: context,
       builder: (context) => Dialog(
         child: SizedBox(

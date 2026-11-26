@@ -424,7 +424,9 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
             for (final name in options.keys)
               DropdownMenuItem(
                 value: name,
-                child: Text(presetDisplayLabel(name)),
+                child: Text(
+                  presets.custom.containsKey(name) ? name : presetDisplayLabel(name),
+                ),
               ),
           ],
           onChanged: (name) {

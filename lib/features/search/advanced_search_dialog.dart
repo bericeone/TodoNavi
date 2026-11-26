@@ -8,6 +8,7 @@ import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/saved_views.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 import '../shared/dialog_action_bar.dart';
 
 class AdvancedSearchDialog extends ConsumerStatefulWidget {
@@ -115,7 +116,7 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
       }
       if (mounted) Navigator.pop(context);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not save the search view.', '无法保存搜索视图。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }

@@ -8,7 +8,10 @@ import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/features/calendar/session_editor.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets('new and edit session actions remain in a narrow enlarged form', (
     tester,
   ) async {

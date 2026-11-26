@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/templates.dart';
 import '../../l10n/app_locale.dart';
+import '../../l10n/failure_message.dart';
 
 Future<void> showSaveTemplateDialog(
   BuildContext context, {
@@ -68,7 +69,7 @@ Future<void> showSaveTemplateDialog(
                       }
                     } catch (failure) {
                       if (dialogContext.mounted) {
-                        setDialogState(() => error = '$failure');
+                        setDialogState(() => error = failureMessage(failure, 'Could not remove the template.', '无法删除模板。'));
                       }
                     } finally {
                       if (dialogContext.mounted) {
@@ -121,7 +122,7 @@ class _TemplatesDialogState extends ConsumerState<TemplatesDialog> {
     try {
       await ref.read(appControllerProvider).deleteTemplate(template);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not load templates.', '无法加载模板。'));
     }
   }
 
@@ -254,7 +255,7 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
           );
       if (mounted) Navigator.pop(context, true);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failureMessage(failure, 'Could not create the template.', '无法创建模板。'));
     } finally {
       if (mounted) setState(() => busy = false);
     }

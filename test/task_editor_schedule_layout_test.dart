@@ -7,7 +7,10 @@ import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/features/workspace/task_editor.dart';
 
+import 'test_locale.dart';
+
 void main() {
+  useEnglishTestLocale();
   testWidgets(
     'scheduled day and deadline adapt and planned day can be cleared',
     (tester) async {

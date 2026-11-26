@@ -161,6 +161,10 @@ class UpdateRelease {
 }
 
 class SoftwareUpdateService {
+  /// Unofficial AI Fork (Option A): disable automatic background update checks
+  /// against upstream `2HIK4/Todorbit` so Fork features are not overwritten.
+  static const bool forkUpdatesDisabled = true;
+
   SoftwareUpdateService({HttpClient? client, this.allowedDownloadHosts})
     : _client = client ?? HttpClient();
   final HttpClient _client;
