@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/time_tracking.dart';
+import '../../l10n/app_locale.dart';
 
 String _duration(Duration value) {
   return formatWorkClock(value);
@@ -87,18 +88,21 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Clear manual work log?'),
-        content: const Text(
-          'The change will remain in the correction history.',
+        title: Text(tr('Clear manual work log?', '清除手动工时记录？')),
+        content: Text(
+          tr(
+            'The change will remain in the correction history.',
+            '此次清除操作仍会保留在修订历史中。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Clear log'),
+            child: Text(tr('Clear log', '清除记录')),
           ),
         ],
       ),
@@ -114,6 +118,7 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
     final task = controller.tasks
         .where((item) => item.id == widget.taskId)
         .firstOrNull;
+    final taskTitle = task?.title ?? tr('Deleted task', '已删除的任务');
     final run = controller.activeTimer;
     final thisRun = run?.taskId == widget.taskId ? run : null;
     final now = widget.now?.call() ?? DateTime.now();
@@ -142,12 +147,12 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Focus: ${task?.title ?? 'Deleted task'}',
+                      tr('Focus: $taskTitle', '专注：$taskTitle'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close actual work',
+                    tooltip: tr('Close actual work', '关闭时间记录'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -155,7 +160,10 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Actual work is recorded independently of the task schedule.',
+                tr(
+                  'Actual work is recorded independently of the task schedule.',
+                  '实际工作时长独立于任务计划排期进行记录。',
+                ),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
@@ -189,12 +197,12 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                           const SizedBox(width: 7),
                           Text(
                             thisRun == null
-                                ? 'Stopped'
+                                ? tr('Stopped', '已停止')
                                 : recovery
-                                ? 'Needs review'
+                                ? tr('Needs review', '待确认')
                                 : thisRun.state == TimerState.running
-                                ? 'Running'
-                                : 'Paused',
+                                ? tr('Running', '计时中')
+                                : tr('Paused', '已暂停'),
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ],
@@ -210,7 +218,7 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                             ),
                       ),
                       Text(
-                        'Current focus session',
+                        tr('Current focus session', '当前专注时段'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -220,7 +228,10 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(
-                  'Total recorded: ${_duration(total)} · overlaps counted once',
+                  tr(
+                    'Total recorded: ${_duration(total)} · overlaps counted once',
+                    '累计记录：${_duration(total)} · 重叠时段仅计一次',
+                  ),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -238,10 +249,16 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
               if (recovery && thisRun != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Timer needs review. Last confirmed running at ${_stamp(thisRun.lastSeenAt)}.',
+                  tr(
+                    'Timer needs review. Last confirmed running at ${_stamp(thisRun.lastSeenAt)}.',
+                    '计时器需要确认。上次确认运行时间为 ${_stamp(thisRun.lastSeenAt)}。',
+                  ),
                 ),
-                const Text(
-                  'Choose whether work continued while the app was away.',
+                Text(
+                  tr(
+                    'Choose whether work continued while the app was away.',
+                    '请选择在应用未运行期间工作是否仍在继续。',
+                  ),
                 ),
                 Wrap(
                   spacing: 8,
@@ -250,14 +267,16 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                       onPressed: busy
                           ? null
                           : () => _run(controller.keepRecoveredTimer),
-                      child: const Text('Keep elapsed time'),
+                      child: Text(tr('Keep elapsed time', '保留经过的时间')),
                     ),
                     FilledButton(
                       onPressed: busy
                           ? null
                           : () =>
                                 _run(controller.stopRecoveredTimerAtCheckpoint),
-                      child: const Text('Stop at last checkpoint'),
+                      child: Text(
+                        tr('Stop at last checkpoint', '在最后检查点停止'),
+                      ),
                     ),
                   ],
                 ),
@@ -281,14 +300,14 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                       ),
                       label: Text(
                         thisRun.state == TimerState.running
-                            ? 'Pause'
-                            : 'Resume',
+                            ? tr('Pause', '暂停')
+                            : tr('Resume', '继续'),
                       ),
                     ),
                     OutlinedButton.icon(
                       onPressed: busy ? null : () => _run(controller.stopTimer),
                       icon: const Icon(Icons.stop),
-                      label: const Text('Stop'),
+                      label: Text(tr('Stop', '停止')),
                     ),
                   ],
                 ),
@@ -302,13 +321,16 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                         : () =>
                               _run(() => controller.startTimer(widget.taskId)),
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('Start focus stopwatch'),
+                    label: Text(tr('Start focus stopwatch', '开始专注计时')),
                   ),
                 ),
               ] else ...[
                 const SizedBox(height: 12),
                 Text(
-                  'A timer is active for another task. Pause or stop it there first.',
+                  tr(
+                    'A timer is active for another task. Pause or stop it there first.',
+                    '另一个任务的计时器正在运行，请先前往该任务暂停或停止。',
+                  ),
                 ),
               ],
               const SizedBox(height: 10),
@@ -316,20 +338,24 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Work log',
+                      tr('Work log', '时间记录'),
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
                   TextButton.icon(
                     onPressed: busy || task == null ? null : () => _edit(),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add manual time'),
+                    label: Text(tr('Add manual time', '手动补录工时')),
                   ),
                 ],
               ),
               Expanded(
                 child: entries.isEmpty
-                    ? const Center(child: Text('No actual work recorded yet.'))
+                    ? Center(
+                        child: Text(
+                          tr('No actual work recorded yet.', '暂无已记录的实际工时。'),
+                        ),
+                      )
                     : ListView.builder(
                         itemCount: entries.length,
                         itemBuilder: (context, index) {
@@ -337,26 +363,29 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                           return ListTile(
                             dense: true,
                             title: Text(
-                              '${_duration(entry.durationAt(confirmedEnd))} · ${entry.source == TimeEntrySource.manual ? 'Manual' : 'Timer'}${entry.endsAt == null ? ' · Running' : ''}',
+                              '${_duration(entry.durationAt(confirmedEnd))} · ${entry.source == TimeEntrySource.manual ? tr('Manual', '手动记录') : tr('Timer', '计时器')}${entry.endsAt == null ? tr(' · Running', ' · 计时中') : ''}',
                             ),
                             subtitle: Text(
-                              '${_stamp(entry.startsAt)} – ${entry.endsAt == null ? 'now' : _stamp(entry.endsAt!)}${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                              '${_stamp(entry.startsAt)} – ${entry.endsAt == null ? tr('now', '现在') : _stamp(entry.endsAt!)}${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
                             ),
                             isThreeLine: entry.notes.isNotEmpty,
                             trailing: entry.source == TimeEntrySource.manual
                                 ? PopupMenuButton<String>(
-                                    tooltip: 'Manual log actions',
+                                    tooltip: tr(
+                                      'Manual log actions',
+                                      '手动记录操作',
+                                    ),
                                     onSelected: (value) => value == 'edit'
                                         ? _edit(entry)
                                         : _clear(entry),
-                                    itemBuilder: (_) => const [
+                                    itemBuilder: (_) => [
                                       PopupMenuItem(
                                         value: 'edit',
-                                        child: Text('Edit'),
+                                        child: Text(tr('Edit', '编辑')),
                                       ),
                                       PopupMenuItem(
                                         value: 'clear',
-                                        child: Text('Clear'),
+                                        child: Text(tr('Clear', '清除')),
                                       ),
                                     ],
                                   )
@@ -430,7 +459,9 @@ class _TimeEntryEditorState extends State<_TimeEntryEditor> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(
-      widget.entry == null ? 'Add actual work' : 'Correct actual work',
+      widget.entry == null
+          ? tr('Add actual work', '添加实际工时')
+          : tr('Correct actual work', '修正实际工时'),
     ),
     content: SizedBox(
       width: 380,
@@ -440,16 +471,18 @@ class _TimeEntryEditorState extends State<_TimeEntryEditor> {
         children: [
           OutlinedButton(
             onPressed: () => _pick(true),
-            child: Text('Start: ${_stamp(start)}'),
+            child: Text(tr('Start: ${_stamp(start)}', '开始：${_stamp(start)}')),
           ),
           OutlinedButton(
             onPressed: () => _pick(false),
-            child: Text('End: ${_stamp(end)}'),
+            child: Text(tr('End: ${_stamp(end)}', '结束：${_stamp(end)}')),
           ),
           TextFormField(
             initialValue: notes,
             onChanged: (value) => notes = value,
-            decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            decoration: InputDecoration(
+              labelText: tr('Notes (optional)', '备注（可选）'),
+            ),
             maxLines: 2,
           ),
           if (error != null)
@@ -463,21 +496,23 @@ class _TimeEntryEditorState extends State<_TimeEntryEditor> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel', '取消')),
       ),
       FilledButton(
         onPressed: () {
           if (!end.isAfter(start) ||
               end.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
             setState(
-              () =>
-                  error = 'End must follow start and cannot be in the future.',
+              () => error = tr(
+                'End must follow start and cannot be in the future.',
+                '结束时间必须晚于开始时间，且不能晚于当前时间。',
+              ),
             );
             return;
           }
           Navigator.pop(context, _TimeDraft(start, end, notes.trim()));
         },
-        child: const Text('Save work log'),
+        child: Text(tr('Save work log', '保存时间记录')),
       ),
     ],
   );

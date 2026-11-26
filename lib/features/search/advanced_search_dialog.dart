@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/saved_views.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/dialog_action_bar.dart';
 
 class AdvancedSearchDialog extends ConsumerStatefulWidget {
@@ -72,22 +73,24 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(
-            widget.savedView == null ? 'Save view' : 'Update saved view',
+            widget.savedView == null
+                ? tr('Save view', '保存视图')
+                : tr('Update saved view', '更新已保存视图'),
           ),
           content: TextFormField(
             initialValue: chosen,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'View name'),
+            decoration: InputDecoration(labelText: tr('View name', '视图名称')),
             onChanged: (value) => chosen = value,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, chosen),
-              child: const Text('Save view'),
+              child: Text(tr('Save view', '保存视图')),
             ),
           ],
         ),
@@ -96,7 +99,7 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
       chosen = dialogName.trim();
     }
     if (chosen.isEmpty) {
-      setState(() => error = 'Enter a view name.');
+      setState(() => error = tr('Enter a view name.', '请输入视图名称。'));
       return;
     }
     setState(() {
@@ -145,14 +148,17 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                     child: Text(
                       widget.savedView == null
                           ? widget.creatingSavedView
-                                ? 'Create saved view'
-                                : 'Advanced search'
-                          : 'Edit ${widget.savedView!.name}',
+                                ? tr('Create saved view', '新建已保存视图')
+                                : tr('Advanced search', '高级搜索')
+                          : tr(
+                              'Edit ${widget.savedView!.name}',
+                              '编辑“${widget.savedView!.name}”',
+                            ),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close', '关闭'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -169,8 +175,8 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                         controller: name,
                         autofocus: widget.creatingSavedView,
                         maxLength: 80,
-                        decoration: const InputDecoration(
-                          labelText: 'View name *',
+                        decoration: InputDecoration(
+                          labelText: tr('View name *', '视图名称 *'),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -179,21 +185,28 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                       controller: text,
                       autofocus:
                           !widget.creatingSavedView && widget.savedView == null,
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        labelText:
-                            'Words in title, notes, category, or project',
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        labelText: tr(
+                          'Words in title, notes, category, or project',
+                          '标题、备注、分类或项目中的关键字',
+                        ),
                       ),
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 12),
-                    const Text('Status (none selected means any)'),
+                    Text(
+                      tr(
+                        'Status (none selected means any)',
+                        '状态（不选表示不限）',
+                      ),
+                    ),
                     Wrap(
                       spacing: 6,
                       children: [
                         for (final status in TaskStatus.values)
                           FilterChip(
-                            label: Text(_statusLabel(status)),
+                            label: Text(taskStatusLabel(status)),
                             selected: statuses.contains(status),
                             onSelected: (selected) => setState(() {
                               if (selected) {
@@ -210,16 +223,18 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                       isExpanded: true,
                       key: ValueKey('search-category:$categoryId'),
                       initialValue: categoryId,
-                      decoration: const InputDecoration(labelText: 'Category'),
+                      decoration: InputDecoration(
+                        labelText: tr('Category', '分类'),
+                      ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('Any category'),
+                          child: Text(tr('Any category', '任意分类')),
                         ),
                         if (missingCategory)
                           DropdownMenuItem(
                             value: categoryId,
-                            child: const Text('Deleted category'),
+                            child: Text(tr('Deleted category', '已删除的分类')),
                           ),
                         for (final category in controller.categories)
                           DropdownMenuItem(
@@ -238,16 +253,18 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                         isExpanded: true,
                         key: ValueKey('search-project:$categoryId:$projectId'),
                         initialValue: projectId,
-                        decoration: const InputDecoration(labelText: 'Project'),
+                        decoration: InputDecoration(
+                          labelText: tr('Project', '项目'),
+                        ),
                         items: [
-                          const DropdownMenuItem<String?>(
+                          DropdownMenuItem<String?>(
                             value: null,
-                            child: Text('Any project'),
+                            child: Text(tr('Any project', '任意项目')),
                           ),
                           if (missingProject)
                             DropdownMenuItem(
                               value: projectId,
-                              child: const Text('Deleted project'),
+                              child: Text(tr('Deleted project', '已删除的项目')),
                             ),
                           for (final project in projects)
                             DropdownMenuItem(
@@ -262,20 +279,26 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                     AnchoredSelectField<int>(
                       isExpanded: true,
                       initialValue: minimumPriority,
-                      decoration: const InputDecoration(
-                        labelText: 'Minimum priority',
+                      decoration: InputDecoration(
+                        labelText: tr('Minimum priority', '最低优先级'),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 0, child: Text('Any priority')),
+                      items: [
+                        DropdownMenuItem(
+                          value: 0,
+                          child: Text(tr('Any priority', '任意优先级')),
+                        ),
                         DropdownMenuItem(
                           value: 1,
-                          child: Text('Low or higher'),
+                          child: Text(tr('Low or higher', '低及以上')),
                         ),
                         DropdownMenuItem(
                           value: 2,
-                          child: Text('Medium or higher'),
+                          child: Text(tr('Medium or higher', '中及以上')),
                         ),
-                        DropdownMenuItem(value: 3, child: Text('High only')),
+                        DropdownMenuItem(
+                          value: 3,
+                          child: Text(tr('High only', '仅高优先级')),
+                        ),
                       ],
                       onChanged: (value) =>
                           setState(() => minimumPriority = value!),
@@ -284,8 +307,8 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                     AnchoredSelectField<ScheduledFilter>(
                       isExpanded: true,
                       initialValue: scheduled,
-                      decoration: const InputDecoration(
-                        labelText: 'Planned day',
+                      decoration: InputDecoration(
+                        labelText: tr('Planned day', '计划日期'),
                       ),
                       items: [
                         for (final value in ScheduledFilter.values)
@@ -300,7 +323,9 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                     AnchoredSelectField<DeadlineFilter>(
                       isExpanded: true,
                       initialValue: deadline,
-                      decoration: const InputDecoration(labelText: 'Deadline'),
+                      decoration: InputDecoration(
+                        labelText: tr('Deadline', '截止日期'),
+                      ),
                       items: [
                         for (final value in DeadlineFilter.values)
                           DropdownMenuItem(
@@ -312,13 +337,18 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                     ),
                     const SizedBox(height: 12),
                     SwitchListTile(
-                      title: const Text('Recurring tasks only'),
+                      title: Text(tr('Recurring tasks only', '仅循环任务')),
                       value: recurringOnly,
                       onChanged: (value) =>
                           setState(() => recurringOnly = value),
                     ),
                     SwitchListTile(
-                      title: const Text('Blocked by unfinished prerequisites'),
+                      title: Text(
+                        tr(
+                          'Blocked by unfinished prerequisites',
+                          '被未完成前置任务阻塞',
+                        ),
+                      ),
                       value: blockedOnly,
                       onChanged: (value) => setState(() => blockedOnly = value),
                     ),
@@ -326,25 +356,25 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                     AnchoredSelectField<SavedViewSort>(
                       isExpanded: true,
                       initialValue: sort,
-                      decoration: const InputDecoration(
-                        labelText: 'Sort results by',
+                      decoration: InputDecoration(
+                        labelText: tr('Sort results by', '结果排序方式'),
                       ),
-                      items: const [
+                      items: [
                         DropdownMenuItem(
                           value: SavedViewSort.scheduled,
-                          child: Text('Scheduled day'),
+                          child: Text(tr('Scheduled day', '计划日期')),
                         ),
                         DropdownMenuItem(
                           value: SavedViewSort.priority,
-                          child: Text('Priority'),
+                          child: Text(tr('Priority', '优先级')),
                         ),
                         DropdownMenuItem(
                           value: SavedViewSort.title,
-                          child: Text('Title'),
+                          child: Text(tr('Title', '标题')),
                         ),
                         DropdownMenuItem(
                           value: SavedViewSort.created,
-                          child: Text('Created'),
+                          child: Text(tr('Created', '创建时间')),
                         ),
                       ],
                       onChanged: (value) => setState(() => sort = value!),
@@ -355,7 +385,7 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                         dense: true,
                         title: Text(task.title),
                         subtitle: Text(
-                          '${_statusLabel(task.status)}${task.scheduledDate == null ? '' : ' · ${task.scheduledDate}'}',
+                          '${taskStatusLabel(task.status)}${task.scheduledDate == null ? '' : ' · ${task.scheduledDate}'}',
                         ),
                         onTap: () {
                           controller.navigate(
@@ -369,7 +399,10 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                       ),
                     if (matches.length > 50)
                       Text(
-                        'Showing first 50 of ${matches.length}. Save the view to see all matches.',
+                        tr(
+                          'Showing first 50 of ${matches.length}. Save the view to see all matches.',
+                          '当前显示前 50 项（共 ${matches.length} 项）。保存为视图即可查看全部匹配任务。',
+                        ),
                       ),
                   ],
                 ),
@@ -377,7 +410,7 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  '${matches.length} matching tasks',
+                  tr('${matches.length} matching tasks', '${matches.length} 项匹配任务'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -390,17 +423,17 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text(tr('Cancel', '取消')),
                   ),
                   FilledButton.icon(
                     onPressed: busy ? null : _save,
                     icon: const Icon(Icons.bookmark_add_outlined),
                     label: Text(
                       widget.creatingSavedView
-                          ? 'Create view'
+                          ? tr('Create view', '创建视图')
                           : widget.savedView == null
-                          ? 'Save as view'
-                          : 'Update view',
+                          ? tr('Save as view', '保存为视图')
+                          : tr('Update view', '更新视图'),
                     ),
                   ),
                 ],
@@ -413,26 +446,17 @@ class _AdvancedSearchDialogState extends ConsumerState<AdvancedSearchDialog> {
   }
 }
 
-String _statusLabel(TaskStatus status) => switch (status) {
-  TaskStatus.notStarted => 'Not started',
-  TaskStatus.inProgress => 'In progress',
-  TaskStatus.waiting => 'Waiting',
-  TaskStatus.onHold => 'On hold',
-  TaskStatus.completed => 'Completed',
-  TaskStatus.cancelled => 'Cancelled',
-};
-
 String _plannedLabel(ScheduledFilter filter) => switch (filter) {
-  ScheduledFilter.any => 'Any planned day',
-  ScheduledFilter.today => 'Today',
-  ScheduledFilter.nextSevenDays => 'Next seven days',
-  ScheduledFilter.future => 'After today',
-  ScheduledFilter.unscheduled => 'Unscheduled',
+  ScheduledFilter.any => tr('Any planned day', '任意计划日期'),
+  ScheduledFilter.today => tr('Today', '今天'),
+  ScheduledFilter.nextSevenDays => tr('Next seven days', '未来 7 天'),
+  ScheduledFilter.future => tr('After today', '今天之后'),
+  ScheduledFilter.unscheduled => tr('Unscheduled', '未安排日期'),
 };
 
 String _deadlineLabel(DeadlineFilter filter) => switch (filter) {
-  DeadlineFilter.any => 'Any deadline',
-  DeadlineFilter.overdue => 'Overdue',
-  DeadlineFilter.nextSevenDays => 'Due in next seven days',
-  DeadlineFilter.noDeadline => 'No deadline',
+  DeadlineFilter.any => tr('Any deadline', '任意截止日期'),
+  DeadlineFilter.overdue => tr('Overdue', '已逾期'),
+  DeadlineFilter.nextSevenDays => tr('Due in next seven days', '未来 7 天内截止'),
+  DeadlineFilter.noDeadline => tr('No deadline', '无截止日期'),
 };

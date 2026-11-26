@@ -94,7 +94,7 @@ internal sealed class WidgetTooltipWindow : Form
     {
         label = value; palette = colors; scale = dpiScale;
         AccessibleName = value;
-        textFont?.Dispose(); textFont = new Font("Segoe UI", 13 * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        textFont?.Dispose(); textFont = new Font(WidgetLoc.FontFamily, 13 * scale, FontStyle.Regular, GraphicsUnit.Pixel);
         var horizontal = (int)Math.Ceiling(10 * scale);
         var vertical = (int)Math.Ceiling(7 * scale);
         var width = Math.Max(1, Math.Min((int)(320 * scale), workingArea.Width - horizontal * 2));

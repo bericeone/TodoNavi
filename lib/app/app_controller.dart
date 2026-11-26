@@ -25,6 +25,7 @@ import '../domain/hotkeys.dart';
 import '../domain/scheduling_models.dart';
 import '../domain/trash.dart';
 import '../domain/reports.dart';
+import '../l10n/app_locale.dart';
 
 final appControllerProvider = ChangeNotifierProvider<AppController>((ref) {
   throw StateError('AppController must be provided by the application');
@@ -102,6 +103,7 @@ class AppController extends ChangeNotifier {
   String? scopeId;
   String? selectedTaskId;
   ThemeModePreference theme = ThemeModePreference.system;
+  AppLanguage language = AppLanguage.zh;
   ThemeCustomization customization = const ThemeCustomization();
   TaskViewPreferences taskViewPreferences = const TaskViewPreferences();
   HotkeyPreferences hotkeys = HotkeyPreferences();
@@ -258,6 +260,8 @@ class AppController extends ChangeNotifier {
   Future<void> initialize() async {
     if (appearanceStore != null) {
       theme = await appearanceStore!.load();
+      language = await appearanceStore!.loadLanguage();
+      AppLocale.current = language;
       customization = await appearanceStore!.loadCustomization();
       taskViewPreferences = await appearanceStore!.loadTaskViewPreferences();
       hotkeys = await appearanceStore!.loadHotkeys();
@@ -386,10 +390,28 @@ class AppController extends ChangeNotifier {
     final store = appearanceStore;
     if (store == null) return;
     final value = await store.load();
+    final lang = await store.loadLanguage();
     final palette = await store.loadCustomization();
     customization = palette;
     theme = value;
+    language = lang;
+    AppLocale.current = lang;
     notifyListeners();
+  }
+
+  Future<void> setLanguage(AppLanguage value) async {
+    final previous = language;
+    language = value;
+    AppLocale.current = value;
+    notifyListeners();
+    try {
+      await appearanceStore?.saveLanguage(value);
+    } catch (_) {
+      language = previous;
+      AppLocale.current = previous;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> saveCustomization(ThemeCustomization value) async {

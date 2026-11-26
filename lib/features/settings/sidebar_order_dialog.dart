@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../shared/sidebar_items.dart';
 import '../../domain/settings_history.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/settings_history_scope.dart';
 
 class SidebarOrderDialog extends ConsumerStatefulWidget {
@@ -44,7 +45,14 @@ class _SidebarOrderDialogState extends ConsumerState<SidebarOrderDialog> {
       history.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save sidebar order: $error')),
+          SnackBar(
+            content: Text(
+              tr(
+                'Could not save sidebar order: $error',
+                '无法保存侧边栏顺序：$error',
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -78,18 +86,23 @@ class _SidebarOrderDialogState extends ConsumerState<SidebarOrderDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Sidebar order',
+                      tr('Sidebar order', '侧边栏顺序'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close', '关闭'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
                 ],
               ),
-              const Text('Drag a row, or use the arrow buttons to move it.'),
+              Text(
+                tr(
+                  'Drag a row, or use the arrow buttons to move it.',
+                  '拖拽行或使用上下箭头按钮调整顺序。',
+                ),
+              ),
               const SizedBox(height: 12),
               Flexible(
                 child: ReorderableListView.builder(
@@ -108,14 +121,20 @@ class _SidebarOrderDialogState extends ConsumerState<SidebarOrderDialog> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: 'Move ${sidebarName(view)} up',
+                            tooltip: tr(
+                              'Move ${sidebarName(view)} up',
+                              '上移“${sidebarName(view)}”',
+                            ),
                             onPressed: index == 0
                                 ? null
                                 : () => _move(index, index - 1),
                             icon: const Icon(Icons.keyboard_arrow_up),
                           ),
                           IconButton(
-                            tooltip: 'Move ${sidebarName(view)} down',
+                            tooltip: tr(
+                              'Move ${sidebarName(view)} down',
+                              '下移“${sidebarName(view)}”',
+                            ),
                             onPressed: index == order.length - 1
                                 ? null
                                 : () => _move(index, index + 1),
@@ -123,9 +142,9 @@ class _SidebarOrderDialogState extends ConsumerState<SidebarOrderDialog> {
                           ),
                           ReorderableDragStartListener(
                             index: index,
-                            child: const Icon(
+                            child: Icon(
                               Icons.drag_handle,
-                              semanticLabel: 'Drag to reorder',
+                              semanticLabel: tr('Drag to reorder', '拖拽调整顺序'),
                             ),
                           ),
                         ],
@@ -139,7 +158,7 @@ class _SidebarOrderDialogState extends ConsumerState<SidebarOrderDialog> {
                 child: TextButton(
                   onPressed: () =>
                       _save(List.of(AppController.defaultSidebarOrder)),
-                  child: const Text('Reset to default'),
+                  child: Text(tr('Reset to default', '恢复默认顺序')),
                 ),
               ),
             ],

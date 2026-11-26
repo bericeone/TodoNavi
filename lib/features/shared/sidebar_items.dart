@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_controller.dart';
+import '../../l10n/app_locale.dart';
 
 String sidebarName(WorkspaceView view) => switch (view) {
-  WorkspaceView.today => 'Today',
-  WorkspaceView.all => 'All tasks',
-  WorkspaceView.inbox => 'Inbox',
-  WorkspaceView.anytime => 'Anytime',
-  WorkspaceView.calendar => 'Calendar',
-  WorkspaceView.habits => 'Habits',
-  WorkspaceView.goals => 'Goals',
-  WorkspaceView.upcoming => 'Upcoming',
-  WorkspaceView.overdue => 'Overdue',
-  WorkspaceView.waiting => 'Waiting / On hold',
-  WorkspaceView.completed => 'Completed',
+  WorkspaceView.today => tr('Today', '今天'),
+  WorkspaceView.all => tr('All tasks', '全部任务'),
+  WorkspaceView.inbox => tr('Inbox', '收件箱'),
+  WorkspaceView.anytime => tr('Anytime', '随时'),
+  WorkspaceView.calendar => tr('Calendar', '日历'),
+  WorkspaceView.habits => tr('Habits', '习惯'),
+  WorkspaceView.goals => tr('Goals', '目标'),
+  WorkspaceView.upcoming => tr('Upcoming', '即将到来'),
+  WorkspaceView.overdue => tr('Overdue', '已逾期'),
+  WorkspaceView.waiting => tr('Waiting / On hold', '等待 / 搁置'),
+  WorkspaceView.completed => tr('Completed', '已完成'),
+  WorkspaceView.reports => tr('Reports', '统计报表'),
+  WorkspaceView.contributors => tr('Community', '社区贡献'),
   _ => view.name,
 };
 

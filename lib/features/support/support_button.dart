@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_locale.dart';
+
 // Official maintainer destination. Preferences, themes and imports cannot set it.
 const officialSupportUrl = 'https://paypal.me/2hussam4';
 
@@ -76,7 +78,7 @@ class _SupportButtonState extends State<SupportButton>
       child: child,
     ),
     child: IconButton(
-      tooltip: 'Support Todorbit',
+      tooltip: tr('Support Todorbit', '支持 Todorbit'),
       onPressed: () => showDialog<void>(
         context: context,
         builder: (_) => const SupportDialog(),
@@ -108,8 +110,10 @@ class _SupportDialogState extends State<SupportDialog> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => error =
-              'Could not open your browser. Try again or visit $officialSupportUrl.',
+          () => error = tr(
+            'Could not open your browser. Try again or visit $officialSupportUrl.',
+            '无法打开浏览器，请重试或访问 $officialSupportUrl。',
+          ),
         );
       }
     } finally {
@@ -127,9 +131,9 @@ class _SupportDialogState extends State<SupportDialog> {
           child: Icon(Icons.favorite, size: 22, color: Color(0xFFDC3545)),
         ),
         const SizedBox(width: 12),
-        const Expanded(child: Text('Enjoying Todorbit?')),
+        Expanded(child: Text(tr('Enjoying Todorbit?', '喜欢 Todorbit 吗？'))),
         IconButton(
-          tooltip: 'Close support',
+          tooltip: tr('Close support', '关闭支持窗口'),
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.close),
         ),
@@ -139,24 +143,34 @@ class _SupportDialogState extends State<SupportDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'If Todorbit makes your day a little easier, consider buying me a coffee! Your support helps me keep the app free and make it even better for everyone.',
+        Text(
+          tr(
+            'If Todorbit makes your day a little easier, consider buying me a coffee! Your support helps me keep the app free and make it even better for everyone.',
+            '如果 Todorbit 让你的日常更轻松了一点，欢迎请我喝杯咖啡！你的支持能帮助我让应用保持免费，并为大家持续打磨得更好。',
+          ),
         ),
         const SizedBox(height: 24),
         FilledButton.icon(
           onPressed: opening ? null : support,
           icon: const Icon(Icons.coffee_outlined),
-          label: Text(opening ? 'Opening PayPal…' : 'Buy Me a Coffee'),
+          label: Text(
+            opening
+                ? tr('Opening PayPal…', '正在打开 PayPal…')
+                : tr('Buy Me a Coffee', '请我喝杯咖啡'),
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Support via PayPal',
+          tr('Support via PayPal', '通过 PayPal 支持'),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
         Text(
-          'Optional support. Opens PayPal in your browser.',
+          tr(
+            'Optional support. Opens PayPal in your browser.',
+            '自愿支持，将在浏览器中打开 PayPal。',
+          ),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),

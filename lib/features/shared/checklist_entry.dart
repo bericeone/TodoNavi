@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
+
 // Draft and saved checklists use the same label clearance and action spacing.
 class ChecklistEntry extends StatelessWidget {
   const ChecklistEntry({
@@ -24,7 +26,9 @@ class ChecklistEntry extends StatelessWidget {
           child: TextField(
             key: fieldKey,
             controller: controller,
-            decoration: const InputDecoration(labelText: 'New checklist item'),
+            decoration: InputDecoration(
+              labelText: tr('New checklist item', '新建检查项'),
+            ),
             onSubmitted: (_) => onAdd(),
           ),
         ),

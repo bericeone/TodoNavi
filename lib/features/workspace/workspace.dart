@@ -18,6 +18,7 @@ import '../../domain/recurrence.dart';
 import '../../domain/time_tracking.dart';
 import '../../domain/saved_views.dart';
 import '../../domain/hotkeys.dart';
+import '../../l10n/app_locale.dart';
 import '../branding/brand_mark.dart';
 import '../calendar/calendar_view.dart';
 import '../habits/habits_view.dart';
@@ -62,33 +63,84 @@ class Workspace extends ConsumerStatefulWidget {
 }
 
 String _viewDescription(WorkspaceView view) => switch (view) {
-  WorkspaceView.today => 'Tasks planned for today. Deadlines and scheduled work are tracked separately.',
-  WorkspaceView.all => 'Tasks across your categories and projects. Completed tasks may remain visible if enabled in Task Preferences.',
-  WorkspaceView.inbox => 'Tasks without a category or project.',
-  WorkspaceView.anytime => 'Tasks without a planned day or deadline, ready to schedule whenever you choose.',
-  WorkspaceView.upcoming =>
+  WorkspaceView.today => tr(
+    'Tasks planned for today. Deadlines and scheduled work are tracked separately.',
+    '计划在今天执行的任务。截止日期与日历中的工作时段会分别追踪。',
+  ),
+  WorkspaceView.all => tr(
+    'Tasks across your categories and projects. Completed tasks may remain visible if enabled in Task Preferences.',
+    '所有分类与项目中的全部任务。如在任务偏好设置中开启，已完成的任务也会在此显示。',
+  ),
+  WorkspaceView.inbox => tr(
+    'Tasks without a category or project.',
+    '尚未归入任何分类或项目的任务。',
+  ),
+  WorkspaceView.anytime => tr(
+    'Tasks without a planned day or deadline, ready to schedule whenever you choose.',
+    '没有计划日期或截止日期的任务，可随时按需安排。',
+  ),
+  WorkspaceView.upcoming => tr(
     'Tasks planned for a future day, regardless of deadline.',
-  WorkspaceView.overdue =>
+    '计划在未来日期执行的任务（无论截止日期为何时）。',
+  ),
+  WorkspaceView.overdue => tr(
     'Tasks with a deadline before today, regardless of planned day.',
-  WorkspaceView.waiting => 'Tasks marked Waiting or On hold.',
-  WorkspaceView.completed =>
+    '截止日期早于今天的未完成任务（无论计划日期为何时）。',
+  ),
+  WorkspaceView.waiting => tr(
+    'Tasks marked Waiting or On hold.',
+    '状态标记为“等待中”或“已搁置”的任务。',
+  ),
+  WorkspaceView.completed => tr(
     'Completed and cancelled tasks remain here with their history.',
-  WorkspaceView.category => 'Tasks assigned to this category.',
-  WorkspaceView.project => 'Tasks assigned to this project.',
-  WorkspaceView.saved => 'Tasks matching this saved search and its filters.',
-  _ => 'Tasks in the current view.',
+    '已完成和已取消的任务及其历史记录会保留在此处。',
+  ),
+  WorkspaceView.category => tr(
+    'Tasks assigned to this category.',
+    '归属于此分类的任务。',
+  ),
+  WorkspaceView.project => tr(
+    'Tasks assigned to this project.',
+    '归属于此项目的任务。',
+  ),
+  WorkspaceView.saved => tr(
+    'Tasks matching this saved search and its filters.',
+    '符合此已保存视图筛选条件的任务。',
+  ),
+  _ => tr('Tasks in the current view.', '当前视图中的任务。'),
 };
+
+String _eventColorName(String raw) => AppLocale.isZh
+    ? switch (raw) {
+        'Indigo' => '靛蓝',
+        'Blue' => '蓝色',
+        'Teal' => '青色',
+        'Green' => '绿色',
+        'Amber' => '琥珀',
+        'Orange' => '橙色',
+        'Red' => '红色',
+        'Pink' => '粉色',
+        'Purple' => '紫色',
+        'Slate' => '石板灰',
+        _ => raw,
+      }
+    : raw;
 
 class _WorkspaceState extends ConsumerState<Workspace> {
   Future<void> _chooseCategoryEventColor(Category category) async {
     final selected = await showDialog<int>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: Text('Default event color for ${category.name}'),
+        title: Text(
+          tr(
+            'Default event color for ${category.name}',
+            '“${category.name}”的默认日程颜色',
+          ),
+        ),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, 0),
-            child: const Text('App default'),
+            child: Text(tr('App default', '应用默认')),
           ),
           for (final color in eventColors)
             SimpleDialogOption(
@@ -97,13 +149,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 children: [
                   Icon(Icons.circle, color: Color(color.$2)),
                   const SizedBox(width: 8),
-                  Text(color.$1),
+                  Text(_eventColorName(color.$1)),
                 ],
               ),
             ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, -1),
-            child: const Text('Custom Color'),
+            child: Text(tr('Custom Color', '自定义颜色')),
           ),
         ],
       ),
@@ -135,8 +187,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       setState(() => pendingNavigation = request);
       unawaited(deliverNavigation());
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Cannot open widget item: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('Cannot open widget item: $e', '无法打开小组件条目：$e'),
+          ),
+        ),
+      );
     }
   }
 
@@ -167,7 +224,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       if (!mounted || deferIfEditing(request)) return;
       if (request.kind == 'task') {
         if (!controller.tasks.any((t) => t.id == request.id)) {
-          throw StateError('Task is no longer available');
+          throw StateError(tr('Task is no longer available', '该任务已不可用'));
         }
         controller.navigate(WorkspaceView.all);
         controller.select(request.id);
@@ -190,7 +247,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               )
               .firstOrNull;
           if (event == null) {
-            throw StateError('Event occurrence is no longer available');
+            throw StateError(
+              tr('Event occurrence is no longer available', '该日程实例已不可用'),
+            );
           }
           if (!mounted) return;
           editor = EventEditor(
@@ -203,7 +262,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               .where((s) => s.id == request.id)
               .firstOrNull;
           if (session == null) {
-            throw StateError('Session is no longer available');
+            throw StateError(
+              tr('Session is no longer available', '该工作时段已不可用'),
+            );
           }
           editor = SessionEditor(
             session: session,
@@ -225,9 +286,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Cannot open widget item: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('Cannot open widget item: $e', '无法打开小组件条目：$e'),
+            ),
+          ),
+        );
       }
     } finally {
       navigating = false;
@@ -289,18 +354,23 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         final review = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Older Life Manager data found'),
-            content: const Text(
-              'Todorbit has started with an empty profile. Your older Life Manager data has not been opened or changed. You can review a verified import before choosing whether to replace this empty profile.',
+            title: Text(
+              tr('Older Life Manager data found', '发现旧版 Life Manager 数据'),
+            ),
+            content: Text(
+              tr(
+                'Todorbit has started with an empty profile. Your older Life Manager data has not been opened or changed. You can review a verified import before choosing whether to replace this empty profile.',
+                'Todorbit 已使用空白配置启动。您旧版的 Life Manager 数据尚未被打开或修改。您可以先预览并校验导入内容，再决定是否替换当前空白配置。',
+              ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Keep empty profile'),
+                child: Text(tr('Keep empty profile', '保持空白配置')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Review import'),
+                child: Text(tr('Review import', '查看并导入')),
               ),
             ],
           ),
@@ -374,19 +444,25 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Data profile'),
+        title: Text(tr('Data profile', '数据配置档案')),
         content: SelectableText(
-          'Todorbit stores this Windows user’s tasks and settings in the '
-          'per-user data folder. Updating or reinstalling the app keeps this '
-          'profile. A different Windows user starts with an empty profile.\n\n'
-          'Database: ${file.path}\n\n'
-          'To move data to another computer, use Settings > Backups & Cloud and Export. '
-          'This screen does not change any records.',
+          tr(
+            'Todorbit stores this Windows user’s tasks and settings in the '
+            'per-user data folder. Updating or reinstalling the app keeps this '
+            'profile. A different Windows user starts with an empty profile.\n\n'
+            'Database: ${file.path}\n\n'
+            'To move data to another computer, use Settings > Backups & Cloud and Export. '
+            'This screen does not change any records.',
+            'Todorbit 将当前 Windows 用户的任务和设置保存在用户专属数据文件夹中。'
+            '更新或重新安装应用都会保留此配置档案；其他 Windows 用户登录时将使用独立的空白配置。\n\n'
+            '数据库路径：${file.path}\n\n'
+            '如需将数据迁移到另一台电脑，请前往“设置 > 备份与云同步”并导出备份。此窗口不会修改任何记录。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(tr('Close', '关闭')),
           ),
         ],
       ),
@@ -453,8 +529,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Action failed: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('Action failed: $error', '操作失败：$error'))),
+        );
       }
     }
   }
@@ -469,18 +546,18 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           initialValue: initial,
           autofocus: true,
           maxLength: 80,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: tr('Name', '名称')),
           onChanged: (value) => name = value,
           onFieldSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, name.trim()),
-            child: const Text('Save'),
+            child: Text(tr('Save', '保存')),
           ),
         ],
       ),
@@ -490,8 +567,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
   Future<bool> _confirm(
     String title,
     String message, {
-    String confirmLabel = 'Delete',
+    String? confirmLabel,
   }) async {
+    final effectiveConfirmLabel = confirmLabel ?? tr('Delete', '删除');
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -500,11 +578,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel', '取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(confirmLabel),
+                child: Text(effectiveConfirmLabel),
               ),
             ],
           ),
@@ -561,8 +639,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
 
   Future<void> _deleteSavedView(SavedView savedView) async {
     if (await _confirm(
-      'Delete saved view?',
-      'Delete “${savedView.name}”? Tasks will remain unchanged.',
+      tr('Delete saved view?', '删除已保存视图？'),
+      tr(
+        'Delete “${savedView.name}”? Tasks will remain unchanged.',
+        '删除“${savedView.name}”？其中的任务不会受到影响。',
+      ),
     )) {
       await _run(
         () => ref.read(appControllerProvider).deleteSavedView(savedView),
@@ -590,31 +671,33 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       builder: (context) => AlertDialog(
         title: Text(
           task.status == TaskStatus.inProgress
-              ? 'Work on ${task.title}'
-              : 'Start ${task.title}',
+              ? tr('Work on ${task.title}', '处理任务：${task.title}')
+              : tr('Start ${task.title}', '开始任务：${task.title}'),
         ),
-        content: const Text(
-          'Start Task changes its status only. '
-          'Focus Session starts the stopwatch and records actual work.',
+        content: Text(
+          tr(
+            'Start Task changes its status only. Focus Session starts the stopwatch and records actual work.',
+            '“开始任务”仅将任务状态设为进行中；“开始专注时段”会同时启动计时器并记录实际工作时长。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           if (task.status == TaskStatus.inProgress)
             OutlinedButton(
               onPressed: () => Navigator.pop(context, 'end'),
-              child: const Text('End work'),
+              child: Text(tr('End work', '结束处理')),
             )
           else
             OutlinedButton(
               onPressed: () => Navigator.pop(context, 'start'),
-              child: const Text('Start Task'),
+              child: Text(tr('Start Task', '开始任务')),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(context, 'focus'),
-            child: const Text('Start Focus Session'),
+            child: Text(tr('Start Focus Session', '开始专注时段')),
           ),
         ],
       ),
@@ -707,17 +790,25 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     padding: const EdgeInsets.all(8),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Widget item waiting. Finish the current editor or dialog to open it.',
+                            tr(
+                              'Widget item waiting. Finish the current editor or dialog to open it.',
+                              '有待打开的小组件条目。请先完成当前编辑或关闭对话框后再打开。',
+                            ),
                           ),
                         ),
                         TextButton(
                           onPressed: () => deliverNavigation(),
-                          child: const Text('Open requested item'),
+                          child: Text(
+                            tr('Open requested item', '打开请求的条目'),
+                          ),
                         ),
                         IconButton(
-                          tooltip: 'Dismiss navigation request',
+                          tooltip: tr(
+                            'Dismiss navigation request',
+                            '忽略打开请求',
+                          ),
                           onPressed: () =>
                               setState(() => pendingNavigation = null),
                           icon: const Icon(Icons.close),
@@ -790,10 +881,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 ),
                 title: Text(
                   '${formatWorkClock(TimeEntry.distinctDuration(controller.timeEntries.where((entry) => entry.timerRunId == run.id), run.needsReview(DateTime.now()) ? run.lastSeenAt : DateTime.now()))} · ${run.needsReview(DateTime.now())
-                      ? 'Review'
+                      ? tr('Review', '待确认')
                       : run.state == TimerState.running
-                      ? 'Running'
-                      : 'Paused'}',
+                      ? tr('Running', '计时中')
+                      : tr('Paused', '已暂停')}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600),
@@ -803,7 +894,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           .where((task) => task.id == run.taskId)
                           .map((task) => task.title)
                           .firstOrNull ??
-                      'Deleted task',
+                      tr('Deleted task', '已删除的任务'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -813,7 +904,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 trailing: run.needsReview(DateTime.now())
                     ? null
                     : PopupMenuButton<String>(
-                        tooltip: 'Timer controls',
+                        tooltip: tr('Timer controls', '计时器控制'),
                         onSelected: (value) => _run(
                           () => value == 'stop'
                               ? controller.stopTimer()
@@ -826,13 +917,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                             value: 'toggle',
                             child: Text(
                               run.state == TimerState.running
-                                  ? 'Pause'
-                                  : 'Resume',
+                                  ? tr('Pause', '暂停')
+                                  : tr('Resume', '继续'),
                             ),
                           ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'stop',
-                            child: Text('Stop'),
+                            child: Text(tr('Stop', '停止')),
                           ),
                         ],
                       ),
@@ -863,7 +954,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         ),
                 ),
                 IconButton(
-                  tooltip: 'Archive and Trash',
+                  tooltip: tr('Archive and Trash', '归档与回收站'),
                   onPressed: _showArchiveTrash,
                   icon: const Icon(Icons.archive_outlined, size: 20),
                 ),
@@ -879,12 +970,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.only(left: 12),
                         child: Text(
-                          'CATEGORIES',
-                          style: TextStyle(
+                          tr('CATEGORIES', '分类'),
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1,
@@ -893,10 +984,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Add category',
+                      tooltip: tr('Add category', '添加分类'),
                       icon: const Icon(Icons.add, size: 19),
                       onPressed: () async {
-                        final name = await _nameDialog('New category');
+                        final name = await _nameDialog(
+                          tr('New category', '新建分类'),
+                        );
                         if (name != null && name.isNotEmpty) {
                           _run(() => controller.addCategory(name));
                         }
@@ -905,11 +998,14 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   ],
                 ),
                 if (controller.categories.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 2, 8, 10),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 8, 10),
                     child: Text(
-                      'Organize tasks with categories',
-                      style: TextStyle(fontSize: 12),
+                      tr(
+                        'Organize tasks with categories',
+                        '使用分类整理你的任务',
+                      ),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                 for (final category in controller.categories) ...[
@@ -923,26 +1019,36 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     ),
                     id: category.id,
                     trailing: PopupMenuButton<String>(
-                      tooltip: 'Category actions',
-                      itemBuilder: (_) => const [
+                      tooltip: tr('Category actions', '分类操作'),
+                      itemBuilder: (_) => [
                         PopupMenuItem(
                           value: 'project',
-                          child: Text('Add project'),
+                          child: Text(tr('Add project', '添加项目')),
                         ),
-                        PopupMenuItem(value: 'rename', child: Text('Rename')),
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text(tr('Rename', '重命名')),
+                        ),
                         PopupMenuItem(
                           value: 'event-color',
-                          child: Text('Default event color'),
+                          child: Text(
+                            tr('Default event color', '默认日程颜色'),
+                          ),
                         ),
                         PopupMenuItem(
                           value: 'icon',
-                          child: Text('Change icon'),
+                          child: Text(tr('Change icon', '更换图标')),
                         ),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(tr('Delete', '删除')),
+                        ),
                       ],
                       onSelected: (action) async {
                         if (action == 'project') {
-                          final name = await _nameDialog('New project');
+                          final name = await _nameDialog(
+                            tr('New project', '新建项目'),
+                          );
                           if (name != null && name.isNotEmpty) {
                             _run(
                               () => controller.addProject(category.id, name),
@@ -954,7 +1060,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           await _chooseCategoryEventColor(category);
                         } else if (action == 'rename') {
                           final name = await _nameDialog(
-                            'Rename category',
+                            tr('Rename category', '重命名分类'),
                             initial: category.name,
                           );
                           if (name != null && name.isNotEmpty) {
@@ -964,8 +1070,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                             );
                           }
                         } else if (await _confirm(
-                          'Delete category?',
-                          'Move this category to Trash? Its projects and tasks will be hidden until restored.',
+                          tr('Delete category?', '删除分类？'),
+                          tr(
+                            'Move this category to Trash? Its projects and tasks will be hidden until restored.',
+                            '将此分类移入回收站？其下的项目和任务将在恢复前保持隐藏。',
+                          ),
                         )) {
                           _run(() => controller.deleteCategory(category.id));
                         }
@@ -987,23 +1096,23 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         ),
                         id: project.id,
                         trailing: PopupMenuButton<String>(
-                          tooltip: 'Project actions',
-                          itemBuilder: (_) => const [
+                          tooltip: tr('Project actions', '项目操作'),
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'template',
-                              child: Text('Save as template'),
+                              child: Text(tr('Save as template', '保存为模板')),
                             ),
                             PopupMenuItem(
                               value: 'rename',
-                              child: Text('Rename'),
+                              child: Text(tr('Rename', '重命名')),
                             ),
                             PopupMenuItem(
                               value: 'icon',
-                              child: Text('Change icon'),
+                              child: Text(tr('Change icon', '更换图标')),
                             ),
                             PopupMenuItem(
                               value: 'delete',
-                              child: Text('Delete'),
+                              child: Text(tr('Delete', '删除')),
                             ),
                           ],
                           onSelected: (action) async {
@@ -1020,7 +1129,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               await _changeIcon('project', project.id);
                             } else if (action == 'rename') {
                               final name = await _nameDialog(
-                                'Rename project',
+                                tr('Rename project', '重命名项目'),
                                 initial: project.name,
                               );
                               if (name != null && name.isNotEmpty) {
@@ -1032,8 +1141,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                                 );
                               }
                             } else if (await _confirm(
-                              'Delete project?',
-                              'Move this project to Trash? Its tasks will be hidden until restored.',
+                              tr('Delete project?', '删除项目？'),
+                              tr(
+                                'Move this project to Trash? Its tasks will be hidden until restored.',
+                                '将此项目移入回收站？其下的任务将在恢复前保持隐藏。',
+                              ),
                             )) {
                               _run(() => controller.deleteProject(project.id));
                             }
@@ -1045,12 +1157,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 const SizedBox(height: 18),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.only(left: 12),
                         child: Text(
-                          'SAVED VIEWS',
-                          style: TextStyle(
+                          tr('SAVED VIEWS', '已保存视图'),
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1,
@@ -1059,7 +1171,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Create saved view',
+                      tooltip: tr('Create saved view', '新建已保存视图'),
                       onPressed: () => showDialog<void>(
                         context: context,
                         builder: (_) =>
@@ -1077,15 +1189,15 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     Icons.bookmark_outline,
                     id: savedView.id,
                     trailing: PopupMenuButton<String>(
-                      tooltip: 'Saved view actions',
-                      itemBuilder: (_) => const [
+                      tooltip: tr('Saved view actions', '已保存视图操作'),
+                      itemBuilder: (_) => [
                         PopupMenuItem(
                           value: 'edit',
-                          child: Text('Edit filters'),
+                          child: Text(tr('Edit filters', '编辑筛选条件')),
                         ),
                         PopupMenuItem(
                           value: 'delete',
-                          child: Text('Delete view'),
+                          child: Text(tr('Delete view', '删除视图')),
                         ),
                       ],
                       onSelected: (action) => action == 'edit'
@@ -1096,13 +1208,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 _nav(
                   controller,
                   WorkspaceView.reports,
-                  'Reports',
+                  tr('Reports', '统计报表'),
                   Icons.bar_chart_outlined,
                 ),
                 _nav(
                   controller,
                   WorkspaceView.contributors,
-                  'Contributors',
+                  tr('Contributors', '社区贡献'),
                   Icons.groups_outlined,
                 ),
               ],
@@ -1118,8 +1230,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     width: 40,
                     height: 40,
                   ),
-                  tooltip:
-                      'Quick Search (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                  tooltip: tr(
+                    'Quick Search (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                    '快速搜索 (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                  ),
                   onPressed: _showSearch,
                   icon: const Icon(Icons.search_outlined),
                 ),
@@ -1128,7 +1242,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     width: 40,
                     height: 40,
                   ),
-                  tooltip: 'Advanced search',
+                  tooltip: tr('Advanced search', '高级搜索'),
                   onPressed: () => _showAdvancedSearch(),
                   icon: const Icon(Icons.manage_search_outlined),
                 ),
@@ -1137,7 +1251,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     width: 40,
                     height: 40,
                   ),
-                  tooltip: 'Task sequences',
+                  tooltip: tr('Task sequences', '任务序列'),
                   onPressed: () => showDialog<void>(
                     context: context,
                     builder: (_) => const SequenceDialog(),
@@ -1149,7 +1263,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     width: 40,
                     height: 40,
                   ),
-                  tooltip: 'Templates',
+                  tooltip: tr('Templates', '模板'),
                   onPressed: _showTemplates,
                   icon: const Icon(Icons.copy_all_outlined),
                 ),
@@ -1160,8 +1274,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
             child: PopupMenuButton<String>(
               tooltip: nativeWidget.isAvailable
-                  ? 'Native Windows widget'
-                  : 'Native widget companion is unavailable in this build',
+                  ? tr('Native Windows widget', 'Windows 原生小组件')
+                  : tr(
+                      'Native widget companion is unavailable in this build',
+                      '当前构建版本未包含原生小组件配套程序',
+                    ),
               enabled: nativeWidget.isAvailable,
               onSelected: (action) => _run(() async {
                 switch (action) {
@@ -1188,22 +1305,43 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     return;
                 }
               }),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'show', child: Text('Show widget')),
-                PopupMenuItem(value: 'hide', child: Text('Hide widget')),
-                PopupMenuDivider(),
-                PopupMenuItem(value: 'today', child: Text('Show Today')),
-                PopupMenuItem(value: 'inbox', child: Text('Show Inbox')),
-                PopupMenuItem(value: 'all', child: Text('Show All Tasks')),
-                PopupMenuItem(value: 'upcoming', child: Text('Show Upcoming')),
-                PopupMenuDivider(),
-                PopupMenuItem(value: 'close', child: Text('Close widget')),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'show',
+                  child: Text(tr('Show widget', '显示小组件')),
+                ),
+                PopupMenuItem(
+                  value: 'hide',
+                  child: Text(tr('Hide widget', '隐藏小组件')),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'today',
+                  child: Text(tr('Show Today', '显示“今天”')),
+                ),
+                PopupMenuItem(
+                  value: 'inbox',
+                  child: Text(tr('Show Inbox', '显示“收件箱”')),
+                ),
+                PopupMenuItem(
+                  value: 'all',
+                  child: Text(tr('Show All Tasks', '显示“全部任务”')),
+                ),
+                PopupMenuItem(
+                  value: 'upcoming',
+                  child: Text(tr('Show Upcoming', '显示“即将到来”')),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'close',
+                  child: Text(tr('Close widget', '关闭小组件')),
+                ),
               ],
               child: ListTile(
                 dense: true,
                 enabled: nativeWidget.isAvailable,
                 leading: const Icon(Icons.widgets_outlined),
-                title: const Text('Windows widget'),
+                title: Text(tr('Windows widget', 'Windows 小组件')),
                 trailing: const Icon(Icons.expand_more),
               ),
             ),
@@ -1213,7 +1351,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             child: ListTile(
               dense: true,
               leading: const Icon(Icons.settings_outlined),
-              title: const Text('Settings'),
+              title: Text(tr('Settings', '设置')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showDialog<void>(
                 context: context,
@@ -1337,37 +1475,37 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         )
         .length;
     final title = switch (controller.view) {
-      WorkspaceView.today => 'Today',
-      WorkspaceView.anytime => 'Anytime',
-      WorkspaceView.all => 'All tasks',
-      WorkspaceView.inbox => 'Inbox',
-      WorkspaceView.upcoming => 'Upcoming',
-      WorkspaceView.overdue => 'Overdue',
-      WorkspaceView.waiting => 'Waiting / On hold',
-      WorkspaceView.completed => 'Completed',
-      WorkspaceView.calendar => 'Calendar',
-      WorkspaceView.habits => 'Habits',
-      WorkspaceView.goals => 'Goals',
-      WorkspaceView.reports => 'Reports',
-      WorkspaceView.contributors => 'Contributors',
+      WorkspaceView.today => tr('Today', '今天'),
+      WorkspaceView.anytime => tr('Anytime', '随时'),
+      WorkspaceView.all => tr('All tasks', '全部任务'),
+      WorkspaceView.inbox => tr('Inbox', '收件箱'),
+      WorkspaceView.upcoming => tr('Upcoming', '即将到来'),
+      WorkspaceView.overdue => tr('Overdue', '已逾期'),
+      WorkspaceView.waiting => tr('Waiting / On hold', '等待 / 搁置'),
+      WorkspaceView.completed => tr('Completed', '已完成'),
+      WorkspaceView.calendar => tr('Calendar', '日历'),
+      WorkspaceView.habits => tr('Habits', '习惯'),
+      WorkspaceView.goals => tr('Goals', '目标'),
+      WorkspaceView.reports => tr('Reports', '统计报表'),
+      WorkspaceView.contributors => tr('Contributors', '社区贡献'),
       WorkspaceView.saved =>
         controller.savedViews
                 .where((item) => item.id == controller.scopeId)
                 .firstOrNull
                 ?.name ??
-            'Saved view',
+            tr('Saved view', '已保存视图'),
       WorkspaceView.category =>
         controller.categories
                 .where((c) => c.id == controller.scopeId)
                 .firstOrNull
                 ?.name ??
-            'Category',
+            tr('Category', '分类'),
       WorkspaceView.project =>
         controller.projects
                 .where((p) => p.id == controller.scopeId)
                 .firstOrNull
                 ?.name ??
-            'Project',
+            tr('Project', '项目'),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1393,7 +1531,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${items.length} ${items.length == 1 ? 'task' : 'tasks'}',
+                        tr(
+                          '${items.length} ${items.length == 1 ? 'task' : 'tasks'}',
+                          '${items.length} 项任务',
+                        ),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -1403,28 +1544,31 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 ),
                 AboutViewButton(description: _viewDescription(controller.view)),
                 PopupMenuButton<TaskSort>(
-                  tooltip: 'Sort tasks',
+                  tooltip: tr('Sort tasks', '任务排序'),
                   onSelected: controller.setSort,
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: TaskSort.schedule,
-                      child: Text('Scheduled date'),
+                      child: Text(tr('Scheduled date', '计划日期')),
                     ),
                     PopupMenuItem(
                       value: TaskSort.priority,
-                      child: Text('Priority'),
+                      child: Text(tr('Priority', '优先级')),
                     ),
-                    PopupMenuItem(value: TaskSort.title, child: Text('Title')),
+                    PopupMenuItem(
+                      value: TaskSort.title,
+                      child: Text(tr('Title', '标题')),
+                    ),
                     PopupMenuItem(
                       value: TaskSort.created,
-                      child: Text('Newest first'),
+                      child: Text(tr('Newest first', '最新创建优先')),
                     ),
                   ],
                   icon: const Icon(Icons.sort),
                 ),
                 IconButton(
                   key: const ValueKey('schedule-history-button'),
-                  tooltip: 'Schedule History',
+                  tooltip: tr('Schedule History', '重排历史'),
                   onPressed: _showHistory,
                   style: ButtonStyle(
                     foregroundColor: WidgetStateProperty.resolveWith((states) {
@@ -1447,9 +1591,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       return null;
                     }),
                   ),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.restore_rounded,
-                    semanticLabel: 'Schedule History',
+                    semanticLabel: tr('Schedule History', '重排历史'),
                   ),
                 ),
                 OutlinedButton.icon(
@@ -1457,13 +1601,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       ? () => _showSmart()
                       : null,
                   icon: const Icon(Icons.auto_fix_high),
-                  label: const Text('Reschedule'),
+                  label: Text(tr('Reschedule', '智能重排')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: _newTask,
                   icon: const Icon(Icons.add),
-                  label: const Text('New task'),
+                  label: Text(tr('New task', '新建任务')),
                 ),
               ],
             ),
@@ -1478,23 +1622,36 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               children: [
                 Chip(
                   avatar: const Icon(Icons.today, size: 17),
-                  label: Text('$today · ${items.length} planned tasks'),
+                  label: Text(
+                    tr(
+                      '$today · ${items.length} planned tasks',
+                      '$today · ${items.length} 项计划任务',
+                    ),
+                  ),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.event_outlined, size: 17),
-                  label: Text('$todayEvents events'),
+                  label: Text(tr('$todayEvents events', '$todayEvents 项日程')),
                   onPressed: () => controller.navigate(WorkspaceView.calendar),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.schedule_outlined, size: 17),
-                  label: Text('$todaySessions work sessions'),
+                  label: Text(
+                    tr(
+                      '$todaySessions work sessions',
+                      '$todaySessions 个工作时段',
+                    ),
+                  ),
                   onPressed: () => controller.navigate(WorkspaceView.calendar),
                 ),
                 if (overdueCount > 0)
                   ActionChip(
                     avatar: const Icon(Icons.warning_amber_rounded, size: 17),
                     label: Text(
-                      '$overdueCount overdue deadline${overdueCount == 1 ? '' : 's'}',
+                      tr(
+                        '$overdueCount overdue deadline${overdueCount == 1 ? '' : 's'}',
+                        '$overdueCount 项已逾期',
+                      ),
                     ),
                     onPressed: () => controller.navigate(WorkspaceView.overdue),
                   ),
@@ -1510,7 +1667,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 ))
                   ActionChip(
                     avatar: const Icon(Icons.flag_outlined, size: 17),
-                    label: const Text('Goals due soon'),
+                    label: Text(tr('Goals due soon', '近期到期目标')),
                     onPressed: () => controller.navigate(WorkspaceView.goals),
                   ),
               ],
@@ -1530,15 +1687,21 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       const SizedBox(height: 10),
                       Text(
                         controller.view == WorkspaceView.today
-                            ? 'No tasks planned for today'
-                            : 'Nothing here yet',
+                            ? tr('No tasks planned for today', '今天暂无计划任务')
+                            : tr('Nothing here yet', '这里还没有内容'),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 5),
                       Text(
                         controller.view == WorkspaceView.today
-                            ? 'Add a task or review today’s calendar.'
-                            : 'Create a task or choose another view.',
+                            ? tr(
+                                'Add a task or review today’s calendar.',
+                                '添加一个任务，或查看今天的日历安排。',
+                              )
+                            : tr(
+                                'Create a task or choose another view.',
+                                '创建一个新任务，或切换到其他视图。',
+                              ),
                       ),
                     ],
                   ),
@@ -1614,7 +1777,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             children: [
               if (childCount > 0)
                 IconButton(
-                  tooltip: expanded ? 'Collapse subtasks' : 'Expand subtasks',
+                  tooltip: expanded
+                      ? tr('Collapse subtasks', '收起子任务')
+                      : tr('Expand subtasks', '展开子任务'),
                   onPressed: () => setState(() {
                     if (expanded) {
                       _expandedTaskIds.remove(task.id);
@@ -1627,7 +1792,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   ),
                 ),
               Tooltip(
-                message: done ? 'Reopen task' : 'Complete task',
+                message: done
+                    ? tr('Reopen task', '重新打开任务')
+                    : tr('Complete task', '完成任务'),
                 child: Checkbox(
                   value: done,
                   onChanged: (value) =>
@@ -1677,7 +1844,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           children: [
                             if (childCount > 0)
                               Text(
-                                'Subtasks ${controller.tasks.where((child) => controller.taskParents[child.id] == task.id && child.status == TaskStatus.completed).length}/$childCount',
+                                tr(
+                                  'Subtasks ${controller.tasks.where((child) => controller.taskParents[child.id] == task.id && child.status == TaskStatus.completed).length}/$childCount',
+                                  '子任务 ${controller.tasks.where((child) => controller.taskParents[child.id] == task.id && child.status == TaskStatus.completed).length}/$childCount',
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: scheme.onSurfaceVariant,
@@ -1687,8 +1857,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               (item) => item.taskId == task.id,
                             ))
                               Text(
-                                'Checklist ${controller.checklistItems.where((item) => item.taskId == task.id && item.done).length}/'
-                                '${controller.checklistItems.where((item) => item.taskId == task.id).length}',
+                                tr(
+                                  'Checklist ${controller.checklistItems.where((item) => item.taskId == task.id && item.done).length}/'
+                                  '${controller.checklistItems.where((item) => item.taskId == task.id).length}',
+                                  '检查项 ${controller.checklistItems.where((item) => item.taskId == task.id && item.done).length}/'
+                                  '${controller.checklistItems.where((item) => item.taskId == task.id).length}',
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: scheme.onSurfaceVariant,
@@ -1697,7 +1871,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                             if (focusActive ||
                                 task.status == TaskStatus.inProgress)
                               Text(
-                                focusActive ? 'Focus running' : 'In progress',
+                                focusActive
+                                    ? tr('Focus running', '专注计时中')
+                                    : tr('In progress', '进行中'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -1706,7 +1882,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               ),
                             if (task.scheduledDate != null)
                               Text(
-                                'Plan ${task.scheduledDate}',
+                                tr(
+                                  'Plan ${task.scheduledDate}',
+                                  '计划 ${task.scheduledDate}',
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: scheme.onSurfaceVariant,
@@ -1714,7 +1893,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               ),
                             if (task.deadlineDate != null)
                               Text(
-                                'Due ${task.deadlineDate}',
+                                tr(
+                                  'Due ${task.deadlineDate}',
+                                  '截止 ${task.deadlineDate}',
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: overdue
@@ -1725,9 +1907,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                             if (task.status == TaskStatus.waiting ||
                                 task.status == TaskStatus.onHold)
                               Text(
-                                task.status == TaskStatus.waiting
-                                    ? 'Waiting'
-                                    : 'On hold',
+                                taskStatusLabel(task.status),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: scheme.onSurfaceVariant,
@@ -1735,10 +1915,15 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               ),
                             if (unmetPrerequisites.isNotEmpty)
                               Tooltip(
-                                message:
-                                    'Waiting for ${unmetPrerequisites.map((item) => item.title).join(', ')}',
+                                message: tr(
+                                  'Waiting for ${unmetPrerequisites.map((item) => item.title).join(', ')}',
+                                  '等待前置任务：${unmetPrerequisites.map((item) => item.title).join('、')}',
+                                ),
                                 child: Text(
-                                  'Blocked by ${unmetPrerequisites.length}',
+                                  tr(
+                                    'Blocked by ${unmetPrerequisites.length}',
+                                    '受 ${unmetPrerequisites.length} 项前置任务阻塞',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: scheme.error,
@@ -1760,51 +1945,55 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               if (task.isOpen)
                 IconButton(
                   tooltip: task.status == TaskStatus.inProgress
-                      ? 'Work or focus actions'
-                      : 'Start task or focus',
+                      ? tr('Work or focus actions', '任务与专注操作')
+                      : tr('Start task or focus', '开始任务或专注'),
                   onPressed: () => _quickStart(task),
                   icon: Icon(
                     focusActive ? Icons.timer : Icons.play_circle_outline,
                   ),
                 ),
               PopupMenuButton<String>(
-                tooltip: 'Task actions',
+                tooltip: tr('Task actions', '任务操作'),
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: const Text('Edit')),
+                  PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
                   PopupMenuItem(
                     value: 'complete',
-                    child: Text(done ? 'Reopen' : 'Complete'),
+                    child: Text(
+                      done ? tr('Reopen', '重新打开') : tr('Complete', '标记完成'),
+                    ),
                   ),
                   if (task.isOpen)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'reschedule',
-                      child: Text('Smart Reschedule'),
+                      child: Text(tr('Smart Reschedule', '智能重排')),
                     ),
                   PopupMenuItem(
                     value: 'archive',
                     child: Text(
                       task.recurrenceSeriesId == null
-                          ? 'Archive'
-                          : 'Archive occurrence',
+                          ? tr('Archive', '归档')
+                          : tr('Archive occurrence', '归档本次任务'),
                     ),
                   ),
                   if (task.recurrenceSeriesId != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'archiveSeries',
-                      child: Text('Archive entire series'),
+                      child: Text(tr('Archive entire series', '归档整个系列')),
                     ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(
                       task.recurrenceSeriesId == null
-                          ? 'Delete'
-                          : 'Move occurrence to Trash',
+                          ? tr('Delete', '删除')
+                          : tr('Move occurrence to Trash', '将本次任务移入回收站'),
                     ),
                   ),
                   if (task.recurrenceSeriesId != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'deleteSeries',
-                      child: Text('Move entire series to Trash'),
+                      child: Text(
+                        tr('Move entire series to Trash', '将整个系列移入回收站'),
+                      ),
                     ),
                 ],
                 onSelected: (action) async {
@@ -1820,22 +2009,31 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     _run(() => controller.archiveTask(task));
                   } else if (action == 'archiveSeries') {
                     if (await _confirm(
-                      'Archive entire series?',
-                      'Hide every occurrence in this series? History is retained and the series can be restored.',
-                      confirmLabel: 'Archive series',
+                      tr('Archive entire series?', '归档整个系列？'),
+                      tr(
+                        'Hide every occurrence in this series? History is retained and the series can be restored.',
+                        '隐藏此系列中的所有任务实例？历史记录会被保留，且随时可恢复整个系列。',
+                      ),
+                      confirmLabel: tr('Archive series', '归档系列'),
                     )) {
                       _run(() => controller.archiveSeries(task));
                     }
                   } else if (action == 'deleteSeries') {
                     if (await _confirm(
-                      'Move entire series to Trash?',
-                      'Every occurrence will be hidden. Restoring the series preserves its history.',
+                      tr('Move entire series to Trash?', '将整个系列移入回收站？'),
+                      tr(
+                        'Every occurrence will be hidden. Restoring the series preserves its history.',
+                        '此系列中的所有任务实例都将被隐藏。恢复该系列可保留其全部历史记录。',
+                      ),
                     )) {
                       _run(() => controller.deleteSeries(task));
                     }
                   } else if (await _confirm(
-                    'Delete task?',
-                    'Move “${task.title}” to Trash? It can be restored with its history.',
+                    tr('Delete task?', '删除任务？'),
+                    tr(
+                      'Move “${task.title}” to Trash? It can be restored with its history.',
+                      '将“${task.title}”移入回收站？可连同历史记录一起恢复。',
+                    ),
                   )) {
                     _run(() => controller.deleteTask(task.id));
                   }

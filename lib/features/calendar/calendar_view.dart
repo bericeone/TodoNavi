@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 import 'event_editor.dart';
 import '../shared/icon_picker.dart';
 import '../shared/about_view_button.dart';
@@ -84,7 +85,14 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not load recurring tasks: $error')),
+          SnackBar(
+            content: Text(
+              tr(
+                'Could not load recurring tasks: $error',
+                '无法加载重复任务：$error',
+              ),
+            ),
+          ),
         );
       }
     }
@@ -126,9 +134,16 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       items: [
         PopupMenuItem(
           value: 'event',
-          child: Text(date.hour == 0 ? 'Add Event' : 'Add Event at this time'),
+          child: Text(
+            date.hour == 0
+                ? tr('Add Event', '添加日程事件')
+                : tr('Add Event at this time', '在此时间添加日程事件'),
+          ),
         ),
-        const PopupMenuItem(value: 'task', child: Text('Add Task')),
+        PopupMenuItem(
+          value: 'task',
+          child: Text(tr('Add Task', '添加任务')),
+        ),
       ],
     );
     if (!mounted) return;
@@ -151,9 +166,9 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
           child: Column(
             children: [
               ListTile(
-                title: Text(localDate(date)),
+                title: Text(MaterialLocalizations.of(context).formatFullDate(date)),
                 trailing: IconButton(
-                  tooltip: 'Close preview',
+                  tooltip: tr('Close preview', '关闭预览'),
                   onPressed: () => Navigator.pop(popupContext),
                   icon: const Icon(Icons.close),
                 ),
@@ -177,13 +192,14 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: entry.event?.cancelled == true
-                            ? const Text('Cancelled')
+                            ? Text(tr('Cancelled', '已取消'))
                             : entry.event != null &&
                                   entry.event!.details.isNotEmpty
                             ? Text(
                                 entry.event!.details
                                     .map(
-                                      (item) => '${item.label}: ${item.value}',
+                                      (item) =>
+                                          '${eventDetailTypeLabel(item.typeId, item.label)}${tr(': ', '：')}${item.value}',
                                     )
                                     .join(' · '),
                                 maxLines: 2,
@@ -191,7 +207,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                               )
                             : entry.task == null
                             ? null
-                            : Text(entry.task!.status.name),
+                            : Text(taskStatusLabel(entry.task!.status)),
                         onTap: () {
                           Navigator.pop(popupContext);
                           if (entry.event != null) {
@@ -215,14 +231,14 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                       Navigator.pop(popupContext);
                       _editEvent(null, date);
                     },
-                    child: const Text('Add Event'),
+                    child: Text(tr('Add Event', '添加日程事件')),
                   ),
                   TextButton(
                     onPressed: () {
                       Navigator.pop(popupContext);
                       widget.onAddTask(date);
                     },
-                    child: const Text('Add Task'),
+                    child: Text(tr('Add Task', '添加任务')),
                   ),
                   TextButton(
                     onPressed: () {
@@ -235,7 +251,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                           .read(appControllerProvider)
                           .setLastCalendarMode('day');
                     },
-                    child: const Text('Open Day View'),
+                    child: Text(tr('Open Day View', '打开日视图')),
                   ),
                 ],
               ),
@@ -276,27 +292,30 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
             runSpacing: 8,
             children: [
               Text(
-                'Calendar',
+                tr('Calendar', '日历'),
                 style: Theme.of(context).textTheme.headlineMedium
                     ?.copyWith(fontWeight: FontWeight.w600),
               ),
-              const AboutViewButton(
-                description: 'See planned tasks, fixed events, and work sessions by day, week, or month. Move between dates and open an item to inspect or edit it.',
+              AboutViewButton(
+                description: tr(
+                  'See planned tasks, fixed events, and work sessions by day, week, or month. Move between dates and open an item to inspect or edit it.',
+                  '按日、周或月查看计划任务、日程事件和专注时段。可在日期间切换并打开条目进行查看或编辑。',
+                ),
               ),
               OutlinedButton(
                 onPressed: () {
                   setState(() => selected = DateTime.now());
                   _loadSelectedMonth();
                 },
-                child: const Text('Today'),
+                child: Text(tr('Today', '今天')),
               ),
               IconButton(
-                tooltip: 'Previous period',
+                tooltip: tr('Previous period', '上一时段'),
                 onPressed: () => _move(-1),
                 icon: const Icon(Icons.chevron_left),
               ),
               IconButton(
-                tooltip: 'Next period',
+                tooltip: tr('Next period', '下一时段'),
                 onPressed: () => _move(1),
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -311,26 +330,26 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
               ),
               SegmentedButton<CalendarMode>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: CalendarMode.day,
                     label: SizedBox(
                       width: 48,
-                      child: Center(child: Text('Day')),
+                      child: Center(child: Text(tr('Day', '日'))),
                     ),
                   ),
                   ButtonSegment(
                     value: CalendarMode.week,
                     label: SizedBox(
                       width: 48,
-                      child: Center(child: Text('Week')),
+                      child: Center(child: Text(tr('Week', '周'))),
                     ),
                   ),
                   ButtonSegment(
                     value: CalendarMode.month,
                     label: SizedBox(
                       width: 48,
-                      child: Center(child: Text('Month')),
+                      child: Center(child: Text(tr('Month', '月'))),
                     ),
                   ),
                 ],
@@ -339,18 +358,18 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
               ),
               SegmentedButton<CalendarContent>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: CalendarContent.both,
-                    label: Text('Both'),
+                    label: Text(tr('Both', '全部')),
                   ),
                   ButtonSegment(
                     value: CalendarContent.eventsOnly,
-                    label: Text('Events only'),
+                    label: Text(tr('Events only', '仅事件')),
                   ),
                   ButtonSegment(
                     value: CalendarContent.tasksOnly,
-                    label: Text('Tasks only'),
+                    label: Text(tr('Tasks only', '仅任务')),
                   ),
                 ],
                 selected: {controller.calendarContent},
@@ -362,7 +381,10 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Could not save calendar filter: $error',
+                            tr(
+                              'Could not save calendar filter: $error',
+                              '无法保存日历筛选：$error',
+                            ),
                           ),
                         ),
                       );
@@ -373,21 +395,21 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
               FilledButton.icon(
                 onPressed: () => _editEvent(),
                 icon: const Icon(Icons.add),
-                label: const Text('Event'),
+                label: Text(tr('Event', '日程事件')),
               ),
               OutlinedButton.icon(
                 onPressed: controller.tasks.any((task) => task.isOpen)
                     ? () => _editSession()
                     : null,
                 icon: const Icon(Icons.schedule),
-                label: const Text('Work session'),
+                label: Text(tr('Work session', '专注时段')),
               ),
               OutlinedButton.icon(
                 onPressed: controller.sessions.isEmpty
                     ? null
                     : widget.onSmartReschedule,
                 icon: const Icon(Icons.auto_fix_high),
-                label: const Text('Reschedule'),
+                label: Text(tr('Reschedule', '智能重排')),
               ),
             ],
           ),
@@ -405,11 +427,13 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
   }
 
   String _periodLabel() {
-    if (mode == CalendarMode.day) return localDate(day);
+    final dates = MaterialLocalizations.of(context);
+    if (mode == CalendarMode.day) return dates.formatShortDate(day);
     if (mode == CalendarMode.week) {
-      return '${localDate(weekStart)} – ${localDate(DateTime(weekStart.year, weekStart.month, weekStart.day + 6))}';
+      final last = DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
+      return '${dates.formatCompactDate(weekStart)} – ${dates.formatCompactDate(last)}';
     }
-    return '${_months[day.month - 1]} ${day.year}';
+    return monthYearLabel(day.year, day.month);
   }
 
   Widget _dayList(AppController controller, DateTime date) {
@@ -418,13 +442,21 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       padding: const EdgeInsets.all(20),
       children: [
         if (entries.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(12),
-            child: Text('No planned tasks, deadlines, or events on this day.'),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              tr(
+                'No planned tasks, deadlines, or events on this day.',
+                '当天没有计划任务、截止项或日程事件。',
+              ),
+            ),
           ),
         ...entries.map((entry) => _entryTile(entry)),
         const SizedBox(height: 12),
-        Text('Time slots', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          tr('Time slots', '时间段'),
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         for (var hour = 7; hour <= 22; hour++)
           GestureDetector(
             onSecondaryTapDown: (details) => _showCreateMenu(
@@ -442,7 +474,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 ),
               ),
               child: Text(
-                '${hour.toString().padLeft(2, '0')}:00',
+                TimeOfDay(hour: hour, minute: 0).format(context),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -472,7 +504,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
                       child: Text(
-                        '${weekdayNames[date.weekday - 1]} ${localDate(date)}',
+                        MaterialLocalizations.of(context).formatFullDate(date),
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
@@ -518,7 +550,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                                   .withValues(alpha: 0.55)
                             : null,
                         child: Text(
-                          '${weekdayNames[date.weekday - 1]} ${date.day}',
+                          '${weekdayShortLabel(date.weekday)} ${date.day}',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
@@ -573,7 +605,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   ))
                     Expanded(
                       child: Text(
-                        weekdayNames[weekday - 1],
+                        weekdayShortLabel(weekday),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.labelMedium,
                       ),
@@ -644,7 +676,10 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                                 ),
                                 onPressed: () => _showDayPreview(date),
                                 child: Text(
-                                  '+${entries.length - (previewCount - 1).clamp(0, 30)} more',
+                                  tr(
+                                    '+${entries.length - (previewCount - 1).clamp(0, 30)} more',
+                                    '还有 ${entries.length - (previewCount - 1).clamp(0, 30)} 项',
+                                  ),
                                   style: const TextStyle(fontSize: 11),
                                 ),
                               ),
@@ -673,12 +708,12 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         final dayEnd = DateTime(date.year, date.month, date.day + 1);
         if (start.isBefore(dayEnd) && end.isAfter(dayStart)) {
           final time = localDate(start) == key
-              ? '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}'
-              : 'Continues';
+              ? TimeOfDay.fromDateTime(start).format(context)
+              : tr('Continues', '跨日延续');
           list.add(
             _CalendarEntry(
-              'Event · '
-              '${event.allDay ? 'All day' : time} · ${event.title}'
+              '${tr('Event', '日程事件')} · '
+              '${event.allDay ? tr('All day', '全天') : time} · ${event.title}'
               '${event.location.isEmpty ? '' : ' · ${event.location}'}',
               event: event,
             ),
@@ -697,7 +732,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
           final activity = controller.progressiveAssignments[task.id]?.title;
           list.add(
             _CalendarEntry(
-              'Plan · ${parentTitle == null ? task.title : '$parentTitle\n${task.title}'}${activity == null ? '' : '\nCurrent step: $activity'}',
+              '${tr('Plan', '计划任务')} · ${parentTitle == null ? task.title : '$parentTitle\n${task.title}'}${activity == null ? '' : '\n${tr('Current step: ', '当前步骤：')}$activity'}',
               task: task,
               parentTitle: parentTitle,
             ),
@@ -706,7 +741,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         if (task.deadlineDate == key && task.scheduledDate != key) {
           list.add(
             _CalendarEntry(
-              'Deadline · ${parentTitle == null ? task.title : '$parentTitle\n${task.title}'}',
+              '${tr('Deadline', '截止')} · ${parentTitle == null ? task.title : '$parentTitle\n${task.title}'}',
               task: task,
               parentTitle: parentTitle,
             ),
@@ -723,13 +758,13 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
               .where((item) => item.id == session.taskId)
               .firstOrNull;
           final state = session.needsConfirmation
-              ? 'Needs confirmation'
+              ? tr('Needs confirmation', '待确认')
               : session.lateStart
-              ? 'Late start'
-              : session.outcome.name;
+              ? tr('Late start', '延迟开始')
+              : sessionOutcomeLabel(session.outcome);
           list.add(
             _CalendarEntry(
-              'Work · ${task?.title ?? 'Task'} · $state',
+              '${tr('Work', '专注时段')} · ${task?.title ?? tr('Task', '任务')} · $state',
               session: session,
             ),
           );
@@ -751,7 +786,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         : event.title;
     return Tooltip(
       message: event?.cancelled == true
-          ? 'Cancelled event: ${entry.label}'
+          ? tr('Cancelled event: ${entry.label}', '已取消的日程事件：${entry.label}')
           : entry.label,
       child: GestureDetector(
         onSecondaryTapDown: (_) {},
@@ -926,7 +961,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                               ),
                             ),
                             Text(
-                              '${event.allDay ? 'All day' : '${event.startsAt.toLocal().hour.toString().padLeft(2, '0')}:${event.startsAt.toLocal().minute.toString().padLeft(2, '0')}'}${event.cancelled ? ' · Cancelled' : ''}',
+                              '${event.allDay ? tr('All day', '全天') : TimeOfDay.fromDateTime(event.startsAt.toLocal()).format(context)}${event.cancelled ? ' · ${tr('Cancelled', '已取消')}' : ''}',
                               style: TextStyle(
                                 fontSize: compact ? 10 : 12,
                                 color: scheme.onSurfaceVariant,
@@ -936,7 +971,8 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                               Text(
                                 event.details
                                     .map(
-                                      (item) => '${item.label}: ${item.value}',
+                                      (item) =>
+                                          '${eventDetailTypeLabel(item.typeId, item.label)}${tr(': ', '：')}${item.value}',
                                     )
                                     .join(' · '),
                                 maxLines: 2,
@@ -981,8 +1017,10 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 ),
                 if (conflicts > 0)
                   Tooltip(
-                    message:
-                        'Overlaps $conflicts other event${conflicts == 1 ? '' : 's'} or work session${conflicts == 1 ? '' : 's'}',
+                    message: tr(
+                      'Overlaps $conflicts other event${conflicts == 1 ? '' : 's'} or work session${conflicts == 1 ? '' : 's'}',
+                      '与其他 $conflicts 个日程事件或专注时段冲突',
+                    ),
                     child: Icon(
                       Icons.warning_amber_rounded,
                       size: compact ? 14 : 18,
@@ -1035,18 +1073,3 @@ class _CalendarEntry {
   final WorkSession? session;
   final String? parentTitle;
 }
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];

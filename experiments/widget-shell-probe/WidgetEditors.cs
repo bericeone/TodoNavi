@@ -19,7 +19,7 @@ internal sealed class InlineQuickAddForm : Form {
     if(WidgetEditorStyle.Contrast(ink,background)<4.5) ink = WidgetEditorStyle.Contrast(Color.Black,background)>WidgetEditorStyle.Contrast(Color.White,background)?Color.Black:Color.White;
     this.palette = palette;
     this.submit = submit;
-    Text = "Quick Add - Todorbit";
+    Text = WidgetLoc.Tr("Quick Add - Todorbit", "快速添加 - Todorbit");
     FormBorderStyle = FormBorderStyle.None;
     StartPosition = FormStartPosition.Manual;
     ShowInTaskbar = false;
@@ -29,7 +29,7 @@ internal sealed class InlineQuickAddForm : Form {
     ForeColor = ink;
     // The transient WinForms input uses native point/DPI scaling; only the
     // owner-drawn layered surface applies its own logical-pixel transform.
-    Font = new Font("Segoe UI", 9.75f * textScale, FontStyle.Regular,GraphicsUnit.Point);
+    Font = new Font(WidgetLoc.FontFamily, 9.75f * textScale, FontStyle.Regular,GraphicsUnit.Point);
     Padding = new Padding(1);
     SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
       ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -37,20 +37,20 @@ internal sealed class InlineQuickAddForm : Form {
 
     var plus = new Label {
       Text = "+",
-      Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold),
+      Font = new Font(WidgetLoc.SemiboldFontFamily, 15, FontStyle.Bold),
       ForeColor = palette.Accent,
       Location = new Point(8, 5),
       Size = new Size(24, 27),
       TextAlign = ContentAlignment.MiddleCenter,
     };
     editor.BorderStyle = BorderStyle.None;
-    editor.PlaceholderText = "Add a task...";
+    editor.PlaceholderText = WidgetLoc.Tr("Add a task...", "添加任务...");
     editor.BackColor = background;
     editor.ForeColor = ink;
     editor.Location = new Point(38, 10);
     editor.Size = new Size(Math.Max(80, Width - 132), 24);
     editor.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
-    editor.AccessibleName = $"Add a task to {destination}";
+    editor.AccessibleName = WidgetLoc.Tr($"Add a task to {destination}", $"添加任务到{destination}");
     var destinationLabel = new Label {
       Text = destination,
       ForeColor = palette.Muted,
@@ -107,7 +107,7 @@ internal sealed class InlineQuickAddForm : Form {
     eventArgs.SuppressKeyPress = true;
     var title = editor.Text.Trim();
     if (title.Length == 0) {
-      feedback.Text = "Enter a task title.";
+      feedback.Text = WidgetLoc.Tr("Enter a task title.", "请输入任务标题。");
       feedback.Visible = true;
       Height = Math.Max(58, Height);
       System.Media.SystemSounds.Beep.Play();

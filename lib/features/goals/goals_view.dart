@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/goals.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/about_view_button.dart';
 import 'goal_dialogs.dart';
 
@@ -23,8 +24,13 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
       await action();
     } catch (failure) {
       if (mounted) {
+        final reason = goalFailureMessage(failure);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Goal was not changed: $failure')),
+          SnackBar(
+            content: Text(
+              tr('Goal was not changed: $reason', '未能修改目标：$reason'),
+            ),
+          ),
         );
       }
     } finally {
@@ -43,12 +49,15 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
     final result = await showDialog<(double, String)>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Adjust ${goal.title}'),
+        title: Text(tr('Adjust ${goal.title}', '调整“${goal.title}”进度')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Enter a positive amount for progress or a negative amount to correct an earlier manual entry. Linked work stays separate.',
+            Text(
+              tr(
+                'Enter a positive amount for progress or a negative amount to correct an earlier manual entry. Linked work stays separate.',
+                '输入正数增加进度，或输入负数修正此前的手动记录。关联工作进度将独立统计。',
+              ),
             ),
             TextField(
               onChanged: (value) => amount = value,
@@ -58,33 +67,38 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                 signed: true,
               ),
               decoration: InputDecoration(
-                labelText:
-                    'Adjustment ${goal.unit.isEmpty ? '(units)' : goal.unit}',
+                labelText: goal.unit.isEmpty
+                    ? tr('Adjustment (units)', '调整量（单位）')
+                    : tr('Adjustment ${goal.unit}', '调整量（${goal.unit}）'),
               ),
             ),
             TextField(
               onChanged: (value) => notes = value,
-              decoration: const InputDecoration(labelText: 'Reason or note'),
+              decoration: InputDecoration(
+                labelText: tr('Reason or note', '原因或备注'),
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () {
               final parsed = double.tryParse(amount.trim());
               if (parsed == null || !parsed.isFinite || parsed == 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Enter a nonzero number.')),
+                  SnackBar(
+                    content: Text(tr('Enter a nonzero number.', '请输入非零数字。')),
+                  ),
                 );
                 return;
               }
               Navigator.pop(context, (parsed, notes));
             },
-            child: const Text('Save adjustment'),
+            child: Text(tr('Save adjustment', '保存调整')),
           ),
         ],
       ),
@@ -106,7 +120,9 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(
-            previous == null ? 'Milestone for ${goal.title}' : 'Edit milestone',
+            previous == null
+                ? tr('Milestone for ${goal.title}', '“${goal.title}”的新里程碑')
+                : tr('Edit milestone', '编辑里程碑'),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -114,7 +130,7 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
               TextFormField(
                 initialValue: title,
                 onChanged: (value) => title = value,
-                decoration: const InputDecoration(labelText: 'Title *'),
+                decoration: InputDecoration(labelText: tr('Title *', '标题 *')),
               ),
               TextFormField(
                 initialValue: threshold,
@@ -123,7 +139,10 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'Progress threshold (max ${goal.target})',
+                  labelText: tr(
+                    'Progress threshold (max ${goal.target})',
+                    '进度节点值（最高 ${goal.target}）',
+                  ),
                 ),
               ),
               OutlinedButton(
@@ -140,14 +159,16 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                     setDialogState(() => deadline = localDate(picked));
                   }
                 },
-                child: Text('Due: ${deadline ?? 'None'}'),
+                child: Text(
+                  tr('Due: ${deadline ?? 'None'}', '截止：${deadline ?? '无'}'),
+                ),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () {
@@ -158,9 +179,12 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                     value <= 0 ||
                     value > goal.target) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                        'Enter a title and threshold within the goal target.',
+                        tr(
+                          'Enter a title and threshold within the goal target.',
+                          '请输入标题，且节点值不得超过目标值。',
+                        ),
                       ),
                     ),
                   );
@@ -169,7 +193,9 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                 Navigator.pop(context, (title, value, deadline));
               },
               child: Text(
-                previous == null ? 'Add milestone' : 'Save milestone',
+                previous == null
+                    ? tr('Add milestone', '添加里程碑')
+                    : tr('Save milestone', '保存里程碑'),
               ),
             ),
           ],
@@ -202,39 +228,57 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${goal.title} progress'),
+        title: Text(tr('${goal.title} progress', '“${goal.title}”进度记录')),
         content: SizedBox(
           width: 490,
           height: 380,
           child: ListView(
             children: [
               ListTile(
-                title: const Text('Current linked contributions'),
+                title: Text(tr('Current linked contributions', '当前关联贡献')),
                 subtitle: Text(
-                  'Tasks: ${goal.progress.tasks} · Habits: ${goal.progress.habits}',
+                  tr(
+                    'Tasks: ${goal.progress.tasks} · Habits: ${goal.progress.habits}',
+                    '任务：${goal.progress.tasks} · 习惯：${goal.progress.habits}',
+                  ),
                 ),
               ),
               if (linked.isEmpty)
-                const ListTile(title: Text('No completed linked work yet.')),
+                ListTile(
+                  title: Text(
+                    tr('No completed linked work yet.', '暂无已完成的关联工作。'),
+                  ),
+                ),
               for (final item in linked)
                 ListTile(
                   dense: true,
-                  title: Text(item.label),
+                  title: Text(switch (item.kind) {
+                    GoalLinkedKind.task => tr(
+                      'Task: ${item.title}',
+                      '任务：${item.title}',
+                    ),
+                    GoalLinkedKind.habit => tr(
+                      'Habit: ${item.title}',
+                      '习惯：${item.title}',
+                    ),
+                  }),
                   subtitle: Text(
                     '${item.localDate} · +${item.units} ${goal.unit}',
                   ),
                 ),
               const Divider(),
-              const Text('Manual adjustment history'),
+              Text(tr('Manual adjustment history', '手动调整历史')),
               if (history.isEmpty)
-                const ListTile(title: Text('No manual adjustments yet.')),
+                ListTile(
+                  title: Text(tr('No manual adjustments yet.', '暂无手动调整记录。')),
+                ),
               for (final item in history)
                 ListTile(
                   title: Text(
                     '${item.delta > 0 ? '+' : ''}${item.delta} ${goal.unit}',
                   ),
                   subtitle: Text(
-                    '${item.createdAt.toLocal()}${item.notes.isEmpty ? '' : ' · ${item.notes}'}',
+                    '${_historyTime(context, item.createdAt)}${item.notes.isEmpty ? '' : ' · ${item.notes}'}',
                   ),
                 ),
             ],
@@ -243,11 +287,21 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(tr('Close', '关闭')),
           ),
         ],
       ),
     );
+  }
+
+  String _historyTime(BuildContext context, DateTime timestamp) {
+    final local = timestamp.toLocal();
+    final material = MaterialLocalizations.of(context);
+    final time = material.formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '${material.formatShortDate(local)} $time';
   }
 
   Future<void> _complete(Goal goal) async {
@@ -255,18 +309,21 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
       final accepted = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Complete below target?'),
+          title: Text(tr('Complete below target?', '未达目标值即标记完成？')),
           content: Text(
-            'Current progress is ${goal.progress.total} of ${goal.target}. Completion is a separate decision.',
+            tr(
+              'Current progress is ${goal.progress.total} of ${goal.target}. Completion is a separate decision.',
+              '当前进度为 ${goal.progress.total} / ${goal.target}。你仍可单独决定是否将目标标记为已完成。',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Mark complete'),
+              child: Text(tr('Mark complete', '标记完成')),
             ),
           ],
         ),
@@ -285,18 +342,21 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
       final accepted = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Archive ${goal.title}?'),
-          content: const Text(
-            'Progress and milestones stay saved. Archived goals can be restored.',
+          title: Text(tr('Archive ${goal.title}?', '归档“${goal.title}”？')),
+          content: Text(
+            tr(
+              'Progress and milestones stay saved. Archived goals can be restored.',
+              '进度与里程碑仍会保留，已归档的目标可以随时恢复。',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Archive'),
+              child: Text(tr('Archive', '归档')),
             ),
           ],
         ),
@@ -326,20 +386,23 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Goals',
+                tr('Goals', '目标'),
                 style: Theme.of(context).textTheme.headlineMedium
                     ?.copyWith(fontWeight: FontWeight.w600),
               ),
-              const AboutViewButton(
-                description: 'Plan longer-term outcomes with milestones and a deadline. Track progress, complete milestones, and archive goals when they are no longer active.',
+              AboutViewButton(
+                description: tr(
+                  'Plan longer-term outcomes with milestones and a deadline. Track progress, complete milestones, and archive goals when they are no longer active.',
+                  '规划带有里程碑与截止日期的长期目标。可追踪进度、完成里程碑，并在不再活跃时归档目标。',
+                ),
               ),
               FilledButton.icon(
                 onPressed: () => _edit(null),
                 icon: const Icon(Icons.add),
-                label: const Text('New goal'),
+                label: Text(tr('New goal', '新建目标')),
               ),
               FilterChip(
-                label: const Text('Archived'),
+                label: Text(tr('Archived', '已归档')),
                 selected: showArchived,
                 onSelected: (value) => setState(() => showArchived = value),
               ),
@@ -351,8 +414,11 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
               ? Center(
                   child: Text(
                     showArchived
-                        ? 'No archived goals.'
-                        : 'No goals yet. Create one to track progress.',
+                        ? tr('No archived goals.', '暂无已归档目标。')
+                        : tr(
+                            'No goals yet. Create one to track progress.',
+                            '暂无目标，创建一个来追踪进度吧。',
+                          ),
                   ),
                 )
               : ListView.builder(
@@ -391,12 +457,14 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Edit goal',
+                  tooltip: tr('Edit goal', '编辑目标'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: goal.archived ? null : () => _edit(goal),
                 ),
                 IconButton(
-                  tooltip: goal.archived ? 'Restore goal' : 'Archive goal',
+                  tooltip: goal.archived
+                      ? tr('Restore goal', '恢复目标')
+                      : tr('Archive goal', '归档目标'),
                   icon: Icon(
                     goal.archived
                         ? Icons.unarchive_outlined
@@ -409,22 +477,30 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
             if (goal.description.isNotEmpty) Text(goal.description),
             if (goal.deadlineDate != null)
               Text(
-                'Deadline: ${goal.deadlineDate}${overdue ? ' · Overdue' : ''}',
+                tr(
+                  'Deadline: ${goal.deadlineDate}${overdue ? ' · Overdue' : ''}',
+                  '截止日期：${goal.deadlineDate}${overdue ? ' · 已逾期' : ''}',
+                ),
               ),
             const SizedBox(height: 8),
             LinearProgressIndicator(value: goal.fraction),
             const SizedBox(height: 6),
             Text(
-              '${goal.progress.total} / ${goal.target} ${goal.unit} · '
-              'Manual ${goal.progress.manual}, tasks ${goal.progress.tasks}, '
-              'habits ${goal.progress.habits}${goal.completed ? ' · Completed' : ''}',
+              tr(
+                '${goal.progress.total} / ${goal.target} ${goal.unit} · '
+                    'Manual ${goal.progress.manual}, tasks ${goal.progress.tasks}, '
+                    'habits ${goal.progress.habits}${goal.completed ? ' · Completed' : ''}',
+                '进度 ${goal.progress.total} / ${goal.target} ${goal.unit} · '
+                    '手动 ${goal.progress.manual}，任务 ${goal.progress.tasks}，'
+                    '习惯 ${goal.progress.habits}${goal.completed ? ' · 已完成' : ''}',
+              ),
             ),
             for (final milestone in milestones)
               CheckboxListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 secondary: IconButton(
-                  tooltip: 'Edit milestone',
+                  tooltip: tr('Edit milestone', '编辑里程碑'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: busy || goal.archived
                       ? null
@@ -441,9 +517,14 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                       ),
                 title: Text(milestone.title),
                 subtitle: Text(
-                  'Checkpoint at ${milestone.threshold} ${goal.unit}'
-                  '${milestone.deadlineDate == null ? '' : ' · due ${milestone.deadlineDate}'}'
-                  '${goal.progress.total >= milestone.threshold ? ' · reached' : ''}',
+                  tr(
+                    'Checkpoint at ${milestone.threshold} ${goal.unit}'
+                        '${milestone.deadlineDate == null ? '' : ' · due ${milestone.deadlineDate}'}'
+                        '${goal.progress.total >= milestone.threshold ? ' · reached' : ''}',
+                    '节点目标：${milestone.threshold} ${goal.unit}'
+                        '${milestone.deadlineDate == null ? '' : ' · 截止 ${milestone.deadlineDate}'}'
+                        '${goal.progress.total >= milestone.threshold ? ' · 已达成' : ''}',
+                  ),
                 ),
               ),
             Wrap(
@@ -452,7 +533,7 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
               children: [
                 OutlinedButton(
                   onPressed: goal.archived || busy ? null : () => _manual(goal),
-                  child: const Text('Adjust progress'),
+                  child: Text(tr('Adjust progress', '调整进度')),
                 ),
                 OutlinedButton(
                   onPressed: goal.archived || busy
@@ -461,23 +542,27 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                           context: context,
                           builder: (_) => GoalLinksDialog(goal: goal),
                         ),
-                  child: const Text('Link work'),
+                  child: Text(tr('Link work', '关联工作')),
                 ),
                 OutlinedButton(
                   onPressed: goal.archived || busy
                       ? null
                       : () => _milestone(goal),
-                  child: const Text('Add milestone'),
+                  child: Text(tr('Add milestone', '添加里程碑')),
                 ),
                 TextButton(
                   onPressed: () => _history(goal),
-                  child: const Text('Progress history'),
+                  child: Text(tr('Progress history', '进度历史')),
                 ),
                 TextButton(
                   onPressed: goal.archived || busy
                       ? null
                       : () => _complete(goal),
-                  child: Text(goal.completed ? 'Reopen goal' : 'Mark complete'),
+                  child: Text(
+                    goal.completed
+                        ? tr('Reopen goal', '重新开启目标')
+                        : tr('Mark complete', '标记完成'),
+                  ),
                 ),
               ],
             ),

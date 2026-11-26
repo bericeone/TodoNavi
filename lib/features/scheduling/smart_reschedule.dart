@@ -9,6 +9,7 @@ import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/scheduling_engine.dart';
 import '../../domain/series_edit.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/weekdays.dart';
 
 class SmartRescheduleDialog extends ConsumerStatefulWidget {
@@ -171,7 +172,15 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
         ),
         _ => _invalidPreview(
           operation,
-          'This operation needs exactly ${operation == ScheduleOperationType.swap ? 'two' : 'one'} selected sessions.',
+          operation == ScheduleOperationType.swap
+              ? tr(
+                  'This operation needs exactly two selected sessions.',
+                  '此操作需要恰好选择两个专注时段。',
+                )
+              : tr(
+                  'This operation needs exactly one selected sessions.',
+                  '此操作需要恰好选择一个专注时段。',
+                ),
         ),
       };
     } else {
@@ -216,7 +225,10 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
         ),
         _ => _invalidPreview(
           operation,
-          'Swap needs exactly two selected tasks.',
+          tr(
+            'Swap needs exactly two selected tasks.',
+            '交换操作需要恰好选择两个任务。',
+          ),
         ),
       };
     }
@@ -260,8 +272,10 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
               severity: ScheduleIssueSeverity.warning,
               targetId: change.targetId,
               relatedId: prerequisite.id,
-              message:
-                  '“${tasksById[taskId]?.title ?? 'Task'}” is planned before unfinished prerequisite “${prerequisite.title}”.',
+              message: tr(
+                '“${tasksById[taskId]?.title ?? 'Task'}” is planned before unfinished prerequisite “${prerequisite.title}”.',
+                '“${tasksById[taskId]?.title ?? '任务'}”排在了未完成的前置任务“${prerequisite.title}”之前。',
+              ),
             ),
           );
         }
@@ -333,7 +347,11 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Schedule was not applied: $error')),
+          SnackBar(
+            content: Text(
+              tr('Schedule was not applied: $error', '未能应用重排计划：$error'),
+            ),
+          ),
         );
         setState(() {
           preview = null;
@@ -379,7 +397,7 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Smart Reschedule',
+                      tr('Smart Reschedule', '智能重排'),
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
@@ -389,10 +407,10 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                       builder: (_) => const AvailabilityDialog(),
                     ),
                     icon: const Icon(Icons.access_time),
-                    label: const Text('Availability'),
+                    label: Text(tr('Availability', '可用时间')),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close', '关闭'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -408,7 +426,9 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                     width: 190,
                     child: AnchoredSelectField<ScheduleOperationType>(
                       initialValue: operation,
-                      decoration: const InputDecoration(labelText: 'Operation'),
+                      decoration: InputDecoration(
+                        labelText: tr('Operation', '重排方式'),
+                      ),
                       items: operations
                           .map(
                             (value) => DropdownMenuItem(
@@ -470,7 +490,9 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                       child: TextFormField(
                         initialValue: '$offsetDays',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Days'),
+                        decoration: InputDecoration(
+                          labelText: tr('Days', '天数'),
+                        ),
                         onChanged: (value) =>
                             offsetDays = int.tryParse(value) ?? 0,
                       ),
@@ -487,8 +509,8 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                       child: TextFormField(
                         initialValue: '$bufferMinutes',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Buffer minutes',
+                        decoration: InputDecoration(
+                          labelText: tr('Buffer minutes', '间隔缓冲（分钟）'),
                         ),
                         onChanged: (value) =>
                             bufferMinutes = int.tryParse(value) ?? 0,
@@ -500,8 +522,8 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                       child: TextFormField(
                         initialValue: '$splitMinutes',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'First session minutes',
+                        decoration: InputDecoration(
+                          labelText: tr('First session minutes', '首段时长（分钟）'),
                         ),
                         onChanged: (value) =>
                             splitMinutes = int.tryParse(value) ?? 0,
@@ -520,14 +542,16 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                       onSelected: (value) =>
                           setState(() => allowOverlap = value),
                       avatar: const Icon(Icons.layers_outlined, size: 18),
-                      label: const Text('Allow intentional overlap'),
+                      label: Text(
+                        tr('Allow intentional overlap', '允许主动重叠'),
+                      ),
                     ),
                   FilledButton.icon(
                     onPressed: selected.isEmpty
                         ? null
                         : () => _generate(controller),
                     icon: const Icon(Icons.preview_outlined),
-                    label: const Text('Generate preview'),
+                    label: Text(tr('Generate preview', '生成预览')),
                   ),
                 ],
               ),
@@ -542,14 +566,19 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                         child: ListView(
                           padding: const EdgeInsets.all(8),
                           children: [
-                            const ListTile(
+                            ListTile(
                               dense: true,
                               title: Text(
-                                'Included items',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                tr('Included items', '包含的条目'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               subtitle: Text(
-                                'Changing selection clears the preview.',
+                                tr(
+                                  'Changing selection clears the preview.',
+                                  '更改所选条目会清空当前预览。',
+                                ),
                               ),
                             ),
                             for (final item in source)
@@ -575,9 +604,12 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                     Expanded(
                       child: Card(
                         child: preview == null
-                            ? const Center(
+                            ? Center(
                                 child: Text(
-                                  'Generate a preview. Nothing is changed until Apply.',
+                                  tr(
+                                    'Generate a preview. Nothing is changed until Apply.',
+                                    '请先生成预览。点击“应用”前不会修改任何安排。',
+                                  ),
                                 ),
                               )
                             : ListView(
@@ -597,29 +629,49 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                                       initialValue:
                                           seriesChoices[collision.movedTaskId],
                                       decoration: InputDecoration(
-                                        labelText:
-                                            'Recurring collision on ${collision.plannedDate}',
-                                        helperText:
-                                            '${collision.existingTaskIds.length} occurrence(s) already planned. Combine is unavailable for distinct scheduled tasks.',
+                                        labelText: tr(
+                                          'Recurring collision on ${collision.plannedDate}',
+                                          '${collision.plannedDate} 存在重复任务冲突',
+                                        ),
+                                        helperText: tr(
+                                          '${collision.existingTaskIds.length} occurrence(s) already planned. Combine is unavailable for distinct scheduled tasks.',
+                                          '当天已有 ${collision.existingTaskIds.length} 个重复项。不同计划任务不支持合并。',
+                                        ),
                                       ),
                                       items: [
-                                        const DropdownMenuItem(
+                                        DropdownMenuItem(
                                           value: SeriesCollisionChoice.keepBoth,
-                                          child: Text('Keep both occurrences'),
+                                          child: Text(
+                                            tr(
+                                              'Keep both occurrences',
+                                              '保留两个重复项',
+                                            ),
+                                          ),
                                         ),
                                         DropdownMenuItem(
                                           value: SeriesCollisionChoice.skipNew,
                                           enabled: collision.canSkipMoved,
                                           child: Text(
                                             collision.canSkipMoved
-                                                ? 'Skip moved occurrence'
-                                                : 'Skip unavailable: linked or started work',
+                                                ? tr(
+                                                    'Skip moved occurrence',
+                                                    '跳过移动的重复项',
+                                                  )
+                                                : tr(
+                                                    'Skip unavailable: linked or started work',
+                                                    '无法跳过：存在关联或已开始的工作',
+                                                  ),
                                           ),
                                         ),
-                                        const DropdownMenuItem(
+                                        DropdownMenuItem(
                                           value: SeriesCollisionChoice.combine,
                                           enabled: false,
-                                          child: Text('Combine unavailable'),
+                                          child: Text(
+                                            tr(
+                                              'Combine unavailable',
+                                              '不支持合并',
+                                            ),
+                                          ),
                                         ),
                                       ],
                                       onChanged: (value) {
@@ -649,14 +701,17 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                                       title: Text(issue.message),
                                       subtitle: Text(
                                         issue.isHard
-                                            ? 'Must be resolved'
-                                            : 'Warning',
+                                            ? tr('Must be resolved', '必须先解决')
+                                            : tr('Warning', '警告'),
                                       ),
                                     ),
                                   if (preview!.changes.isEmpty)
-                                    const ListTile(
+                                    ListTile(
                                       title: Text(
-                                        'No eligible scheduling changes.',
+                                        tr(
+                                          'No eligible scheduling changes.',
+                                          '没有符合条件的重排变更。',
+                                        ),
                                       ),
                                     ),
                                   for (final change in preview!.changes)
@@ -685,8 +740,11 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                 CheckboxListTile(
                   value: allowWarnings,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'I reviewed the warnings and want to apply these changes.',
+                  title: Text(
+                    tr(
+                      'I reviewed the warnings and want to apply these changes.',
+                      '我已查看警告并确认应用这些变更。',
+                    ),
                   ),
                   onChanged: (value) =>
                       setState(() => allowWarnings = value ?? false),
@@ -696,7 +754,7 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text(tr('Cancel', '取消')),
                   ),
                   const SizedBox(width: 8),
                   FilledButton.icon(
@@ -709,7 +767,9 @@ class _SmartRescheduleDialogState extends ConsumerState<SmartRescheduleDialog> {
                         ? null
                         : () => _apply(controller),
                     icon: const Icon(Icons.check),
-                    label: Text(applying ? 'Applying…' : 'Apply'),
+                    label: Text(
+                      applying ? tr('Applying…', '应用中…') : tr('Apply', '应用'),
+                    ),
                   ),
                 ],
               ),
@@ -776,7 +836,14 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
       final end = _minute(ends[day]!);
       if (end <= start) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${_weekday(day)} must end after it starts.')),
+          SnackBar(
+            content: Text(
+              tr(
+                '${_weekday(day)} must end after it starts.',
+                '${_weekday(day)}的结束时间必须晚于开始时间。',
+              ),
+            ),
+          ),
         );
         return;
       }
@@ -822,8 +889,13 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
     if (endMinute <= startMinute) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('The exception must end after it starts.'),
+          SnackBar(
+            content: Text(
+              tr(
+                'The exception must end after it starts.',
+                '例外日期的结束时间必须晚于开始时间。',
+              ),
+            ),
           ),
         );
       }
@@ -838,14 +910,17 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Weekly availability'),
+    title: Text(tr('Weekly availability', '每周可用时间')),
     content: SizedBox(
       width: 480,
       child: ListView(
         shrinkWrap: true,
         children: [
-          const Text(
-            'No hours are assumed. Repack only uses windows enabled here. Buffer defaults to 0 minutes.',
+          Text(
+            tr(
+              'No hours are assumed. Repack only uses windows enabled here. Buffer defaults to 0 minutes.',
+              '系统不会默认假设可用时段。“重新排布”仅使用此处启用的时间段，默认间隔缓冲为 0 分钟。',
+            ),
           ),
           const SizedBox(height: 12),
           for (final day in weekdaysFrom(
@@ -863,7 +938,7 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
                   onPressed: enabled[day]! ? () => _pick(day, true) : null,
                   child: Text(starts[day]!.format(context)),
                 ),
-                const Text('to'),
+                Text(tr('to', '至')),
                 TextButton(
                   onPressed: enabled[day]! ? () => _pick(day, false) : null,
                   child: Text(ends[day]!.format(context)),
@@ -873,28 +948,34 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
           const Divider(height: 24),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Date exceptions',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  tr('Date exceptions', '例外日期'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               PopupMenuButton<String>(
-                tooltip: 'Add date exception',
+                tooltip: tr('Add date exception', '添加例外日期'),
                 onSelected: (value) =>
                     _addException(unavailable: value == 'off'),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'off', child: Text('Unavailable date')),
-                  PopupMenuItem(value: 'custom', child: Text('Custom hours')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'off',
+                    child: Text(tr('Unavailable date', '全天不可用')),
+                  ),
+                  PopupMenuItem(
+                    value: 'custom',
+                    child: Text(tr('Custom hours', '自定义时段')),
+                  ),
                 ],
                 icon: const Icon(Icons.add),
               ),
             ],
           ),
           if (exceptions.isEmpty)
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Text('No date-specific exceptions.'),
+              child: Text(tr('No date-specific exceptions.', '暂无特定例外日期。')),
             ),
           for (final entry
               in exceptions.entries.toList()
@@ -904,11 +985,11 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
               title: Text(entry.key),
               subtitle: Text(
                 entry.value.isEmpty
-                    ? 'Unavailable all day'
+                    ? tr('Unavailable all day', '全天不可用')
                     : '${_formatMinute(entry.value.first.startMinute)} – ${_formatMinute(entry.value.first.endMinute)}',
               ),
               trailing: IconButton(
-                tooltip: 'Remove exception',
+                tooltip: tr('Remove exception', '移除例外日期'),
                 onPressed: () => setState(() => exceptions.remove(entry.key)),
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -919,11 +1000,11 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel', '取消')),
       ),
       FilledButton(
         onPressed: saving ? null : _save,
-        child: Text(saving ? 'Saving…' : 'Save'),
+        child: Text(saving ? tr('Saving…', '保存中…') : tr('Save', '保存')),
       ),
     ],
   );
@@ -968,11 +1049,12 @@ class ScheduleHistoryDialog extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Schedule history',
+                      tr('Schedule history', '重排历史'),
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
                   IconButton(
+                    tooltip: tr('Close', '关闭'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -982,7 +1064,11 @@ class ScheduleHistoryDialog extends ConsumerWidget {
             const Divider(height: 1),
             Expanded(
               child: controller.schedulingHistory.isEmpty
-                  ? const Center(child: Text('No scheduling changes yet.'))
+                  ? Center(
+                      child: Text(
+                        tr('No scheduling changes yet.', '暂无重排历史记录。'),
+                      ),
+                    )
                   : ListView.builder(
                       padding: const EdgeInsets.all(12),
                       itemCount: controller.schedulingHistory.length,
@@ -996,10 +1082,10 @@ class ScheduleHistoryDialog extends ConsumerWidget {
                                   : Icons.auto_fix_high,
                             ),
                             title: Text(
-                              '${_operationName(item.type)} · ${item.changes.length} ${item.changes.length == 1 ? 'item' : 'items'}',
+                              '${_operationName(item.type)} · ${tr('${item.changes.length} ${item.changes.length == 1 ? 'item' : 'items'}', '${item.changes.length} 项')}',
                             ),
                             subtitle: Text(
-                              '${item.scope}\n${item.createdAt.toLocal()}',
+                              '${_scopeLabel(item.scope)}\n${item.createdAt.toLocal()}',
                             ),
                             isThreeLine: true,
                             trailing: PopupMenuButton<String>(
@@ -1024,18 +1110,28 @@ class ScheduleHistoryDialog extends ConsumerWidget {
                                   );
                                 }
                               },
-                              itemBuilder: (_) => const [
+                              itemBuilder: (_) => [
                                 PopupMenuItem(
                                   value: 'undo',
-                                  child: Text('Undo safely'),
+                                  child: Text(tr('Undo safely', '安全撤销')),
                                 ),
                                 PopupMenuItem(
                                   value: 'previous',
-                                  child: Text('Restore this previous schedule'),
+                                  child: Text(
+                                    tr(
+                                      'Restore this previous schedule',
+                                      '恢复至此前的排期',
+                                    ),
+                                  ),
                                 ),
                                 PopupMenuItem(
                                   value: 'original',
-                                  child: Text('Restore original schedule'),
+                                  child: Text(
+                                    tr(
+                                      'Restore original schedule',
+                                      '恢复初始排期',
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1077,8 +1173,11 @@ class _RestorePreviewDialogState extends ConsumerState<_RestorePreviewDialog> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const Text(
-              'Later manual scheduling changes are excluded automatically. Review before applying.',
+            Text(
+              tr(
+                'Later manual scheduling changes are excluded automatically. Review before applying.',
+                '后续手动调整过的排期已自动排除，请在应用前核对。',
+              ),
             ),
             for (final issue in widget.preview.issues)
               ListTile(
@@ -1102,7 +1201,7 @@ class _RestorePreviewDialogState extends ConsumerState<_RestorePreviewDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel', '取消')),
         ),
         FilledButton(
           onPressed: applying || !reviewed.canApply
@@ -1115,14 +1214,22 @@ class _RestorePreviewDialogState extends ConsumerState<_RestorePreviewDialog> {
                   } catch (error) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Restore failed: $error')),
+                        SnackBar(
+                          content: Text(
+                            tr('Restore failed: $error', '恢复失败：$error'),
+                          ),
+                        ),
                       );
                     }
                   } finally {
                     if (mounted) setState(() => applying = false);
                   }
                 },
-          child: Text(applying ? 'Applying…' : 'Apply restoration'),
+          child: Text(
+            applying
+                ? tr('Applying…', '应用中…')
+                : tr('Apply restoration', '应用恢复'),
+          ),
         ),
       ],
     );
@@ -1130,17 +1237,27 @@ class _RestorePreviewDialogState extends ConsumerState<_RestorePreviewDialog> {
 }
 
 String _operationName(ScheduleOperationType value) => switch (value) {
-  ScheduleOperationType.move => 'Move',
-  ScheduleOperationType.shift => 'Shift',
-  ScheduleOperationType.push => 'Push',
-  ScheduleOperationType.pull => 'Pull',
-  ScheduleOperationType.swap => 'Swap',
-  ScheduleOperationType.reorder => 'Reorder',
-  ScheduleOperationType.repack => 'Repack',
-  ScheduleOperationType.split => 'Split',
-  ScheduleOperationType.restorePrevious => 'Restore previous schedule',
-  ScheduleOperationType.restoreOriginal => 'Restore original schedule',
-  ScheduleOperationType.undo => 'Undo schedule change',
+  ScheduleOperationType.move => tr('Move', '移动'),
+  ScheduleOperationType.shift => tr('Shift', '平移'),
+  ScheduleOperationType.push => tr('Push', '顺延'),
+  ScheduleOperationType.pull => tr('Pull', '提前'),
+  ScheduleOperationType.swap => tr('Swap', '交换'),
+  ScheduleOperationType.reorder => tr('Reorder', '重新排序'),
+  ScheduleOperationType.repack => tr('Repack', '重新排布'),
+  ScheduleOperationType.split => tr('Split', '拆分时段'),
+  ScheduleOperationType.restorePrevious =>
+    tr('Restore previous schedule', '恢复此前排期'),
+  ScheduleOperationType.restoreOriginal =>
+    tr('Restore original schedule', '恢复初始排期'),
+  ScheduleOperationType.undo => tr('Undo schedule change', '撤销排期变更'),
+};
+
+String _scopeLabel(String scope) => switch (scope) {
+  'calendar' => tr('calendar', '日历'),
+  'today' => tr('today', '今天'),
+  'upcoming' => tr('upcoming', '即将到来'),
+  'tasks' => tr('tasks', '任务'),
+  _ => scope,
 };
 
 String _sourceTitle(Object value, AppController controller) {
@@ -1150,7 +1267,7 @@ String _sourceTitle(Object value, AppController controller) {
           .where((task) => task.id == session.taskId)
           .firstOrNull
           ?.title ??
-      'Work session';
+      tr('Work session', '专注时段');
 }
 
 String _sourceId(Object value) => switch (value) {
@@ -1160,7 +1277,7 @@ String _sourceId(Object value) => switch (value) {
 };
 
 String _sourceSchedule(Object value) {
-  if (value is LifeTask) return value.scheduledDate ?? 'Not planned';
+  if (value is LifeTask) return value.scheduledDate ?? tr('Not planned', '未安排');
   final session = value as WorkSession;
   return '${session.startsAt.toLocal()} – ${session.endsAt.toLocal()}';
 }
@@ -1171,9 +1288,11 @@ String _changeTitle(ScheduleChange change, AppController controller) {
             .where((task) => task.id == change.targetId)
             .firstOrNull
             ?.title ??
-        'Task';
+        tr('Task', '任务');
   }
-  if (change.createsSession) return 'New split work session';
+  if (change.createsSession) {
+    return tr('New split work session', '拆分出的新专注时段');
+  }
   final session = controller.sessions
       .where((item) => item.id == change.targetId)
       .firstOrNull;
@@ -1181,34 +1300,28 @@ String _changeTitle(ScheduleChange change, AppController controller) {
           .where((task) => task.id == session?.taskId)
           .firstOrNull
           ?.title ??
-      'Work session';
+      tr('Work session', '专注时段');
 }
 
 String _before(ScheduleChange change) {
   if (change.targetKind == ScheduleTargetKind.task) {
-    return change.beforeDate ?? 'Unscheduled';
+    return change.beforeDate ?? tr('Unscheduled', '未安排日期');
   }
-  if (change.beforeStartsAt == null) return 'New session';
+  if (change.beforeStartsAt == null) return tr('New session', '新建专注时段');
   return '${change.beforeStartsAt!.toLocal()} – ${change.beforeEndsAt!.toLocal()}';
 }
 
 String _after(ScheduleChange change) {
   if (change.targetKind == ScheduleTargetKind.task) {
-    return change.afterDate ?? 'Unscheduled';
+    return change.afterDate ?? tr('Unscheduled', '未安排日期');
   }
-  if (change.deleteSession) return 'Remove generated session';
+  if (change.deleteSession) {
+    return tr('Remove generated session', '移除生成的专注时段');
+  }
   return '${change.afterStartsAt!.toLocal()} – ${change.afterEndsAt!.toLocal()}';
 }
 
-String _weekday(int day) => const [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-][day - 1];
+String _weekday(int day) => weekdayFullLabel(day);
 
 String _formatMinute(int minute) =>
     '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}';

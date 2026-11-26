@@ -7,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app/app_controller.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
+import 'package:life_manager/domain/habits.dart';
+import 'package:life_manager/domain/models.dart';
+import 'package:life_manager/domain/recurrence.dart';
+import 'package:life_manager/l10n/app_locale.dart';
 import 'package:life_manager/main.dart';
 
 void main() {
@@ -17,6 +21,7 @@ void main() {
     final database = AppDatabase(NativeDatabase.memory());
     final repository = LifeRepository(database);
     final controller = AppController(repository);
+    await controller.setLanguage(AppLanguage.en);
     await controller.refresh();
     try {
       await tester.pumpWidget(
@@ -33,7 +38,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('About this view'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('rest days without counting a miss'), findsOneWidget);
+      expect(
+        find.textContaining('rest days without counting a miss'),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('About this view'));
       await tester.pumpAndSettle();
       expect(
@@ -70,4 +78,85 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     }
   });
+
+  testWidgets(
+    'Chinese habit editing and logs preserve custom units in English',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1000, 800));
+      final database = AppDatabase(NativeDatabase.memory());
+      final repository = LifeRepository(database);
+      final controller = AppController(repository);
+      final now = DateTime.now();
+      final day = localDate(now);
+      await repository.addHabit(
+        HabitDraft(
+          title: 'Walk',
+          kind: HabitKind.minimum,
+          target: 2,
+          unit: 'km',
+          rule: RecurrenceRule(
+            kind: RecurrenceKind.weekdays,
+            startDate: day,
+            weekdays: {now.weekday},
+          ),
+        ),
+      );
+      await controller.setLanguage(AppLanguage.zh);
+      await controller.refresh();
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appControllerProvider.overrideWith((ref) => controller),
+              privacyOverride,
+            ],
+            child: const LifeManagerApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, '习惯'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('编辑习惯'));
+        await tester.pumpAndSettle();
+        expect(find.text('至少达到目标值'), findsOneWidget);
+        final title = find.byKey(const ValueKey('habit-editor-title'));
+        await tester.enterText(title, '');
+        await tester.tap(find.text('保存习惯'));
+        await tester.pumpAndSettle();
+        expect(find.text('请输入习惯标题。'), findsOneWidget);
+        await tester.enterText(title, 'Walk 2 km');
+        final form = find.byKey(const ValueKey('habit-editor-form-list'));
+        await tester.scrollUntilVisible(
+          find.text('周一'),
+          100,
+          scrollable: find.descendant(of: form, matching: find.byType(Scrollable)).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('星期一'), findsOneWidget);
+        await tester.tap(find.text('保存习惯'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('记录数值'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, '实际完成（km）'),
+          '2.5',
+        );
+        await tester.tap(find.text('保存打卡'));
+        await tester.pumpAndSettle();
+        expect(find.text('$day · 已达标 · 2.5 km'), findsOneWidget);
+        expect(find.text('本周 1/1 · 完成率 100%'), findsOneWidget);
+        await controller.setLanguage(AppLanguage.en);
+        await tester.pumpAndSettle();
+        expect(find.text('Walk 2 km'), findsOneWidget);
+        expect(find.text('$day · Target met · 2.5 km'), findsOneWidget);
+        expect(find.text('Week 1/1 · 100%'), findsOneWidget);
+        expect((await repository.habits()).single.rule.weekdays, {now.weekday});
+        expect((await repository.habitEntries()).single.value, 2.5);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await database.close();
+        await tester.binding.setSurfaceSize(null);
+      }
+    },
+  );
 }

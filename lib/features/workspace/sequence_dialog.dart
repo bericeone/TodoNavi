@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 import '../scheduling/smart_reschedule.dart';
 
 class SequenceDialog extends ConsumerStatefulWidget {
@@ -27,17 +28,19 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
           content: TextField(
             controller: field,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Sequence name'),
+            decoration: InputDecoration(
+              labelText: tr('Sequence name', '序列名称'),
+            ),
             onSubmitted: (_) => Navigator.pop(context, field.text),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, field.text),
-              child: const Text('Save'),
+              child: Text(tr('Save', '保存')),
             ),
           ],
         ),
@@ -54,7 +57,11 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sequence change failed: $error')),
+          SnackBar(
+            content: Text(
+              tr('Sequence change failed: $error', '任务序列更新失败：$error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -63,7 +70,7 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
   }
 
   Future<void> _create() async {
-    final name = await _askName('New sequence');
+    final name = await _askName(tr('New sequence', '新建任务序列'));
     if (name == null) return;
     await _run((controller) async {
       final before = controller.sequences.map((item) => item.id).toSet();
@@ -85,12 +92,17 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
     final taskId = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Add task to sequence'),
+        title: Text(tr('Add task to sequence', '添加任务到序列')),
         children: available.isEmpty
             ? [
-                const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('No unassigned tasks available.'),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    tr(
+                      'No unassigned tasks available.',
+                      '没有可添加的未分配任务。',
+                    ),
+                  ),
                 ),
               ]
             : available
@@ -130,19 +142,22 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Task sequences',
+                      tr('Task sequences', '任务序列'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close', '关闭'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
                 ],
               ),
-              const Text(
-                'Sequences keep an explicit order. They do not make tasks prerequisites.',
+              Text(
+                tr(
+                  'Sequences keep an explicit order. They do not make tasks prerequisites.',
+                  '任务序列用于保持明确的先后顺序，不会将任务设为强制前置任务。',
+                ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -151,11 +166,15 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                     child: AnchoredSelectField<String?>(
                       key: ValueKey(selectedId),
                       initialValue: selectedId,
-                      decoration: const InputDecoration(labelText: 'Sequence'),
+                      decoration: InputDecoration(
+                        labelText: tr('Sequence', '任务序列'),
+                      ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('Choose a sequence'),
+                          child: Text(
+                            tr('Choose a sequence', '选择一个任务序列'),
+                          ),
                         ),
                         ...controller.sequences.map(
                           (item) => DropdownMenuItem<String?>(
@@ -170,18 +189,18 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'New sequence',
+                    tooltip: tr('New sequence', '新建任务序列'),
                     onPressed: busy ? null : _create,
                     icon: const Icon(Icons.add),
                   ),
                   if (selected != null) ...[
                     IconButton(
-                      tooltip: 'Rename sequence',
+                      tooltip: tr('Rename sequence', '重命名任务序列'),
                       onPressed: busy
                           ? null
                           : () async {
                               final name = await _askName(
-                                'Rename sequence',
+                                tr('Rename sequence', '重命名任务序列'),
                                 selected.name,
                               );
                               if (name != null) {
@@ -194,27 +213,32 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                       icon: const Icon(Icons.edit_outlined),
                     ),
                     IconButton(
-                      tooltip: 'Delete sequence',
+                      tooltip: tr('Delete sequence', '删除任务序列'),
                       onPressed: busy
                           ? null
                           : () async {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  title: const Text('Delete sequence?'),
-                                  content: const Text(
-                                    'The tasks themselves will be kept.',
+                                  title: Text(
+                                    tr('Delete sequence?', '删除任务序列？'),
+                                  ),
+                                  content: Text(
+                                    tr(
+                                      'The tasks themselves will be kept.',
+                                      '序列中的任务本身会被保留。',
+                                    ),
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(context, false),
-                                      child: const Text('Cancel'),
+                                      child: Text(tr('Cancel', '取消')),
                                     ),
                                     FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(context, true),
-                                      child: const Text('Delete'),
+                                      child: Text(tr('Delete', '删除')),
                                     ),
                                   ],
                                 ),
@@ -240,7 +264,7 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                           ? null
                           : () => _addTask(selected, controller),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add task'),
+                      label: Text(tr('Add task', '添加任务')),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
@@ -255,14 +279,18 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                               ),
                             ),
                       icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Reschedule sequence'),
+                      label: Text(tr('Reschedule sequence', '重排任务序列')),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Expanded(
                   child: selected.taskIds.isEmpty
-                      ? const Center(child: Text('No tasks in this sequence.'))
+                      ? Center(
+                          child: Text(
+                            tr('No tasks in this sequence.', '此序列中暂无任务。'),
+                          ),
+                        )
                       : ListView.builder(
                           itemCount: selected.taskIds.length,
                           itemBuilder: (context, index) {
@@ -270,21 +298,23 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                             final task = byId[taskId];
                             return ListTile(
                               leading: Text('${index + 1}'),
-                              title: Text(task?.title ?? 'Task removed'),
+                              title: Text(
+                                task?.title ?? tr('Task removed', '任务已移除'),
+                              ),
                               subtitle: task?.status == TaskStatus.completed
-                                  ? const Text('Completed')
+                                  ? Text(tr('Completed', '已完成'))
                                   : null,
                               trailing: Wrap(
                                 children: [
                                   IconButton(
-                                    tooltip: 'Move up',
+                                    tooltip: tr('Move up', '上移'),
                                     onPressed: busy || index == 0
                                         ? null
                                         : () => _move(selected, index, -1),
                                     icon: const Icon(Icons.arrow_upward),
                                   ),
                                   IconButton(
-                                    tooltip: 'Move down',
+                                    tooltip: tr('Move down', '下移'),
                                     onPressed:
                                         busy ||
                                             index == selected.taskIds.length - 1
@@ -293,7 +323,10 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                                     icon: const Icon(Icons.arrow_downward),
                                   ),
                                   IconButton(
-                                    tooltip: 'Remove from sequence',
+                                    tooltip: tr(
+                                      'Remove from sequence',
+                                      '从序列中移除',
+                                    ),
                                     onPressed: busy
                                         ? null
                                         : () => _run(
@@ -314,8 +347,15 @@ class _SequenceDialogState extends ConsumerState<SequenceDialog> {
                         ),
                 ),
               ] else
-                const Expanded(
-                  child: Center(child: Text('Create or choose a sequence.')),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      tr(
+                        'Create or choose a sequence.',
+                        '请新建或选择一个任务序列。',
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),

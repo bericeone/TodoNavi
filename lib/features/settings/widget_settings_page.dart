@@ -12,6 +12,7 @@ import '../../data/widget_configuration_store.dart';
 import '../../domain/widget_configuration.dart';
 import '../../domain/widget_presets.dart';
 import '../../domain/settings_history.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/settings_history_scope.dart';
 import '../shared/text_prompt_dialog.dart';
 import '../shared/anchored_select_field.dart';
@@ -131,7 +132,14 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
         if (mounted) setState(() {});
       }
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not open widget settings: $e');
+      if (mounted) {
+        setState(
+          () => error = tr(
+            'Could not open widget settings: $e',
+            '无法打开小组件设置：$e',
+          ),
+        );
+      }
     }
   }
 
@@ -167,7 +175,10 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
       } catch (e) {
         if (mounted) {
           setState(
-            () => error = 'Settings saved. Companion refresh failed: $e',
+            () => error = tr(
+              'Settings saved. Companion refresh failed: $e',
+              '设置已保存，但小组件伴侣刷新失败：$e',
+            ),
           );
         }
       }
@@ -198,8 +209,11 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (!widget.service.isAvailable)
-        const Text(
-          'The Windows widget companion is unavailable in this build. Settings can still be edited.',
+        Text(
+          tr(
+            'The Windows widget companion is unavailable in this build. Settings can still be edited.',
+            '当前版本中 Windows 小组件伴侣程序不可用，但仍可编辑小组件设置。',
+          ),
         ),
       if (error != null)
         Text(
@@ -217,13 +231,16 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
           ),
           title: Text(
             kind == DesktopWidgetKind.tasks
-                ? 'Tasks Widget'
-                : 'Calendar Widget',
+                ? tr('Tasks Widget', '任务小组件')
+                : tr('Calendar Widget', '日历小组件'),
           ),
           subtitle: Text(
             configs[kind]?.enabled == true
-                ? 'Enabled · restored with the companion'
-                : 'Disabled',
+                ? tr(
+                    'Enabled · restored with the companion',
+                    '已启用 · 随伴侣进程自动恢复',
+                  )
+                : tr('Disabled', '已禁用'),
           ),
           trailing: Switch(
             value: configs[kind]?.enabled ?? false,
@@ -237,18 +254,27 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             onPressed: busy || configs[kind] == null ? null : () => _edit(kind),
-            child: Text('Configure ${kind.name} widget'),
+            child: Text(
+              kind == DesktopWidgetKind.tasks
+                  ? tr('Configure tasks widget', '配置任务小组件')
+                  : tr('Configure calendar widget', '配置日历小组件'),
+            ),
           ),
         ),
       ],
       const SizedBox(height: 16),
-      const SettingsHelperText(
-        'Both widgets share one companion process and Windows startup entry. Each keeps its own size, position and visibility. Right-click either widget to edit it or recover hidden controls.',
+      SettingsHelperText(
+        tr(
+          'Both widgets share one companion process and Windows startup entry. Each keeps its own size, position and visibility. Right-click either widget to edit it or recover hidden controls.',
+          '两个小组件共用同一个伴侣进程与 Windows 开机启动项，并各自保留独立的大小、位置与可见性。右键点击任一小组件即可编辑外观或找回隐藏控件。',
+        ),
       ),
       FutureBuilder<WidgetControlState>(
         future: widget.service.readSettings(),
         builder: (context, snapshot) => SwitchListTile(
-          title: const Text('Launch widgets at Windows startup'),
+          title: Text(
+            tr('Launch widgets at Windows startup', '随 Windows 开机启动小组件'),
+          ),
           value: snapshot.data?.launchAtSignIn ?? true,
           onChanged: widget.service.isAvailable
               ? (v) async {
@@ -318,7 +344,11 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => feedback = 'Could not load presets: $e');
+      if (mounted) {
+        setState(
+          () => feedback = tr('Could not load presets: $e', '无法加载预设：$e'),
+        );
+      }
     }
   }
 
@@ -336,7 +366,9 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => TextPromptDialog(
-        title: rename ? 'Rename preset' : 'Save as preset',
+        title: rename
+            ? tr('Rename preset', '重命名预设')
+            : tr('Save as preset', '保存为预设'),
         initial: rename ? source! : '',
       ),
     );
@@ -356,8 +388,11 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
 
   Widget presetControls() {
     if (!presetsLoaded) {
-      return const SettingsHelperText(
-        'Preset library is loading or unavailable. Existing presets will be preserved.',
+      return SettingsHelperText(
+        tr(
+          'Preset library is loading or unavailable. Existing presets will be preserved.',
+          '预设库正在加载或暂不可用，现有预设将被保留。',
+        ),
       );
     }
     final options = {...WidgetPresets.builtIn(widget.kind), ...presets.custom};
@@ -380,11 +415,17 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
           isExpanded: true,
           key: ValueKey('preset-$selected'),
           initialValue: selected ?? 'Custom',
-          decoration: const InputDecoration(labelText: 'Preset'),
+          decoration: InputDecoration(labelText: tr('Preset', '预设')),
           items: [
-            const DropdownMenuItem(value: 'Custom', child: Text('Custom')),
+            DropdownMenuItem(
+              value: 'Custom',
+              child: Text(presetDisplayLabel('Custom')),
+            ),
             for (final name in options.keys)
-              DropdownMenuItem(value: name, child: Text(name)),
+              DropdownMenuItem(
+                value: name,
+                child: Text(presetDisplayLabel(name)),
+              ),
           ],
           onChanged: (name) {
             if (options[name] case final value?) {
@@ -400,11 +441,11 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
             TextButton.icon(
               onPressed: () => namePreset(),
               icon: const Icon(Icons.add),
-              label: const Text('Save as Preset'),
+              label: Text(tr('Save as Preset', '保存为预设')),
             ),
             if (selected != null)
               PopupMenuButton<String>(
-                tooltip: 'Manage preset',
+                tooltip: tr('Manage preset', '管理预设'),
                 onSelected: (action) {
                   if (action == 'delete') {
                     change(draft, library: presets.remove(selected));
@@ -413,29 +454,29 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'duplicate',
-                    child: Text('Duplicate preset'),
+                    child: Text(tr('Duplicate preset', '复制预设')),
                   ),
                   if (presets.custom.containsKey(selected)) ...[
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'rename',
-                      child: Text('Rename preset'),
+                      child: Text(tr('Rename preset', '重命名预设')),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
-                      child: Text('Delete preset'),
+                      child: Text(tr('Delete preset', '删除预设')),
                     ),
                   ],
                 ],
               ),
             IconButton(
-              tooltip: 'Undo setting (Ctrl+Z)',
+              tooltip: tr('Undo setting (Ctrl+Z)', '撤销设置 (Ctrl+Z)'),
               onPressed: history.canUndo ? () => travel(false) : null,
               icon: const Icon(Icons.undo),
             ),
             IconButton(
-              tooltip: 'Redo setting (Ctrl+Shift+Z)',
+              tooltip: tr('Redo setting (Ctrl+Shift+Z)', '重做设置 (Ctrl+Shift+Z)'),
               onPressed: history.canRedo ? () => travel(true) : null,
               icon: const Icon(Icons.redo),
             ),
@@ -461,19 +502,20 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
         moveView(oldIndex, newIndex > oldIndex ? newIndex + 1 : newIndex),
     itemBuilder: (context, index) {
       final view = draft.navigationOrder[index];
-      final label = {
-        'today': 'Today',
-        'inbox': 'Inbox',
-        'all': 'All Tasks',
-        'upcoming': 'Upcoming',
-      }[view]!;
+      final label = switch (view) {
+        'today' => tr('Today', '今天'),
+        'inbox' => tr('Inbox', '收集箱'),
+        'all' => tr('All Tasks', '全部任务'),
+        'upcoming' => tr('Upcoming', '即将到来'),
+        _ => view,
+      };
       return Row(
         key: ValueKey('view-$view'),
         children: [
           ReorderableDragStartListener(
             index: index,
             child: Semantics(
-              label: 'Drag to reorder $label',
+              label: tr('Drag to reorder $label', '拖拽调整“$label”顺序'),
               child: const Padding(
                 padding: EdgeInsets.all(8),
                 child: Icon(Icons.drag_handle),
@@ -495,12 +537,12 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
             ),
           ),
           IconButton(
-            tooltip: 'Move $label up',
+            tooltip: tr('Move $label up', '上移“$label”'),
             onPressed: index > 0 ? () => moveView(index, index - 1) : null,
             icon: const Icon(Icons.arrow_upward, size: 18),
           ),
           IconButton(
-            tooltip: 'Move $label down',
+            tooltip: tr('Move $label down', '下移“$label”'),
             onPressed: index < 3 ? () => moveView(index, index + 2) : null,
             icon: const Icon(Icons.arrow_downward, size: 18),
           ),
@@ -559,13 +601,21 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
         setState(() {
           session.reconcile(current);
           history.clear();
-          feedback = 'Updated from the widget. Your other changes are kept.';
+          feedback = tr(
+            'Updated from the widget. Your other changes are kept.',
+            '已从小组件同步更新，您的其他修改仍保留。',
+          );
         });
         _preview();
       }
     } catch (e) {
       if (mounted) {
-        setState(() => feedback = 'Could not reload widget settings: $e');
+        setState(
+          () => feedback = tr(
+            'Could not reload widget settings: $e',
+            '无法重新加载小组件设置：$e',
+          ),
+        );
       }
     }
   }
@@ -606,17 +656,26 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
         );
         if (!delivered && mounted && !closing) {
           setState(
-            () => feedback = 'Live preview unavailable. Saved settings are safe; enable the widget to preview.',
+            () => feedback = tr(
+              'Live preview unavailable. Saved settings are safe; enable the widget to preview.',
+              '实时预览不可用。已保存的设置不受影响；启用该小组件即可实时预览。',
+            ),
           );
         } else if (delivered &&
             mounted &&
             !closing &&
-            feedback?.startsWith('Live preview unavailable') == true) {
+            (feedback?.startsWith('Live preview unavailable') == true ||
+                feedback?.startsWith('实时预览不可用') == true)) {
           setState(() => feedback = null);
         }
       } catch (e) {
         if (mounted && !closing) {
-          setState(() => feedback = 'Live preview unavailable: $e');
+          setState(
+            () => feedback = tr(
+              'Live preview unavailable: $e',
+              '实时预览不可用：$e',
+            ),
+          );
         }
       }
     });
@@ -645,7 +704,7 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
         session.acceptSaved(saved);
         committedPresets = presets;
         history.clear();
-        feedback = 'Changes saved';
+        feedback = tr('Changes saved', '更改已保存');
       });
       await _preview();
       return true;
@@ -658,7 +717,12 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
           await widget.store?.savePresets(widget.kind, committedPresets);
         }
         if (mounted) {
-          setState(() => feedback = 'Could not save widget settings: $e');
+          setState(
+            () => feedback = tr(
+              'Could not save widget settings: $e',
+              '无法保存小组件设置：$e',
+            ),
+          );
         }
       }
       return false;
@@ -689,23 +753,26 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
     final action = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Unsaved widget changes'),
+        title: Text(tr('Unsaved widget changes', '有未保存的小组件更改')),
         scrollable: true,
-        content: const Text(
-          'You have unsaved widget changes. What would you like to do?',
+        content: Text(
+          tr(
+            'You have unsaved widget changes. What would you like to do?',
+            '您有未保存的小组件更改，要如何处理？',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'continue'),
-            child: const Text('Continue Editing'),
+            child: Text(tr('Continue Editing', '继续编辑')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, 'discard'),
-            child: const Text('Discard Changes'),
+            child: Text(tr('Discard Changes', '放弃更改')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, 'save'),
-            child: const Text('Save Changes'),
+            child: Text(tr('Save Changes', '保存更改')),
           ),
         ],
       ),
@@ -737,13 +804,18 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
     double min = 0,
     int? divisions,
   }) {
-    final valueText = label == 'Calendar share'
+    final isRatio =
+        label == 'Calendar share' ||
+        label == '日历区域占比' ||
+        label == 'Text size' ||
+        label == '文字大小';
+    final isOpacity = label.contains('Opacity') || label.contains('不透明度');
+    final isDecimalPx = label == 'Border thickness' || label == '边框粗细';
+    final valueText = isRatio
         ? '${(value * 100).round()}%'
-        : label == 'Text size'
-        ? '${(value * 100).round()}%'
-        : label.contains('Opacity')
+        : isOpacity
         ? '${value.round()}%'
-        : '${value.toStringAsFixed(label == 'Border thickness' ? 1 : 0)} px';
+        : '${value.toStringAsFixed(isDecimalPx ? 1 : 0)} px';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -783,7 +855,8 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _ColorField(
-                label: 'Background color',
+                keyId: 'Background color',
+                label: tr('Background color', '背景颜色'),
                 value: s.color,
                 onChanged: (v) => update({'color': v}),
               ),
@@ -791,49 +864,52 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                   key == 'taskRow' ||
                   key == 'selectedNavigation') ...[
                 _ColorField(
-                  label: 'Text color',
+                  keyId: 'Text color',
+                  label: tr('Text color', '文字颜色'),
                   value: s.textColor,
                   onChanged: (v) => update({'textColor': v}),
                 ),
                 slider(
-                  'Text Opacity',
+                  tr('Text Opacity', '文字不透明度'),
                   s.textOpacity.toDouble(),
                   100,
                   (v) => update({'textOpacity': v.round()}),
                 ),
                 if (key == 'input')
                   _ColorField(
-                    label: 'Placeholder color',
+                    keyId: 'Placeholder color',
+                    label: tr('Placeholder color', '占位提示颜色'),
                     value: s.placeholderColor,
                     onChanged: (v) => update({'placeholderColor': v}),
                   ),
               ],
               slider(
-                'Opacity',
+                tr('Opacity', '不透明度'),
                 s.opacity.toDouble(),
                 100,
                 (v) => update({'opacity': v.round()}),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Show border'),
+                title: Text(tr('Show border', '显示边框')),
                 value: s.border,
                 onChanged: (v) => update({'border': v}),
               ),
               if (s.border) ...[
                 _ColorField(
-                  label: 'Border color',
+                  keyId: 'Border color',
+                  label: tr('Border color', '边框颜色'),
                   value: s.borderColor,
                   onChanged: (v) => update({'borderColor': v}),
                 ),
                 slider(
-                  'Border Opacity',
+                  tr('Border Opacity', '边框不透明度'),
                   s.borderOpacity.toDouble(),
                   100,
                   (v) => update({'borderOpacity': v.round()}),
                 ),
                 slider(
-                  'Border thickness',
+                  tr('Border thickness', '边框粗细'),
                   s.thickness,
                   8,
                   (v) => update({'thickness': v}),
@@ -841,7 +917,7 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                 ),
               ],
               slider(
-                'Corner radius',
+                tr('Corner radius', '圆角半径'),
                 s.radius,
                 32,
                 (v) => update({'radius': v}),
@@ -858,19 +934,27 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Apply shared appearance to both widgets?'),
+        title: Text(
+          tr(
+            'Apply shared appearance to both widgets?',
+            '将共享外观应用到两个小组件？',
+          ),
+        ),
         scrollable: true,
-        content: const Text(
-          'Replace the other widget’s title and Open App visibility, text size, text readability, shell, content and header appearance. Its enabled state, position, size, layout lock, task navigation, input, calendar cells, date indicators and agenda stay unchanged.',
+        content: Text(
+          tr(
+            'Replace the other widget’s title and Open App visibility, text size, text readability, shell, content and header appearance. Its enabled state, position, size, layout lock, task navigation, input, calendar cells, date indicators and agenda stay unchanged.',
+            '将替换另一个小组件的标题与“打开应用”按钮显示状态、文字大小、文字可读性保护，以及外框、标题栏和主内容区外观。其启用状态、位置、尺寸、布局锁定、任务导航、输入框、日历单元格、日期指示与日程区域保持不变。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Apply to All Widgets'),
+            child: Text(tr('Apply to All Widgets', '应用到全部小组件')),
           ),
         ],
       ),
@@ -902,13 +986,13 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
               Expanded(
                 child: Text(
                   tasks
-                      ? 'Customize Tasks Widget'
-                      : 'Customize Calendar Widget',
+                      ? tr('Customize Tasks Widget', '自定义任务小组件')
+                      : tr('Customize Calendar Widget', '自定义日历小组件'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               IconButton(
-                tooltip: 'Close editor',
+                tooltip: tr('Close editor', '关闭编辑器'),
                 onPressed: saving ? null : requestClose,
                 icon: const Icon(Icons.close),
               ),
@@ -928,13 +1012,19 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SettingsHelperText(
-                            'Preview changes on your desktop. Apply saves and keeps this editor open. Empty colors follow your theme.',
+                          SettingsHelperText(
+                            tr(
+                              'Preview changes on your desktop. Apply saves and keeps this editor open. Empty colors follow your theme.',
+                              '可在桌面上实时预览修改效果。点击“应用”会保存设置并保持编辑器打开；留空的颜色将自动跟随应用主题。',
+                            ),
                           ),
                           const SizedBox(height: 12),
                           if (!draft.enabled)
-                            const SettingsHelperText(
-                              'Enable this widget in Settings to see its live desktop preview.',
+                            SettingsHelperText(
+                              tr(
+                                'Enable this widget in Settings to see its live desktop preview.',
+                                '请在设置中启用此小组件以查看桌面实时预览。',
+                              ),
                             ),
                           if (feedback != null)
                             Padding(
@@ -949,54 +1039,69 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                             ),
                           Text(
                             hasChanges
-                                ? 'Unsaved changes'
-                                : 'All changes saved',
+                                ? tr('Unsaved changes', '有未保存的更改')
+                                : tr('All changes saved', '所有更改已保存'),
                             style: Theme.of(context).textTheme.labelMedium,
                           ),
                           const SizedBox(height: 12),
                           presetControls(),
                           SettingsSection(
-                            title: 'General & visibility',
+                            title: tr('General & visibility', '常规与显示'),
                             initiallyExpanded: true,
                             children: [
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('Show widget title'),
+                                title: Text(
+                                  tr('Show widget title', '显示小组件标题'),
+                                ),
                                 value: draft.showTitle,
                                 onChanged: (v) =>
                                     change(draft.copyWith(showTitle: v)),
                               ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('Show Open App button'),
+                                title: Text(
+                                  tr(
+                                    'Show Open App button',
+                                    '显示“打开应用”按钮',
+                                  ),
+                                ),
                                 value: draft.showOpenButton,
                                 onChanged: (v) =>
                                     change(draft.copyWith(showOpenButton: v)),
                               ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('Lock layout'),
+                                title: Text(
+                                  tr('Lock layout', '锁定布局与尺寸'),
+                                ),
                                 value: draft.layoutLocked,
                                 onChanged: (v) =>
                                     change(draft.copyWith(layoutLocked: v)),
                               ),
                               if (!draft.hasHeader)
-                                const Padding(
-                                  padding: EdgeInsets.all(12),
+                                Padding(
+                                  padding: const EdgeInsets.all(12),
                                   child: SettingsHelperText(
-                                    'Use the top grip to move. Right-click for widget actions.',
+                                    tr(
+                                      'Use the top grip to move. Right-click for widget actions.',
+                                      '拖动顶部握把可移动位置，右键点击可打开小组件操作菜单。',
+                                    ),
                                   ),
                                 ),
                             ],
                           ),
                           if (tasks)
                             SettingsSection(
-                              title: 'Layout & navigation',
+                              title: tr('Layout & navigation', '布局与导航'),
                               children: [
                                 navigationOrder(),
                                 if (draft.views.isEmpty)
-                                  const Text(
-                                    'The active view stays available. Use the right-click Task view menu to navigate.',
+                                  Text(
+                                    tr(
+                                      'The active view stays available. Use the right-click Task view menu to navigate.',
+                                      '当前激活视图仍可使用，可通过右键菜单中的“任务视图”切换导航。',
+                                    ),
                                   ),
                                 DropdownButtonFormField<
                                   WidgetNavigationPosition
@@ -1005,15 +1110,24 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                                     'navigation-position-${draft.navigationPosition.name}',
                                   ),
                                   initialValue: draft.navigationPosition,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Navigation position',
+                                  decoration: InputDecoration(
+                                    labelText: tr(
+                                      'Navigation position',
+                                      '导航栏位置',
+                                    ),
                                   ),
                                   items: [
                                     for (final v
                                         in WidgetNavigationPosition.values)
                                       DropdownMenuItem(
                                         value: v,
-                                        child: Text(v.name),
+                                        child: Text(switch (v.name) {
+                                          'top' => tr('top', '顶部'),
+                                          'bottom' => tr('bottom', '底部'),
+                                          'left' => tr('left', '左侧'),
+                                          'right' => tr('right', '右侧'),
+                                          _ => v.name,
+                                        }),
                                       ),
                                   ],
                                   onChanged: (v) {
@@ -1032,8 +1146,11 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                                     'navigation-display-${draft.navigationDisplay.name}',
                                   ),
                                   initialValue: draft.navigationDisplay,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Navigation display',
+                                  decoration: InputDecoration(
+                                    labelText: tr(
+                                      'Navigation display',
+                                      '导航显示样式',
+                                    ),
                                   ),
                                   items: [
                                     for (final v
@@ -1041,12 +1158,18 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                                       DropdownMenuItem(
                                         value: v,
                                         child: Text(switch (v) {
-                                          WidgetNavigationDisplay.text =>
+                                          WidgetNavigationDisplay.text => tr(
                                             'Text only',
-                                          WidgetNavigationDisplay.icons =>
+                                            '仅文字',
+                                          ),
+                                          WidgetNavigationDisplay.icons => tr(
                                             'Icons only',
-                                          WidgetNavigationDisplay.both =>
+                                            '仅图标',
+                                          ),
+                                          WidgetNavigationDisplay.both => tr(
                                             'Icon + text',
+                                            '图标 + 文字',
+                                          ),
                                         }),
                                       ),
                                   ],
@@ -1062,21 +1185,27 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                             ),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text(
-                              'Protect text on transparent surfaces',
+                            title: Text(
+                              tr(
+                                'Protect text on transparent surfaces',
+                                '透明表面文字可读性保护',
+                              ),
                             ),
-                            subtitle: const Text(
-                              'Add a subtle text shadow on transparent surfaces. Surface opacity stays as configured.',
+                            subtitle: Text(
+                              tr(
+                                'Add a subtle text shadow on transparent surfaces. Surface opacity stays as configured.',
+                                '在透明背景上为文字添加柔和阴影以提升清晰度，表面不透明度保持不变。',
+                              ),
                             ),
                             value: draft.protectText,
                             onChanged: (v) =>
                                 change(draft.copyWith(protectText: v)),
                           ),
                           SettingsSection(
-                            title: 'Typography',
+                            title: tr('Typography', '字体与排版'),
                             children: [
                               slider(
-                                'Text size',
+                                tr('Text size', '文字大小'),
                                 draft.textScale,
                                 1.6,
                                 (v) => change(draft.copyWith(textScale: v)),
@@ -1085,25 +1214,46 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                               ),
                             ],
                           ),
-                          surface('shell', 'Main widget surface'),
-                          surface('header', 'Header surface'),
-                          surface('content', 'Main content panel'),
+                          surface(
+                            'shell',
+                            tr('Main widget surface', '小组件主外框'),
+                          ),
+                          surface(
+                            'header',
+                            tr('Header surface', '标题栏区域'),
+                          ),
+                          surface(
+                            'content',
+                            tr('Main content panel', '主内容面板'),
+                          ),
                           if (tasks) ...[
-                            surface('navigation', 'Navigation container'),
-                            surface('navigationButton', 'Navigation buttons'),
+                            surface(
+                              'navigation',
+                              tr('Navigation container', '导航栏容器'),
+                            ),
+                            surface(
+                              'navigationButton',
+                              tr('Navigation buttons', '导航按钮'),
+                            ),
                             surface(
                               'selectedNavigation',
-                              'Selected navigation item',
+                              tr('Selected navigation item', '当前选中导航项'),
                             ),
-                            surface('taskRow', 'Task rows'),
-                            surface('taskHover', 'Task hover'),
-                            surface('input', 'Quick-add input'),
+                            surface('taskRow', tr('Task rows', '任务行')),
+                            surface('taskHover', tr('Task hover', '任务悬停态')),
+                            surface(
+                              'input',
+                              tr('Quick-add input', '快速添加输入框'),
+                            ),
                           ] else ...[
                             SettingsSection(
-                              title: 'Calendar & agenda space',
+                              title: tr(
+                                'Calendar & agenda space',
+                                '月历与日程区域比例',
+                              ),
                               children: [
                                 slider(
-                                  'Calendar share',
+                                  tr('Calendar share', '日历区域占比'),
                                   draft.calendarSplit ?? .5,
                                   .8,
                                   (v) =>
@@ -1111,20 +1261,38 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                                   min: .2,
                                   divisions: 60,
                                 ),
-                                const SettingsHelperText(
-                                  'Drag the divider on the desktop widget too. Minimum sizes keep both sections usable.',
+                                SettingsHelperText(
+                                  tr(
+                                    'Drag the divider on the desktop widget too. Minimum sizes keep both sections usable.',
+                                    '也可直接拖动桌面小组件上的分隔条调整比例，最小尺寸限制可确保两部分均正常可用。',
+                                  ),
                                 ),
                               ],
                             ),
-                            surface('calendarCell', 'Calendar cells'),
-                            surface('agenda', 'Selected date agenda'),
-                            surface('selectedDate', 'Selected date indicator'),
-                            surface('today', 'Today indicator'),
+                            surface(
+                              'calendarCell',
+                              tr('Calendar cells', '日历单元格'),
+                            ),
+                            surface(
+                              'agenda',
+                              tr('Selected date agenda', '选中日期日程区'),
+                            ),
+                            surface(
+                              'selectedDate',
+                              tr('Selected date indicator', '选中日期标记'),
+                            ),
+                            surface(
+                              'today',
+                              tr('Today indicator', '今日日期标记'),
+                            ),
                           ],
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             child: SettingsHelperText(
-                              'Low opacity or similar text and background colors can reduce readability, especially over wallpaper. Keep text protection enabled and check both themes. Focused text input stays opaque.',
+                              tr(
+                                'Low opacity or similar text and background colors can reduce readability, especially over wallpaper. Keep text protection enabled and check both themes. Focused text input stays opaque.',
+                                '过低的不透明度或相近的文字与背景颜色可能会降低可读性（尤其在复杂桌面壁纸上）。建议保持文字保护开启并在浅色/深色主题下分别检查效果。聚焦状态的输入框始终保持不透明。',
+                              ),
                             ),
                           ),
                           TextButton(
@@ -1134,8 +1302,11 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                                 layoutLocked: draft.layoutLocked,
                               ),
                             ),
-                            child: const Text(
-                              'Reset customization to defaults',
+                            child: Text(
+                              tr(
+                                'Reset customization to defaults',
+                                '恢复默认外观设置',
+                              ),
                             ),
                           ),
                         ],
@@ -1154,15 +1325,17 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
               children: [
                 OutlinedButton(
                   onPressed: saving ? null : applyAll,
-                  child: const Text('Apply to All Widgets'),
+                  child: Text(tr('Apply to All Widgets', '应用到全部小组件')),
                 ),
                 TextButton(
                   onPressed: saving ? null : _close,
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel', '取消')),
                 ),
                 FilledButton(
                   onPressed: saving ? null : () => _apply(false),
-                  child: Text(saving ? 'Saving...' : 'Apply'),
+                  child: Text(
+                    saving ? tr('Saving...', '保存中…') : tr('Apply', '应用'),
+                  ),
                 ),
               ],
             ),
@@ -1175,10 +1348,12 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
 
 class _ColorField extends StatelessWidget {
   const _ColorField({
+    required this.keyId,
     required this.label,
     required this.value,
     required this.onChanged,
   });
+  final String keyId;
   final String label;
   final String? value;
   final ValueChanged<String?> onChanged;
@@ -1186,11 +1361,11 @@ class _ColorField extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
-      key: ValueKey('$label-$value'),
+      key: ValueKey('$keyId-$value'),
       initialValue: value ?? '',
       decoration: InputDecoration(
         labelText: label,
-        hintText: 'Theme default or #RRGGBB',
+        hintText: tr('Theme default or #RRGGBB', '跟随主题默认或输入 #RRGGBB'),
         prefixIcon: Padding(
           padding: const EdgeInsets.all(12),
           child: Container(
@@ -1208,7 +1383,7 @@ class _ColorField extends StatelessWidget {
           ),
         ),
         suffixIcon: IconButton(
-          tooltip: 'Choose $label',
+          tooltip: tr('Choose $label', '选择$label'),
           icon: const Icon(Icons.palette_outlined),
           onPressed: () async {
             final selected = await showDialog<Color>(
@@ -1234,7 +1409,7 @@ class _ColorField extends StatelessWidget {
       validator: (v) =>
           v == null || v.isEmpty || RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)
           ? null
-          : 'Use #RRGGBB or leave empty',
+          : tr('Use #RRGGBB or leave empty', '请输入 #RRGGBB 或留空'),
       onChanged: (v) {
         if (v.isEmpty || RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)) {
           onChanged(v.isEmpty ? null : v);

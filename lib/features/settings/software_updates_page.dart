@@ -19,6 +19,7 @@ import '../../data/profile_paths.dart';
 import '../../data/software_update_service.dart';
 import '../../data/update_helper_launcher.dart';
 import '../../app/app_controller.dart';
+import '../../l10n/app_locale.dart';
 import '../widget/native_widget_service.dart';
 
 enum UpdateStatus {
@@ -138,7 +139,10 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.failed;
-          _error = 'Could not save update settings: $error';
+          _error = tr(
+            'Could not save update settings: $error',
+            '无法保存更新设置：$error',
+          );
         });
       }
     }
@@ -179,7 +183,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       if (mounted) {
         setState(() {
           _status = UpdateStatus.offline;
-          _error = 'No internet connection: $error';
+          _error = tr('No internet connection: $error', '无网络连接：$error');
         });
       }
     } catch (error) {
@@ -236,21 +240,24 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Install Todorbit ${release.tag}?'),
-        content: const Text(
-          'The package matches the SHA-256 digest published by GitHub, but '
-          'Todorbit releases are currently unsigned. A checksum does not prove '
-          'publisher identity. The app and widget will close, then Todorbit '
-          'will restart. Keep your backup before continuing.',
+        title: Text(tr('Install Todorbit ${release.tag}?', '安装 Todorbit ${release.tag}？')),
+        content: Text(
+          tr(
+            'The package matches the SHA-256 digest published by GitHub, but '
+                'Todorbit releases are currently unsigned. A checksum does not prove '
+                'publisher identity. The app and widget will close, then Todorbit '
+                'will restart. Keep your backup before continuing.',
+            '安装包已通过 GitHub 发布的 SHA-256 校验，但当前 Todorbit 发布版本暂未进行数字签名（校验和无法证明发布者身份）。继续安装将关闭主程序与桌面小组件，并在更新完成后重启 Todorbit。建议在继续前保留数据备份。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Install unsigned update'),
+            child: Text(tr('Install unsigned update', '安装未签名更新')),
           ),
         ],
       ),
@@ -271,19 +278,26 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         setState(() {
           _installing = false;
           _status = UpdateStatus.failed;
-          _error = 'Could not start update: $error';
+          _error = tr('Could not start update: $error', '无法启动更新程序：$error');
         });
       }
     }
   }
 
   Future<void> _launchInstaller(File package) async {
-    if (!Platform.isWindows) throw StateError('Windows updates only');
+    if (!Platform.isWindows) {
+      throw StateError(tr('Windows updates only', '仅支持 Windows 更新'));
+    }
     final release = _release!;
     if ((await package.length()) != release.size ||
         (await sha256.bind(package.openRead()).first).toString() !=
             release.sha256Digest) {
-      throw StateError('Downloaded package changed after verification');
+      throw StateError(
+        tr(
+          'Downloaded package changed after verification',
+          '已下载的安装包在校验后被修改',
+        ),
+      );
     }
     final target = File(Platform.resolvedExecutable).parent;
     String stage = '';
@@ -295,7 +309,10 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       );
       await container.create();
       try {
-        await Isolate.run(() => _extractPortable(package.path, container.path));
+        final isZh = AppLocale.isZh;
+        await Isolate.run(
+          () => _extractPortable(package.path, container.path, isZh),
+        );
         final extracted = Directory(path.join(container.path, 'Todorbit'));
         if (!await File(path.join(extracted.path, 'Todorbit.exe')).exists() ||
             !await File(path.join(extracted.path, 'TodorbitWidget.exe'))
@@ -304,7 +321,12 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
             !await File(path.join(extracted.path, 'flutter_windows.dll'))
                 .exists() ||
             !await File(path.join(extracted.path, 'sqlite3.dll')).exists()) {
-          throw StateError('Portable archive lacks required application files');
+          throw StateError(
+            tr(
+              'Portable archive lacks required application files',
+              '便携版压缩包缺少必要的应用文件',
+            ),
+          );
         }
         stage = path.join(parent.path, '.todorbit-stage-$nonce');
         await extracted.rename(stage);
@@ -312,7 +334,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         if (await container.exists()) await container.delete(recursive: true);
       }
     } else if (path.extension(package.path).toLowerCase() != '.exe') {
-      throw StateError('Unexpected installer package');
+      throw StateError(tr('Unexpected installer package', '非预期的安装包格式'));
     }
     final script = File(path.join(package.parent.path, 'update-helper.ps1'));
     final bundled = await rootBundle.loadString('tools/update-helper.ps1');
@@ -365,23 +387,34 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
     final release = _release;
     final total = release?.size ?? 0;
     final statusText = switch (_status) {
-      UpdateStatus.idle => 'Ready to check',
-      UpdateStatus.checking => 'Checking GitHub Releases…',
-      UpdateStatus.current => 'Up to date',
-      UpdateStatus.available => 'Update available',
-      UpdateStatus.downloading => 'Downloading update…',
-      UpdateStatus.ready => 'Ready to install',
-      UpdateStatus.offline => 'Offline',
-      UpdateStatus.failed => 'Update failed',
+      UpdateStatus.idle => tr('Ready to check', '准备检查'),
+      UpdateStatus.checking => tr(
+        'Checking GitHub Releases…',
+        '正在检查 GitHub Releases…',
+      ),
+      UpdateStatus.current => tr('Up to date', '已是最新版本'),
+      UpdateStatus.available => tr('Update available', '有可用更新'),
+      UpdateStatus.downloading => tr('Downloading update…', '正在下载更新…'),
+      UpdateStatus.ready => tr('Ready to install', '准备就绪，可以安装'),
+      UpdateStatus.offline => tr('Offline', '离线'),
+      UpdateStatus.failed => tr('Update failed', '更新失败'),
     };
+    final versionText = _version == 'Loading…'
+        ? tr('Loading…', '加载中…')
+        : _version == 'Unknown'
+        ? tr('Unknown', '未知')
+        : _version;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
-          title: const Text('Installed version'),
-          subtitle: Text(_version),
+          title: Text(tr('Installed version', '当前安装版本')),
+          subtitle: Text(versionText),
         ),
-        ListTile(title: const Text('Status'), subtitle: Text(statusText)),
+        ListTile(
+          title: Text(tr('Status', '状态')),
+          subtitle: Text(statusText),
+        ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -392,7 +425,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
           ),
         if (release != null) ...[
           ListTile(
-            title: const Text('Available update'),
+            title: Text(tr('Available update', '可用更新')),
             subtitle: Text('Todorbit ${release.tag}'),
           ),
           if (_status == UpdateStatus.downloading)
@@ -403,17 +436,20 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
             Text(formatDownloadSize(_received, total: total)),
         ],
         ListTile(
-          title: const Text('Last checked'),
+          title: Text(tr('Last checked', '上次检查时间')),
           subtitle: Text(
             _preferences.lastChecked == null
-                ? 'Never'
+                ? tr('Never', '从未')
                 : _preferences.lastChecked!.toLocal().toString(),
           ),
         ),
         SwitchListTile(
-          title: const Text('Automatically check for updates'),
-          subtitle: const Text(
-            'Checks when you open Software Updates; downloads require your approval.',
+          title: Text(tr('Automatically check for updates', '自动检查更新')),
+          subtitle: Text(
+            tr(
+              'Checks when you open Software Updates; downloads require your approval.',
+              '打开“软件更新”页面时自动检查；下载更新需经您确认。',
+            ),
           ),
           value: _preferences.automaticChecks,
           onChanged: (value) =>
@@ -422,16 +458,16 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         const SizedBox(height: 12),
         AnchoredSelectField<UpdateChannel>(
           initialValue: _preferences.channel,
-          externalLabel: 'Update channel',
+          externalLabel: tr('Update channel', '更新通道'),
           decoration: const InputDecoration(),
-          items: const [
+          items: [
             DropdownMenuItem(
               value: UpdateChannel.stable,
-              child: Text('Stable'),
+              child: Text(tr('Stable', '稳定版')),
             ),
             DropdownMenuItem(
               value: UpdateChannel.prerelease,
-              child: Text('Pre-release'),
+              child: Text(tr('Pre-release', '预发布版')),
             ),
           ],
           onChanged: (value) async {
@@ -456,7 +492,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
                 ? null
                 : _check,
             icon: const Icon(Icons.refresh),
-            label: const Text('Check for Updates'),
+            label: Text(tr('Check for Updates', '检查更新')),
           ),
         ),
         if (release != null) ...[
@@ -469,8 +505,8 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
                 onPressed: _download,
                 child: Text(
                   _status == UpdateStatus.failed
-                      ? 'Retry download'
-                      : 'Download update',
+                      ? tr('Retry download', '重试下载')
+                      : tr('Download update', '下载更新'),
                 ),
               ),
             ),
@@ -480,7 +516,9 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
               child: FilledButton(
                 onPressed: _installing ? null : _install,
                 child: Text(
-                  _installing ? 'Preparing update…' : 'Update and Restart',
+                  _installing
+                      ? tr('Preparing update…', '正在准备更新…')
+                      : tr('Update and Restart', '更新并重启'),
                 ),
               ),
             ),
@@ -489,7 +527,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
             expanded: _detailsExpanded,
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              title: const Text('Details'),
+              title: Text(tr('Details', '更新详情')),
               trailing: Icon(
                 _detailsExpanded ? Icons.expand_less : Icons.expand_more,
               ),
@@ -504,7 +542,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: MarkdownBody(
                     data: release.notes.isEmpty
-                        ? 'No release notes provided.'
+                        ? tr('No release notes provided.', '暂无版本更新说明。')
                         : release.notes,
                     selectable: true,
                     imageBuilder: (uri, title, alt) => const SizedBox.shrink(),
@@ -538,7 +576,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
   }
 }
 
-void _extractPortable(String archivePath, String containerPath) {
+void _extractPortable(String archivePath, String containerPath, bool isZh) {
   final input = InputFileStream(archivePath);
   try {
     final archive = ZipDecoder().decodeStream(input, verify: true);
@@ -551,21 +589,27 @@ void _extractPortable(String archivePath, String containerPath) {
           name.contains(':') ||
           file.isSymbolicLink ||
           !names.add(name.toLowerCase())) {
-        throw const FormatException(
-          'Unsafe or duplicate portable archive entry',
+        throw FormatException(
+          isZh
+              ? '便携版压缩包包含不安全或重复的条目'
+              : 'Unsafe or duplicate portable archive entry',
         );
       }
       total += file.size;
       if (total > 1024 * 1024 * 1024) {
-        throw const FormatException(
-          'Portable archive expands beyond the allowed size',
+        throw FormatException(
+          isZh
+              ? '便携版压缩包解压后体积超出允许上限'
+              : 'Portable archive expands beyond the allowed size',
         );
       }
       if (RegExp(
         r'\.(sqlite|db)(-wal|-shm)?$|\.log$|\.pem$|\.key$',
         caseSensitive: false,
       ).hasMatch(name)) {
-        throw const FormatException('Portable archive contains private data');
+        throw FormatException(
+          isZh ? '便携版压缩包中包含私有数据文件' : 'Portable archive contains private data',
+        );
       }
     }
     extractArchiveToDiskSync(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/notifications.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/anchored_select_field.dart';
 
 class TaskNotificationField extends StatelessWidget {
@@ -19,16 +20,23 @@ class TaskNotificationField extends StatelessWidget {
         isExpanded: true,
         key: ValueKey('notification-${value.mode}'),
         initialValue: value.mode,
-        decoration: const InputDecoration(labelText: 'Notifications'),
-        items: const [
-          DropdownMenuItem(value: 'off', child: Text('Off')),
+        decoration: InputDecoration(
+          labelText: tr('Notifications', '提醒通知'),
+        ),
+        items: [
+          DropdownMenuItem(value: 'off', child: Text(tr('Off', '关闭'))),
           DropdownMenuItem(
             value: 'custom',
-            child: Text('Custom date and time'),
+            child: Text(tr('Custom date and time', '自定义日期和时间')),
           ),
           DropdownMenuItem(
             value: 'session',
-            child: Text('At/before next scheduled session'),
+            child: Text(
+              tr(
+                'At/before next scheduled session',
+                '下次计划工作时段开始时/之前',
+              ),
+            ),
           ),
         ],
         onChanged: (mode) {
@@ -48,7 +56,7 @@ class TaskNotificationField extends StatelessWidget {
           icon: const Icon(Icons.schedule),
           label: Text(
             value.at == null
-                ? 'Choose notification date and time'
+                ? tr('Choose notification date and time', '选择提醒日期和时间')
                 : value.at!.toLocal().toString().substring(0, 16),
           ),
           onPressed: () async {
@@ -84,12 +92,16 @@ class TaskNotificationField extends StatelessWidget {
         AnchoredSelectField<int>(
           key: ValueKey('notification-offset-${value.minutesBefore}'),
           initialValue: value.minutesBefore,
-          decoration: const InputDecoration(labelText: 'Notify'),
+          decoration: InputDecoration(labelText: tr('Notify', '提醒时机')),
           items: [
             for (final n in {0, 5, 15, 30, 60, 1440, value.minutesBefore})
               DropdownMenuItem(
                 value: n,
-                child: Text(n == 0 ? 'At session start' : '$n minutes before'),
+                child: Text(
+                  n == 0
+                      ? tr('At session start', '工作时段开始时')
+                      : tr('$n minutes before', '提前 $n 分钟'),
+                ),
               ),
           ],
           onChanged: (n) {
@@ -99,10 +111,13 @@ class TaskNotificationField extends StatelessWidget {
           },
         ),
       if (value.enabled)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
-            'Off unless explicitly enabled. Relative timing uses the next upcoming work session; a planned day or deadline has no time. Recurring task reminders apply to this occurrence only. Windows delivery requires the companion.',
+            tr(
+              'Off unless explicitly enabled. Relative timing uses the next upcoming work session; a planned day or deadline has no time. Recurring task reminders apply to this occurrence only. Windows delivery requires the companion.',
+              '默认关闭，需手动开启。相对提醒时间基于下一个待开始的工作时段（计划日期和截止日期不含具体时刻）。循环任务的提醒仅对当前单次生效。Windows 桌面通知需要配套组件运行。',
+            ),
           ),
         ),
     ],

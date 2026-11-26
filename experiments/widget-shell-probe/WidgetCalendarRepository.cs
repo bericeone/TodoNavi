@@ -98,6 +98,6 @@ internal sealed partial class LifeManagerWidgetRepository
         DateTime start, DateTime end, string kind, string title, string? taskId, bool allDay = false, bool cancelled = false, string id = "", string? nominal = null)
     {
         for (var day = start.Date < first ? first : start.Date; day < through && day < end; day = day.AddDays(1))
-            items.Add(new(day, kind, title, taskId, allDay ? "All day · " : start.ToString("t") + " · ", cancelled, start,id,nominal));
+            items.Add(new(day, kind, title, taskId, allDay ? WidgetLoc.Tr("All day · ", "全天 · ") : start.ToString("t", WidgetLoc.Culture) + " · ", cancelled, start,id,nominal));
     }
 }

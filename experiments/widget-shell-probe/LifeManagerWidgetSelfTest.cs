@@ -132,6 +132,24 @@ internal static partial class LifeManagerWidgetSelfTest {
       string id, inboxId;
       using (var repository =
           LifeManagerWidgetRepository.OpenForTest(databasePath)) {
+        var previousLanguage = WidgetLoc.OverrideLanguage;
+        try {
+          using var zhProfile = new WidgetTestProfile(Path.Combine(directory, "zh-localization-profile"));
+          WidgetLoc.OverrideLanguage = "zh";
+          using var zhHost = new NativeDesktopWidgetHost(
+            repository, new WidgetConfiguration(), false, new Size(376, 460), WidgetPalette.Dark);
+          using var zhMenu = zhHost.CreateContextMenu();
+          if (!zhMenu.Items.OfType<ToolStripMenuItem>().Any(i => i.Text == "显示标题") ||
+              NativeDesktopWidgetHost.ViewLabel(WidgetTaskView.Today) != "今天") {
+            throw new InvalidOperationException("Simplified Chinese context menu localization failed.");
+          }
+          using var zhTasksBitmap = NativeDesktopWidgetHost.RenderPreview(
+            repository, new WidgetConfiguration(), false, new Size(376, 460), WidgetPalette.Dark);
+          using var zhCalendarBitmap = NativeDesktopWidgetHost.RenderPreview(
+            repository, new WidgetConfiguration(), true, new Size(376, 460), WidgetPalette.Dark);
+        } finally {
+          WidgetLoc.OverrideLanguage = previousLanguage;
+        }
         var today = new DateTime(2026, 10, 17);
         id = repository.AddTask("Persistence test", today);
         if (!Guid.TryParse(id, out _)) {

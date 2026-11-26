@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../data/life_repository.dart';
 import '../../domain/notifications.dart';
+import '../../l10n/app_locale.dart';
 import '../widget/native_widget_service.dart';
 import '../shared/settings_section.dart';
 
@@ -80,7 +81,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
       minute: settings.localMinute % 60,
     );
     return AlertDialog(
-      title: const Text('Notifications'),
+      title: Text(tr('Notifications', '通知提醒')),
       scrollable: true,
       content: SizedBox(
         width: 420,
@@ -90,14 +91,22 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SettingsHelperText(
-                    'Off by default. The Windows tray companion delivers reminders while it is running, even when the main window is closed.',
+                  SettingsHelperText(
+                    tr(
+                      'Off by default. The Windows tray companion delivers reminders while it is running, even when the main window is closed.',
+                      '默认关闭。Windows 托盘伴侣进程运行时可在后台发送提醒，即使主窗口已关闭也能收到。',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Due task reminders'),
-                    subtitle: const Text('Open tasks due today or overdue.'),
+                    title: Text(tr('Due task reminders', '到期任务提醒')),
+                    subtitle: Text(
+                      tr(
+                        'Open tasks due today or overdue.',
+                        '提醒今日到期或已逾期的未完成任务。',
+                      ),
+                    ),
                     value: settings.dueReminders,
                     onChanged: companion.isAvailable && !saving
                         ? (value) => setState(
@@ -111,8 +120,10 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Daily summary'),
-                    subtitle: const Text('Counts of planned and due tasks.'),
+                    title: Text(tr('Daily summary', '每日摘要')),
+                    subtitle: Text(
+                      tr('Counts of planned and due tasks.', '汇总今日计划与到期任务数量。'),
+                    ),
                     value: settings.dailySummary,
                     onChanged: companion.isAvailable && !saving
                         ? (value) => setState(
@@ -143,14 +154,25 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                           }
                         : null,
                     icon: const Icon(Icons.schedule_outlined),
-                    label: Text('Local delivery time: ${time.format(context)}'),
+                    label: Text(
+                      tr(
+                        'Local delivery time: ${time.format(context)}',
+                        '本地推送时间：${time.format(context)}',
+                      ),
+                    ),
                   ),
-                  const SettingsHelperText(
-                    'Each type is sent at most once per local day, within an hour of the selected time. Windows notification settings may affect visibility.',
+                  SettingsHelperText(
+                    tr(
+                      'Each type is sent at most once per local day, within an hour of the selected time. Windows notification settings may affect visibility.',
+                      '每种提醒在每个本地自然日最多发送一次（在所选时间后一小时内推送）。系统通知是否显示可能受 Windows 通知设置影响。',
+                    ),
                   ),
                   if (!companion.isAvailable)
-                    const Text(
-                      'The packaged Windows tray companion is unavailable.',
+                    Text(
+                      tr(
+                        'The packaged Windows tray companion is unavailable.',
+                        '打包的 Windows 托盘伴侣程序不可用。',
+                      ),
                     ),
                   if (error != null)
                     Text(
@@ -165,14 +187,14 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
       actions: [
         TextButton(
           onPressed: saving ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel', '取消')),
         ),
         FilledButton(
           onPressed:
               loading || saving || (!companion.isAvailable && settings.enabled)
               ? null
               : _save,
-          child: const Text('Save'),
+          child: Text(tr('Save', '保存')),
         ),
       ],
     );

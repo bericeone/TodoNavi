@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../l10n/app_locale.dart';
+
 enum HotkeyAction {
   newTask,
   quickSearch,
@@ -16,23 +18,23 @@ enum HotkeyAction {
 
 extension HotkeyActionInfo on HotkeyAction {
   String get label => switch (this) {
-    HotkeyAction.newTask => 'Create new task',
-    HotkeyAction.quickSearch => 'Quick Search',
-    HotkeyAction.advancedSearch => 'Advanced Search',
-    HotkeyAction.today => 'Navigate Today',
-    HotkeyAction.allTasks => 'Navigate All Tasks',
-    HotkeyAction.calendar => 'Navigate Calendar',
-    HotkeyAction.anytime => 'Navigate Anytime',
-    HotkeyAction.settings => 'Open Settings',
-    HotkeyAction.focus => 'Start or stop Focus',
-    HotkeyAction.refresh => 'Refresh current view',
+    HotkeyAction.newTask => tr('Create new task', '新建任务'),
+    HotkeyAction.quickSearch => tr('Quick Search', '快速搜索'),
+    HotkeyAction.advancedSearch => tr('Advanced Search', '高级搜索'),
+    HotkeyAction.today => tr('Navigate Today', '前往「今天」'),
+    HotkeyAction.allTasks => tr('Navigate All Tasks', '前往「全部任务」'),
+    HotkeyAction.calendar => tr('Navigate Calendar', '前往「日历」'),
+    HotkeyAction.anytime => tr('Navigate Anytime', '前往「随时」'),
+    HotkeyAction.settings => tr('Open Settings', '打开设置'),
+    HotkeyAction.focus => tr('Start or stop Focus', '开始或停止专注计时'),
+    HotkeyAction.refresh => tr('Refresh current view', '刷新当前视图'),
   };
 
   String get group => switch (this) {
-    HotkeyAction.newTask || HotkeyAction.focus => 'Tasks',
-    HotkeyAction.quickSearch || HotkeyAction.advancedSearch => 'Search',
-    HotkeyAction.settings || HotkeyAction.refresh => 'Application',
-    _ => 'Navigation',
+    HotkeyAction.newTask || HotkeyAction.focus => tr('Tasks', '任务'),
+    HotkeyAction.quickSearch || HotkeyAction.advancedSearch => tr('Search', '搜索'),
+    HotkeyAction.settings || HotkeyAction.refresh => tr('Application', '应用'),
+    _ => tr('Navigation', '导航'),
   };
 }
 

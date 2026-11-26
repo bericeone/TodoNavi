@@ -59,12 +59,20 @@ internal sealed partial class NativeDesktopWidgetHost
         if (target == HitTarget.CalendarControl)
         {
             bounds = CalendarControl(index);
-            label = index switch { 0 => "Previous month", 1 => "Next month", _ => "Return to today" };
+            label = index switch {
+                0 => WidgetLoc.Tr("Previous month", "上个月"),
+                1 => WidgetLoc.Tr("Next month", "下个月"),
+                _ => WidgetLoc.Tr("Return to today", "回到今天"),
+            };
         }
         else if (target == HitTarget.CalendarDate && index >= 0 && index < CalendarDays)
         {
             bounds = CalendarCell(index); var date = CalendarGridStart.AddDays(index);
-            label = $"{date:D} · {calendarItems.Count(item => item.Day == date)} scheduled items. Select to inspect the agenda.";
+            var count = calendarItems.Count(item => item.Day == date);
+            var dateText = date.ToString("D", WidgetLoc.Culture);
+            label = WidgetLoc.Tr(
+                $"{dateText} · {count} scheduled items. Select to inspect the agenda.",
+                $"{dateText} · {count} 项日程安排，点击查看当天议程。");
         }
         else if (target == HitTarget.CalendarAgenda && index >= 0 && index < SelectedAgenda.Length)
         {
@@ -100,8 +108,12 @@ internal sealed partial class NativeDesktopWidgetHost
     private static string AgendaMetadata(WidgetCalendarItem item)
     {
         var time = ItemTime(item);
-        var kind = item.Kind == "Task" ? "Planned task" : item.Kind == "Session" ? "Work session" : "Event";
-        return $"{kind}{(time.Length > 0 ? " · " + time : "")}{(item.Cancelled ? " · Cancelled" : "")}";
+        var kind = item.Kind == "Task"
+            ? WidgetLoc.Tr("Planned task", "计划任务")
+            : item.Kind == "Session"
+                ? WidgetLoc.Tr("Work session", "专注时段")
+                : WidgetLoc.Tr("Event", "事件");
+        return $"{kind}{(time.Length > 0 ? " · " + time : "")}{(item.Cancelled ? WidgetLoc.Tr(" · Cancelled", " · 已取消") : "")}";
     }
     private void DrawCalendar(Graphics g, Font font, Font small)
     {
@@ -109,10 +121,13 @@ internal sealed partial class NativeDesktopWidgetHost
         using var muted = new SolidBrush(SurfaceText("shell", true));
         using var center = CenterFormat();
         using var ellipsis = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap, LineAlignment = StringAlignment.Center };
-        using var monthFont = new Font("Segoe UI Semibold", 14 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
-        DrawText(g, calendarMonth.ToString("MMMM yyyy"), monthFont, text, new RectangleF(52, CalendarTop, LogicalClientWidth - 104, 32), center, "shell");
+        using var monthFont = new Font(WidgetLoc.SemiboldFontFamily, 14 * configuration.TextScale, WidgetLoc.IsZh ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+        var monthTitle = WidgetLoc.IsZh
+            ? calendarMonth.ToString("yyyy年M月", WidgetLoc.Culture)
+            : calendarMonth.ToString("MMMM yyyy", WidgetLoc.Culture);
+        DrawText(g, monthTitle, monthFont, text, new RectangleF(52, CalendarTop, LogicalClientWidth - 104, 32), center, "shell");
         using (var todayFill = new SolidBrush(Color.FromArgb(32, palette.Accent))) FillRoundedRectangle(g, todayFill, MonthToday, 8);
-        DrawText(g, "Today", small, text, MonthToday, center, "shell");
+        DrawText(g, WidgetLoc.Tr("Today", "今天"), small, text, MonthToday, center, "shell");
         DrawCalendarArrow(g, MonthPrevious, -1, false, text.Color);
         DrawCalendarArrow(g, MonthNext, 1, false, text.Color);
         if (hoverTarget == HitTarget.CalendarControl)
@@ -125,8 +140,8 @@ internal sealed partial class NativeDesktopWidgetHost
         {
             var day = (DayOfWeek)((calendarWeekStart + col) % 7);
             var label = configuration.TextScale > 1.2f || CalendarGrid.Width < 340
-                ? CultureInfo.CurrentCulture.DateTimeFormat.GetShortestDayName(day)
-                : CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day);
+                ? WidgetLoc.Culture.DateTimeFormat.GetShortestDayName(day)
+                : WidgetLoc.Culture.DateTimeFormat.GetAbbreviatedDayName(day);
             DrawText(g, label, small, muted, new RectangleF(CalendarGrid.X + col * CalendarGrid.Width / 7, CalendarGrid.Y - 20, CalendarGrid.Width / 7, 20), center, "shell");
         }
         var byDay = calendarItems.GroupBy(item => item.Day).ToDictionary(group => group.Key, group => group.ToArray());
@@ -148,7 +163,7 @@ internal sealed partial class NativeDesktopWidgetHost
                 using var pen = new Pen(palette.Accent, 1); var hover = r; hover.Inflate(-1, -1); DrawRoundedRectangle(g, pen, hover, 6);
             }
             var items = byDay.GetValueOrDefault(date) ?? [];
-            DrawText(g, date.Day.ToString(CultureInfo.CurrentCulture), font, ink,
+            DrawText(g, date.Day.ToString(WidgetLoc.Culture), font, ink,
                 new RectangleF(r.X, r.Y, r.Width, r.Height - (items.Length > 0 ? 7 : 0)), center, surface);
             var eventCount = CountCalendarEvents(items);
             DrawEventCount(g,eventCount,r,ink.Color);
@@ -205,7 +220,10 @@ internal sealed partial class NativeDesktopWidgetHost
         var items = SelectedAgenda;
         agendaOffset = Math.Clamp(agendaOffset, 0, Math.Max(0, items.Length - AgendaVisibleRows));
         var overflow = items.Length > AgendaVisibleRows;
-        DrawText(g, selectedDate.ToString("ddd, d MMM"), small, text,
+        var agendaHeader = WidgetLoc.IsZh
+            ? selectedDate.ToString("M月d日 ddd", WidgetLoc.Culture)
+            : selectedDate.ToString("ddd, d MMM", WidgetLoc.Culture);
+        DrawText(g, agendaHeader, small, text,
             new RectangleF(AgendaRect.X + 8, AgendaRect.Y + 4, AgendaRect.Width - 16, 26), ellipsis, "agenda");
         if (overflow)
         {
@@ -231,7 +249,7 @@ internal sealed partial class NativeDesktopWidgetHost
             DrawText(g, item.Title, itemFont, text, new RectangleF(row.X + 21, row.Y, row.Width - 24, row.Height * .55f), ellipsis, "agenda");
             DrawText(g, AgendaMetadata(item), small, muted, new RectangleF(row.X + 21, row.Y + row.Height * .52f, row.Width - 24, row.Height * .45f), ellipsis, "agenda");
         }
-        if (items.Length == 0) DrawText(g, "Nothing scheduled", small, muted, AgendaRowBounds(0), ellipsis, "agenda");
+        if (items.Length == 0) DrawText(g, WidgetLoc.Tr("Nothing scheduled", "暂无日程安排"), small, muted, AgendaRowBounds(0), ellipsis, "agenda");
     }
     private bool CalendarClick(PointF point)
     {

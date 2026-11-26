@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/notifications.dart';
+import '../../l10n/app_locale.dart';
 import '../widget/native_widget_service.dart';
 import 'task_notification_field.dart';
 import '../../domain/task_view_preferences.dart';
@@ -163,16 +164,19 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     super.dispose();
   }
 
-  Future<String?> _newOrganizationName(String kind) async {
+  Future<String?> _newOrganizationName({
+    required String titleText,
+    required String labelText,
+  }) async {
     var name = '';
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('New $kind'),
+        title: Text(titleText),
         content: TextField(
           autofocus: true,
           maxLength: 80,
-          decoration: InputDecoration(labelText: '$kind name'),
+          decoration: InputDecoration(labelText: labelText),
           onChanged: (value) => name = value,
           onSubmitted: (value) {
             if (value.trim().isNotEmpty) {
@@ -183,7 +187,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () {
@@ -191,7 +195,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 Navigator.pop(dialogContext, name.trim());
               }
             },
-            child: const Text('Create'),
+            child: Text(tr('Create', '创建')),
           ),
         ],
       ),
@@ -199,7 +203,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
   }
 
   Future<void> _createCategory() async {
-    final name = await _newOrganizationName('category');
+    final name = await _newOrganizationName(
+      titleText: tr('New category', '新建分类'),
+      labelText: tr('category name', '分类名称'),
+    );
     if (name == null || !mounted) {
       if (mounted) setState(() => organizationPickerRevision++);
       return;
@@ -229,7 +236,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
   Future<void> _createProject() async {
     final parentId = categoryId;
     if (parentId == null) return;
-    final name = await _newOrganizationName('project');
+    final name = await _newOrganizationName(
+      titleText: tr('New project', '新建项目'),
+      labelText: tr('project name', '项目名称'),
+    );
     if (name == null || !mounted) {
       if (mounted) setState(() => organizationPickerRevision++);
       return;
@@ -267,7 +277,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
   Future<void> _editDraftChecklist(int index) async {
     final result = await editChecklistItem(
       context,
-      title: 'Edit checklist item',
+      title: tr('Edit checklist item', '编辑检查项'),
       initialValue: draftChecklist[index],
       spellCheckEnabled: ref
           .read(appControllerProvider)
@@ -297,7 +307,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         dialogRoute ??= ModalRoute.of(dialogContext);
         return StatefulBuilder(
           builder: (dialogContext, update) => AlertDialog(
-            title: Text(index == null ? 'Add subtask' : 'Edit subtask'),
+            title: Text(
+              index == null
+                  ? tr('Add subtask', '添加子任务')
+                  : tr('Edit subtask', '编辑子任务'),
+            ),
             content: SizedBox(
               width: 420,
               child: Column(
@@ -307,14 +321,20 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     key: const ValueKey('draft-subtask-title'),
                     controller: field,
                     autofocus: true,
-                    decoration: const InputDecoration(labelText: 'Title'),
+                    decoration: InputDecoration(
+                      labelText: tr('Title', '标题'),
+                    ),
                   ),
                   for (final isDeadline in [false, true])
                     ListTile(
-                      title: Text(isDeadline ? 'Deadline' : 'Planned day'),
+                      title: Text(
+                        isDeadline
+                            ? tr('Deadline', '截止日期')
+                            : tr('Planned day', '计划日期'),
+                      ),
                       subtitle: Text(
                         (isDeadline ? childDeadline : plannedDay) == null
-                            ? 'No date'
+                            ? tr('No date', '无日期')
                             : localDate(
                                 (isDeadline ? childDeadline : plannedDay)!,
                               ),
@@ -342,8 +362,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                           (isDeadline ? childDeadline : plannedDay) == null
                           ? null
                           : IconButton(
-                              tooltip:
-                                  'Clear ${isDeadline ? 'deadline' : 'planned day'}',
+                              tooltip: isDeadline
+                                  ? tr('Clear deadline', '清除截止日期')
+                                  : tr('Clear planned day', '清除计划日期'),
                               icon: const Icon(Icons.close),
                               onPressed: () => update(() {
                                 if (isDeadline) {
@@ -360,7 +381,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel', '取消')),
               ),
               FilledButton(
                 onPressed: () {
@@ -376,7 +397,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     );
                   }
                 },
-                child: const Text('Save'),
+                child: Text(tr('Save', '保存')),
               ),
             ],
           ),
@@ -400,7 +421,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
   Widget _draftCompositionSection() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Checklist', style: Theme.of(context).textTheme.titleSmall),
+      Text(
+        tr('Checklist', '检查清单'),
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
       for (var index = 0; index < draftChecklist.length; index++)
         ListTile(
           dense: true,
@@ -412,7 +436,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 .compositionTextDisplay,
           ),
           trailing: PopupMenuButton<String>(
-            tooltip: 'Draft checklist actions',
+            tooltip: tr('Draft checklist actions', '草稿检查项操作'),
             onSelected: (action) {
               if (action == 'edit') {
                 _editDraftChecklist(index);
@@ -429,12 +453,15 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
               if (index > 0)
-                const PopupMenuItem(value: 'up', child: Text('Move up')),
+                PopupMenuItem(value: 'up', child: Text(tr('Move up', '上移'))),
               if (index < draftChecklist.length - 1)
-                const PopupMenuItem(value: 'down', child: Text('Move down')),
-              const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                PopupMenuItem(
+                  value: 'down',
+                  child: Text(tr('Move down', '下移')),
+                ),
+              PopupMenuItem(value: 'remove', child: Text(tr('Remove', '移除'))),
             ],
           ),
         ),
@@ -442,7 +469,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         fieldKey: const ValueKey('draft-checklist-entry'),
         controller: checklistEntry,
         onAdd: _addDraftChecklist,
-        tooltip: 'Add draft checklist item',
+        tooltip: tr('Add draft checklist item', '添加草稿检查项'),
       ),
       const SizedBox(height: 12),
       const Divider(),
@@ -450,14 +477,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         children: [
           Expanded(
             child: Text(
-              'Subtasks',
+              tr('Subtasks', '子任务'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
           TextButton.icon(
             onPressed: () => _editDraftSubtask(),
             icon: const Icon(Icons.add),
-            label: const Text('Add subtask'),
+            label: Text(tr('Add subtask', '添加子任务')),
           ),
         ],
       ),
@@ -474,22 +501,28 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           subtitle: Text(
             [
               if (draftSubtasks[index].plannedDay != null)
-                'Planned ${localDate(draftSubtasks[index].plannedDay!)}',
+                tr(
+                  'Planned ${localDate(draftSubtasks[index].plannedDay!)}',
+                  '计划日期 ${localDate(draftSubtasks[index].plannedDay!)}',
+                ),
               if (draftSubtasks[index].deadline != null)
-                'Deadline ${localDate(draftSubtasks[index].deadline!)}',
+                tr(
+                  'Deadline ${localDate(draftSubtasks[index].deadline!)}',
+                  '截止日期 ${localDate(draftSubtasks[index].deadline!)}',
+                ),
             ].join(' · '),
           ),
           trailing: PopupMenuButton<String>(
-            tooltip: 'Draft subtask actions',
+            tooltip: tr('Draft subtask actions', '草稿子任务操作'),
             onSelected: (action) {
               if (action == 'edit') _editDraftSubtask(index);
               if (action == 'remove') {
                 setState(() => draftSubtasks.removeAt(index));
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Edit')),
-              PopupMenuItem(value: 'remove', child: Text('Remove')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
+              PopupMenuItem(value: 'remove', child: Text(tr('Remove', '移除'))),
             ],
           ),
         ),
@@ -498,8 +531,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
 
   Future<void> _save() async {
     if (title.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Enter a task title.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Enter a task title.', '请输入任务标题。'))),
+      );
       return;
     }
     setState(() => saving = true);
@@ -513,13 +547,18 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           notification.enabled &&
           !NativeWidgetService().isAvailable) {
         throw StateError(
-          'The Windows companion is required for task notifications.',
+          tr(
+            'The Windows companion is required for task notifications.',
+            '任务提醒通知需要 Windows 配套组件运行。',
+          ),
         );
       }
       if (notificationChanged &&
           notification.mode == 'custom' &&
           !notification.at!.isAfter(DateTime.now().toUtc())) {
-        throw const FormatException('Choose a future notification time.');
+        throw FormatException(
+          tr('Choose a future notification time.', '请选择未来的提醒时间。'),
+        );
       }
       if (notificationChanged &&
           notification.mode == 'session' &&
@@ -529,17 +568,20 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 s.outcome == SessionOutcome.upcoming &&
                 s.endsAt.isAfter(DateTime.now().toUtc()),
           )) {
-        throw const FormatException(
-          'Add an upcoming work session or choose a custom notification time.',
+        throw FormatException(
+          tr(
+            'Add an upcoming work session or choose a custom notification time.',
+            '请先添加待开始的工作时段，或选择自定义提醒时间。',
+          ),
         );
       }
       final plannedMinutes = _parseMinutes(
         plannedDuration.text,
-        'Planned minutes',
+        tr('Planned minutes', '预计分钟数'),
       );
       final remainingMinutes = _parseMinutes(
         remainingWork.text,
-        'Remaining minutes',
+        tr('Remaining minutes', '剩余分钟数'),
         allowZero: true,
       );
       final draft = TaskDraft(
@@ -577,19 +619,23 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           final proceed = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Plan before prerequisites?'),
+              title: Text(
+                tr('Plan before prerequisites?', '计划日期早于前置任务？'),
+              ),
               content: Text(
-                'This day is before unfinished prerequisite work: '
-                '${conflicts.map((task) => task.title).join(', ')}.',
+                tr(
+                  'This day is before unfinished prerequisite work: ${conflicts.map((task) => task.title).join(', ')}.',
+                  '所选日期早于以下未完成的前置任务：${conflicts.map((task) => task.title).join('、')}。',
+                ),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel', '取消')),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Save anyway'),
+                  child: Text(tr('Save anyway', '仍然保存')),
                 ),
               ],
             ),
@@ -603,7 +649,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           final parent = controller.tasks
               .where((task) => task.id == widget.parentTaskId)
               .firstOrNull;
-          if (parent == null) throw StateError('Parent task is unavailable');
+          if (parent == null) {
+            throw StateError(tr('Parent task is unavailable', '父任务不可用'));
+          }
           await controller.addSubtask(parent, draft);
         } else if (recurrenceKind == null) {
           await controller.addTaskWithComposition(
@@ -632,13 +680,16 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           if (draftChecklist.isNotEmpty ||
               checklistEntry.text.trim().isNotEmpty ||
               draftSubtasks.isNotEmpty) {
-            throw const FormatException(
-              'Draft checklist items and subtasks cannot be added to a recurring task yet',
+            throw FormatException(
+              tr(
+                'Draft checklist items and subtasks cannot be added to a recurring task yet',
+                '暂不支持在新建循环任务时直接添加草稿检查项和子任务',
+              ),
             );
           }
           if (draft.scheduledDate == null) {
-            throw const FormatException(
-              'Select a scheduled day for recurrence',
+            throw FormatException(
+              tr('Select a scheduled day for recurrence', '请为循环任务选择计划日期'),
             );
           }
           final interval = int.tryParse(recurrenceInterval.text.trim());
@@ -647,7 +698,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           if (interval == null ||
               interval < 1 ||
               (countText.isNotEmpty && (count == null || count < 1))) {
-            throw const FormatException('Enter positive recurrence numbers');
+            throw FormatException(
+              tr('Enter positive recurrence numbers', '请输入大于零的循环数值'),
+            );
           }
           await controller.addRecurringTask(
             draft,
@@ -698,7 +751,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Task saved; reminder companion could not start: $e',
+                  tr(
+                    'Task saved; reminder companion could not start: $e',
+                    '任务已保存，但提醒配套组件未能启动：$e',
+                  ),
                 ),
               ),
             );
@@ -708,9 +764,13 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       if (mounted) widget.onSaved?.call();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save task: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('Could not save task: $error', '无法保存任务：$error'),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => saving = false);
@@ -740,7 +800,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     final value = int.tryParse(cleaned);
     if (value == null || value < (allowZero ? 0 : 1)) {
       throw FormatException(
-        '$label must be ${allowZero ? 'zero or a positive' : 'a positive'} whole number',
+        tr(
+          '$label must be ${allowZero ? 'zero or a positive' : 'a positive'} whole number',
+          '$label必须为${allowZero ? '零或正' : '正'}整数',
+        ),
       );
     }
     return value;
@@ -784,8 +847,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
         assignment.title == null
-            ? 'Recurring plan finished. Add more activities or choose repeat.'
-            : 'Current step: ${assignment.title}',
+            ? tr(
+                'Recurring plan finished. Add more activities or choose repeat.',
+                '渐进计划已完成。请添加更多活动或开启末尾循环。',
+              )
+            : tr('Current step: ${assignment.title}', '当前步骤：${assignment.title}'),
       ),
     );
   }
@@ -800,27 +866,35 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     final carry = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Skip this occurrence?'),
+        title: Text(tr('Skip this occurrence?', '跳过本次任务？')),
         content: Text(
           hasPlan
-              ? 'This occurrence stays in history. Should the next scheduled occurrence repeat this activity?'
-              : 'This occurrence will be kept in history as skipped. '
-                    'For after-completion recurrence, no next day is calculated '
-                    'without an actual completion.',
+              ? tr(
+                  'This occurrence stays in history. Should the next scheduled occurrence repeat this activity?',
+                  '本次任务将保留在历史记录中。下一次计划任务是否重复此活动步骤？',
+                )
+              : tr(
+                  'This occurrence will be kept in history as skipped. For after-completion recurrence, no next day is calculated without an actual completion.',
+                  '本次任务将以“已跳过”保留在历史记录中。对于“完成后间隔”类型的循环，若未实际完成则不会自动计算下一次日期。',
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Keep task'),
+            child: Text(tr('Keep task', '保留任务')),
           ),
           if (hasPlan)
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Skip and continue plan'),
+              child: Text(tr('Skip and continue plan', '跳过并推进计划')),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(hasPlan ? 'Skip and carry step' : 'Skip occurrence'),
+            child: Text(
+              hasPlan
+                  ? tr('Skip and carry step', '跳过并顺延此步')
+                  : tr('Skip occurrence', '跳过本次'),
+            ),
           ),
         ],
       ),
@@ -834,7 +908,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not skip occurrence: $error')),
+          SnackBar(
+            content: Text(
+              tr(
+                'Could not skip occurrence: $error',
+                '无法跳过本次任务：$error',
+              ),
+            ),
+          ),
         );
       }
     }
@@ -848,7 +929,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      helpText: 'Planned day for the next occurrence',
+      helpText: tr('Planned day for the next occurrence', '下一次任务的计划日期'),
     );
     if (picked == null) return;
     try {
@@ -859,7 +940,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not resume series: $error')),
+          SnackBar(
+            content: Text(
+              tr('Could not resume series: $error', '无法恢复循环系列：$error'),
+            ),
+          ),
         );
       }
     }
@@ -904,14 +989,23 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       await controller.setPrerequisites(task, prerequisiteIds);
       currentTask = controller.tasks.firstWhere((item) => item.id == task.id);
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Prerequisites saved.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('Prerequisites saved.', '前置任务已保存。')),
+          ),
+        );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save prerequisites: $error')),
+          SnackBar(
+            content: Text(
+              tr(
+                'Could not save prerequisites: $error',
+                '无法保存前置任务：$error',
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -931,6 +1025,13 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     final projectChoices = controller.projects
         .where((project) => project.categoryId == categoryId)
         .toList();
+    final parentTitle = ref
+            .watch(appControllerProvider)
+            .tasks
+            .where((item) => item.id == widget.parentTaskId)
+            .map((item) => item.title)
+            .firstOrNull ??
+        tr('task', '任务');
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
       child: Column(
@@ -940,12 +1041,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             children: [
               Expanded(
                 child: Text(
-                  widget.task == null ? 'New task' : 'Task details',
+                  widget.task == null
+                      ? tr('New task', '新建任务')
+                      : tr('Task details', '任务详情'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
               IconButton(
-                tooltip: 'Close details',
+                tooltip: tr('Close details', '关闭详情'),
                 onPressed: widget.onCancel,
                 icon: const Icon(Icons.close),
               ),
@@ -965,7 +1068,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 children: [
                   if (widget.parentTaskId != null) ...[
                     Text(
-                      'Subtask of ${ref.watch(appControllerProvider).tasks.where((item) => item.id == widget.parentTaskId).map((item) => item.title).firstOrNull ?? 'task'}',
+                      tr(
+                        'Subtask of $parentTitle',
+                        '所属父任务：$parentTitle',
+                      ),
                     ),
                     const SizedBox(height: 8),
                   ],
@@ -976,14 +1082,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                           key: const ValueKey('task-title-field'),
                           controller: title,
                           autofocus: widget.task == null,
-                          decoration: const InputDecoration(
-                            labelText: 'Title *',
+                          decoration: InputDecoration(
+                            labelText: tr('Title *', '标题 *'),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       IconButton.outlined(
-                        tooltip: 'Choose task icon',
+                        tooltip: tr('Choose task icon', '选择任务图标'),
                         icon: Icon(
                           iconForKey(
                             iconKey ??
@@ -1012,24 +1118,26 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     controller: notes,
                     minLines: 2,
                     maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Notes'),
+                    decoration: InputDecoration(
+                      labelText: tr('Notes', '备注'),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Schedule',
+                    tr('Schedule', '日期安排'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final planned = _dateRow(
-                        'Scheduled day',
+                        tr('Scheduled day', '计划日期'),
                         scheduled,
                         () => _pickDate(false),
                         () => setState(() => scheduled = null),
                       );
                       final due = _dateRow(
-                        'Deadline',
+                        tr('Deadline', '截止日期'),
                         deadline,
                         () => _pickDate(true),
                         () => setState(() => deadline = null),
@@ -1049,7 +1157,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Organization',
+                    tr('Organization', '分类与项目'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
@@ -1058,11 +1166,13 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                       'category:$categoryId:$organizationPickerRevision',
                     ),
                     initialValue: categoryId,
-                    decoration: const InputDecoration(labelText: 'Category'),
+                    decoration: InputDecoration(
+                      labelText: tr('Category', '分类'),
+                    ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('None / Inbox'),
+                        child: Text(tr('None / Inbox', '无 / 收件箱')),
                       ),
                       ...controller.categories.map(
                         (category) => DropdownMenuItem<String?>(
@@ -1070,9 +1180,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                           child: Text(category.name),
                         ),
                       ),
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: '__new_category__',
-                        child: Text('+ New Category'),
+                        child: Text(tr('+ New Category', '+ 新建分类')),
                       ),
                     ],
                     onChanged: (value) {
@@ -1092,11 +1202,13 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                       'project:$projectId:$categoryId:$organizationPickerRevision',
                     ),
                     initialValue: projectId,
-                    decoration: const InputDecoration(labelText: 'Project'),
+                    decoration: InputDecoration(
+                      labelText: tr('Project', '项目'),
+                    ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('None'),
+                        child: Text(tr('None', '无')),
                       ),
                       ...projectChoices.map(
                         (project) => DropdownMenuItem<String?>(
@@ -1104,9 +1216,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                           child: Text(project.name),
                         ),
                       ),
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: '__new_project__',
-                        child: Text('+ New Project'),
+                        child: Text(tr('+ New Project', '+ 新建项目')),
                       ),
                     ],
                     onChanged: categoryId == null
@@ -1124,36 +1236,19 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     if (widget.parentTaskId == null)
                       AnchoredSelectField<RecurrenceKind?>(
                         initialValue: recurrenceKind,
-                        decoration: const InputDecoration(labelText: 'Repeat'),
-                        items: const [
+                        decoration: InputDecoration(
+                          labelText: tr('Repeat', '重复'),
+                        ),
+                        items: [
                           DropdownMenuItem<RecurrenceKind?>(
                             value: null,
-                            child: Text('Does not repeat'),
+                            child: Text(tr('Does not repeat', '不重复')),
                           ),
-                          DropdownMenuItem(
-                            value: RecurrenceKind.daily,
-                            child: Text('Daily'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceKind.weekly,
-                            child: Text('Weekly'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceKind.weekdays,
-                            child: Text('Selected weekdays'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceKind.monthly,
-                            child: Text('Monthly'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceKind.yearly,
-                            child: Text('Yearly'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceKind.afterCompletion,
-                            child: Text('After completion'),
-                          ),
+                          for (final kind in RecurrenceKind.values)
+                            DropdownMenuItem(
+                              value: kind,
+                              child: Text(recurrenceKindLabel(kind)),
+                            ),
                         ],
                         onChanged: (value) => setState(() {
                           recurrenceKind = value;
@@ -1174,8 +1269,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                         decoration: InputDecoration(
                           labelText:
                               recurrenceKind == RecurrenceKind.afterCompletion
-                              ? 'Days after completion'
-                              : 'Repeat every (days, weeks, months, or years)',
+                              ? tr('Days after completion', '完成后间隔天数')
+                              : tr(
+                                  'Repeat every (days, weeks, months, or years)',
+                                  '重复间隔（每几天、几周、几月或几年）',
+                                ),
                         ),
                       ),
                       if (recurrenceKind == RecurrenceKind.weekdays)
@@ -1184,17 +1282,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                           children: [
                             for (var weekday = 1; weekday <= 7; weekday++)
                               FilterChip(
-                                label: Text(
-                                  const [
-                                    'Mon',
-                                    'Tue',
-                                    'Wed',
-                                    'Thu',
-                                    'Fri',
-                                    'Sat',
-                                    'Sun',
-                                  ][weekday - 1],
-                                ),
+                                label: Text(weekdayShortLabel(weekday)),
                                 selected: recurrenceWeekdays.contains(weekday),
                                 onSelected: (selected) => setState(() {
                                   if (selected) {
@@ -1208,7 +1296,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                         ),
                       const SizedBox(height: 8),
                       _dateRow(
-                        'Repeat until',
+                        tr('Repeat until', '重复截止至'),
                         recurrenceEnd,
                         _pickRecurrenceEnd,
                         () => setState(() => recurrenceEnd = null),
@@ -1216,9 +1304,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                       TextField(
                         controller: recurrenceCount,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText:
-                              'Stop after this many occurrences (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                            'Stop after this many occurrences (optional)',
+                            '重复指定次数后停止（可选）',
+                          ),
                         ),
                       ),
                       if (recurrenceKind != RecurrenceKind.afterCompletion) ...[
@@ -1227,16 +1317,26 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                           controller: progressiveSteps,
                           minLines: 2,
                           maxLines: 6,
-                          decoration: const InputDecoration(
-                            labelText: 'Recurring task plan (optional)',
-                            hintText:
-                                'One activity per line, in occurrence order',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText: tr(
+                              'Recurring task plan (optional)',
+                              '渐进计划（可选）',
+                            ),
+                            hintText: tr(
+                              'One activity per line, in occurrence order',
+                              '每行填写一项活动，按计划执行顺序排列',
+                            ),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Repeat plan after final step'),
+                          title: Text(
+                            tr(
+                              'Repeat plan after final step',
+                              '最后一步后从头循环计划',
+                            ),
+                          ),
                           value: repeatPlanAtEnd,
                           onChanged: (value) =>
                               setState(() => repeatPlanAtEnd = value),
@@ -1246,14 +1346,19 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                   ] else if (widget.task!.recurrenceSeriesId != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      'Recurring occurrence • ${widget.task!.nominalDate}. Edits here affect this occurrence.',
+                      tr(
+                        'Recurring occurrence • ${widget.task!.nominalDate}. Edits here affect this occurrence.',
+                        '循环任务实例 • ${widget.task!.nominalDate}。此处的修改仅影响本次任务。',
+                      ),
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
                         onPressed: _editSeries,
                         icon: const Icon(Icons.repeat),
-                        label: const Text('Edit recurring series'),
+                        label: Text(
+                          tr('Edit recurring series', '编辑循环系列'),
+                        ),
                       ),
                     ),
                     if (widget.task!.recurrenceKindName !=
@@ -1268,12 +1373,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                                 ProgressivePlanDialog(task: widget.task!),
                           ),
                           icon: const Icon(Icons.library_books_outlined),
-                          label: const Text('Edit recurring task plan'),
+                          label: Text(
+                            tr('Edit recurring task plan', '编辑渐进计划'),
+                          ),
                         ),
                       ),
                     ],
                     if (widget.task!.recurrenceDisposition == 'skipped')
-                      const Text('Skipped'),
+                      Text(tr('Skipped', '已跳过')),
                     if (widget.task!.recurrenceDisposition == 'skipped' &&
                         widget.task!.recurrenceKindName == 'afterCompletion')
                       Align(
@@ -1281,18 +1388,30 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                         child: TextButton.icon(
                           onPressed: _resumeCompletionSeries,
                           icon: const Icon(Icons.restart_alt),
-                          label: const Text('Resume series on a chosen day'),
+                          label: Text(
+                            tr(
+                              'Resume series on a chosen day',
+                              '在指定日期恢复循环系列',
+                            ),
+                          ),
                         ),
                       ),
                     if (widget.task!.recurrenceRescheduled)
-                      const Text('Rescheduled from the nominal day'),
+                      Text(
+                        tr(
+                          'Rescheduled from the nominal day',
+                          '已从原定循环日期改期',
+                        ),
+                      ),
                     if (widget.task!.isOpen)
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: _skipOccurrence,
                           icon: const Icon(Icons.skip_next),
-                          label: const Text('Skip this occurrence'),
+                          label: Text(
+                            tr('Skip this occurrence', '跳过本次任务'),
+                          ),
                         ),
                       ),
                   ],
@@ -1333,18 +1452,22 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     tilePadding: const EdgeInsets.symmetric(vertical: 4),
                     initiallyExpanded:
                         status != TaskStatus.notStarted || priority != 0,
-                    title: const Text('Status and priority'),
-                    subtitle: const Text('Optional for a new task'),
+                    title: Text(tr('Status and priority', '状态与优先级')),
+                    subtitle: Text(
+                      tr('Optional for a new task', '新建任务时可选填'),
+                    ),
                     children: [
                       AnchoredSelectField<TaskStatus>(
                         key: ValueKey('status:$status:$recurrenceKind'),
                         initialValue: status,
-                        decoration: const InputDecoration(labelText: 'Status'),
+                        decoration: InputDecoration(
+                          labelText: tr('Status', '状态'),
+                        ),
                         items: TaskStatus.values
                             .map(
                               (value) => DropdownMenuItem(
                                 value: value,
-                                child: Text(_statusName(value)),
+                                child: Text(taskStatusLabel(value)),
                               ),
                             )
                             .toList(),
@@ -1355,14 +1478,15 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                       const SizedBox(height: 12),
                       AnchoredSelectField<int>(
                         initialValue: priority,
-                        decoration: const InputDecoration(
-                          labelText: 'Priority',
+                        decoration: InputDecoration(
+                          labelText: tr('Priority', '优先级'),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('None')),
-                          DropdownMenuItem(value: 1, child: Text('Low')),
-                          DropdownMenuItem(value: 2, child: Text('Medium')),
-                          DropdownMenuItem(value: 3, child: Text('High')),
+                        items: [
+                          for (final p in [0, 1, 2, 3])
+                            DropdownMenuItem(
+                              value: p,
+                              child: Text(priorityLabel(p)),
+                            ),
                         ],
                         onChanged: (value) => setState(() => priority = value!),
                       ),
@@ -1375,8 +1499,15 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                         plannedDuration.text.isNotEmpty ||
                         remainingWork.text.isNotEmpty ||
                         schedulingLocked,
-                    title: const Text('Estimates and schedule protection'),
-                    subtitle: const Text('Optional planning details'),
+                    title: Text(
+                      tr(
+                        'Estimates and schedule protection',
+                        '耗时预估与排期保护',
+                      ),
+                    ),
+                    subtitle: Text(
+                      tr('Optional planning details', '可选的规划详情'),
+                    ),
                     children: [
                       Row(
                         children: [
@@ -1384,8 +1515,8 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                             child: TextField(
                               controller: plannedDuration,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Planned minutes',
+                              decoration: InputDecoration(
+                                labelText: tr('Planned minutes', '预计分钟数'),
                               ),
                             ),
                           ),
@@ -1394,8 +1525,8 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                             child: TextField(
                               controller: remainingWork,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Remaining minutes',
+                              decoration: InputDecoration(
+                                labelText: tr('Remaining minutes', '剩余分钟数'),
                               ),
                             ),
                           ),
@@ -1403,9 +1534,12 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Protect schedule'),
-                        subtitle: const Text(
-                          'Smart Reschedule will not move this task or its sessions.',
+                        title: Text(tr('Protect schedule', '锁定排期保护')),
+                        subtitle: Text(
+                          tr(
+                            'Smart Reschedule will not move this task or its sessions.',
+                            '智能重排不会移动此任务及其工作时段。',
+                          ),
                         ),
                         value: schedulingLocked,
                         onChanged: (value) =>
@@ -1428,7 +1562,12 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                         );
                       },
                       icon: const Icon(Icons.copy_all_outlined),
-                      label: const Text('Save task or routine template'),
+                      label: Text(
+                        tr(
+                          'Save task or routine template',
+                          '保存为任务或循环模板',
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
@@ -1438,20 +1577,28 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                             TimeTrackingDialog(taskId: widget.task!.id),
                       ),
                       icon: const Icon(Icons.timer_outlined),
-                      label: const Text('Actual work and timer'),
+                      label: Text(
+                        tr('Actual work and timer', '实际工时与专注计时器'),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     ExpansionTile(
                       tilePadding: const EdgeInsets.symmetric(vertical: 4),
-                      title: const Text('Prerequisites'),
+                      title: Text(tr('Prerequisites', '前置任务')),
                       subtitle: Text(
                         controller.unmetPrerequisites(widget.task!.id).isEmpty
-                            ? 'No unmet prerequisites'
-                            : 'Blocked by ${controller.unmetPrerequisites(widget.task!.id).length} task(s)',
+                            ? tr('No unmet prerequisites', '无未完成的前置任务')
+                            : tr(
+                                'Blocked by ${controller.unmetPrerequisites(widget.task!.id).length} task(s)',
+                                '受 ${controller.unmetPrerequisites(widget.task!.id).length} 项前置任务阻塞',
+                              ),
                       ),
                       children: [
-                        const Text(
-                          'A task can appear in any project. Sequence order is separate.',
+                        Text(
+                          tr(
+                            'A task can appear in any project. Sequence order is separate.',
+                            '可选任意项目中的任务作为前置条件。前置依赖与任务序列相互独立。',
+                          ),
                         ),
                         for (final candidate in controller.tasks.where(
                           (item) => item.id != widget.task!.id,
@@ -1461,8 +1608,8 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                             title: Text(candidate.title),
                             subtitle: Text(
                               candidate.status == TaskStatus.completed
-                                  ? 'Completed'
-                                  : 'Incomplete',
+                                  ? tr('Completed', '已完成')
+                                  : tr('Incomplete', '未完成'),
                             ),
                             value: prerequisiteIds.contains(candidate.id),
                             onChanged: (value) => setState(() {
@@ -1479,7 +1626,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                             onPressed: savingPrerequisites
                                 ? null
                                 : _savePrerequisites,
-                            child: const Text('Save prerequisites'),
+                            child: Text(
+                              tr('Save prerequisites', '保存前置任务'),
+                            ),
                           ),
                         ),
                       ],
@@ -1487,14 +1636,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Planned work sessions',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            tr('Planned work sessions', '计划工作时段'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Add work session',
+                          tooltip: tr('Add work session', '添加工作时段'),
                           onPressed: () => _editSession(),
                           icon: const Icon(Icons.add),
                         ),
@@ -1506,14 +1655,17 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                       ListTile(
                         dense: true,
                         title: Text(
-                          '${localDate(session.startsAt.toLocal())} · ${session.outcome.name}',
+                          tr(
+                            '${localDate(session.startsAt.toLocal())} · ${session.outcome.name}',
+                            '${localDate(session.startsAt.toLocal())} · ${sessionOutcomeLabel(session.outcome)}',
+                          ),
                         ),
                         subtitle: Text(
                           session.needsConfirmation
-                              ? 'Needs confirmation'
+                              ? tr('Needs confirmation', '待确认结果')
                               : session.lateStart
-                              ? 'Late start'
-                              : 'Tap to edit',
+                              ? tr('Late start', '延迟开始')
+                              : tr('Tap to edit', '点击编辑'),
                         ),
                         onTap: () => _editSession(session),
                       ),
@@ -1528,10 +1680,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
             icon: const Icon(Icons.save_outlined),
             label: Text(
               saving
-                  ? 'Saving…'
+                  ? tr('Saving…', '正在保存…')
                   : widget.task == null
-                  ? 'Create task'
-                  : 'Save changes',
+                  ? tr('Create task', '创建任务')
+                  : tr('Save changes', '保存更改'),
             ),
           ),
         ],
@@ -1558,14 +1710,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 onPressed: pick,
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
                 label: Text(
-                  date == null ? 'No date' : localDate(date),
+                  date == null ? tr('No date', '无日期') : localDate(date),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
             if (date != null)
               IconButton(
-                tooltip: 'Clear $label',
+                tooltip: tr('Clear $label', '清除$label'),
                 onPressed: clear,
                 icon: const Icon(Icons.close, size: 18),
               ),
@@ -1575,12 +1727,3 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     ),
   );
 }
-
-String _statusName(TaskStatus status) => switch (status) {
-  TaskStatus.notStarted => 'Not started',
-  TaskStatus.inProgress => 'In progress',
-  TaskStatus.waiting => 'Waiting',
-  TaskStatus.onHold => 'On hold',
-  TaskStatus.completed => 'Completed',
-  TaskStatus.cancelled => 'Cancelled',
-};

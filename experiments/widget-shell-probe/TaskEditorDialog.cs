@@ -43,7 +43,7 @@ internal sealed class TaskEditorDialog : Form {
     this.palette = palette;
     projects = repository.LoadProjects();
     content = new WidgetEditorScrollPanel(palette);
-    Text = "Edit task - Todorbit";
+    Text = WidgetLoc.Tr("Edit task - Todorbit", "编辑任务 - Todorbit");
     FormBorderStyle = FormBorderStyle.Sizable;
     StartPosition = FormStartPosition.Manual;
     ClientSize = new Size(550, 570);
@@ -54,43 +54,49 @@ internal sealed class TaskEditorDialog : Form {
     ShowInTaskbar = true;
     BackColor = palette.Background;
     ForeColor = palette.Foreground;
-    Font = new Font("Segoe UI", 9.5f);
+    Font = new Font(WidgetLoc.FontFamily, 9.5f);
 
-    title = new WidgetTextInput(palette, "Task title") { Value = task.Title };
-    notes = new WidgetTextInput(palette, "Task notes", true) { Value = task.Notes };
-    scheduled = new WidgetDateInput(palette, "Scheduled day", task.ScheduledDate);
-    deadline = new WidgetDateInput(palette, "Deadline", task.DeadlineDate);
-    category = new WidgetChoiceBox(palette, "Task category");
-    project = new WidgetChoiceBox(palette, "Task project");
-    status = new WidgetChoiceBox(palette, "Task status");
-    priority = new WidgetChoiceBox(palette, "Task priority");
+    title = new WidgetTextInput(palette, WidgetLoc.Tr("Task title", "任务标题")) { Value = task.Title };
+    notes = new WidgetTextInput(palette, WidgetLoc.Tr("Task notes", "任务备注"), true) { Value = task.Notes };
+    scheduled = new WidgetDateInput(palette, WidgetLoc.Tr("Scheduled day", "计划日期"), task.ScheduledDate);
+    deadline = new WidgetDateInput(palette, WidgetLoc.Tr("Deadline", "截止日期"), task.DeadlineDate);
+    category = new WidgetChoiceBox(palette, WidgetLoc.Tr("Task category", "任务分类"));
+    project = new WidgetChoiceBox(palette, WidgetLoc.Tr("Task project", "所属项目"));
+    status = new WidgetChoiceBox(palette, WidgetLoc.Tr("Task status", "任务状态"));
+    priority = new WidgetChoiceBox(palette, WidgetLoc.Tr("Task priority", "优先级"));
 
     category.SetChoices(
-      new[] { ("None / Inbox", "") }.Concat(repository.LoadCategories()
+      new[] { (WidgetLoc.Tr("None / Inbox", "无 / 收件箱"), "") }.Concat(repository.LoadCategories()
         .Select(item => (item.Name, item.Id))), task.CategoryId);
     category.ValueChanged += (_, _) => PopulateProjects(null);
     PopulateProjects(task.ProjectId);
     status.SetChoices([
-      ("Not started", "notStarted"), ("In progress", "inProgress"),
-      ("Waiting", "waiting"), ("On hold", "onHold"),
-      ("Completed", "completed"), ("Cancelled", "cancelled"),
+      (WidgetLoc.Tr("Not started", "未开始"), "notStarted"),
+      (WidgetLoc.Tr("In progress", "进行中"), "inProgress"),
+      (WidgetLoc.Tr("Waiting", "等待中"), "waiting"),
+      (WidgetLoc.Tr("On hold", "搁置"), "onHold"),
+      (WidgetLoc.Tr("Completed", "已完成"), "completed"),
+      (WidgetLoc.Tr("Cancelled", "已取消"), "cancelled"),
     ], task.Status);
     priority.SetChoices([
-      ("None", "0"), ("Low", "1"), ("Medium", "2"), ("High", "3"),
+      (WidgetLoc.Tr("None", "无"), "0"),
+      (WidgetLoc.Tr("Low", "低"), "1"),
+      (WidgetLoc.Tr("Medium", "中"), "2"),
+      (WidgetLoc.Tr("High", "高"), "3"),
     ], task.Priority.ToString(CultureInfo.InvariantCulture));
 
-    heading = Heading("Task details", 15);
-    scheduleHeading = Heading("Schedule");
-    organizationHeading = Heading("Organization");
-    statusHeading = Heading("Status and priority");
-    titleLabel = FieldLabel("Title *");
-    notesLabel = FieldLabel("Notes");
-    scheduledLabel = FieldLabel("Scheduled day");
-    deadlineLabel = FieldLabel("Deadline");
-    categoryLabel = FieldLabel("Category");
-    projectLabel = FieldLabel("Project");
-    statusLabel = FieldLabel("Status");
-    priorityLabel = FieldLabel("Priority");
+    heading = Heading(WidgetLoc.Tr("Task details", "任务详情"), 15);
+    scheduleHeading = Heading(WidgetLoc.Tr("Schedule", "日程安排"));
+    organizationHeading = Heading(WidgetLoc.Tr("Organization", "分类与项目"));
+    statusHeading = Heading(WidgetLoc.Tr("Status and priority", "状态与优先级"));
+    titleLabel = FieldLabel(WidgetLoc.Tr("Title *", "标题 *"));
+    notesLabel = FieldLabel(WidgetLoc.Tr("Notes", "备注"));
+    scheduledLabel = FieldLabel(WidgetLoc.Tr("Scheduled day", "计划日期"));
+    deadlineLabel = FieldLabel(WidgetLoc.Tr("Deadline", "截止日期"));
+    categoryLabel = FieldLabel(WidgetLoc.Tr("Category", "分类"));
+    projectLabel = FieldLabel(WidgetLoc.Tr("Project", "项目"));
+    statusLabel = FieldLabel(WidgetLoc.Tr("Status", "状态"));
+    priorityLabel = FieldLabel(WidgetLoc.Tr("Priority", "优先级"));
     content.BackColor = palette.Background;
     content.Controls.AddRange([
       heading, titleLabel, title, notesLabel, notes,
@@ -107,15 +113,15 @@ internal sealed class TaskEditorDialog : Form {
       TextAlign = ContentAlignment.MiddleLeft,
       Visible = false,
     };
-    full = WidgetEditorStyle.Button("Open full details", palette);
+    full = WidgetEditorStyle.Button(WidgetLoc.Tr("Open full details", "打开完整详情"), palette);
     full.Click += (_, _) => {
       OpenFullDetails = true;
       DialogResult = DialogResult.Cancel;
       Close();
     };
-    cancel = WidgetEditorStyle.Button("Cancel", palette);
+    cancel = WidgetEditorStyle.Button(WidgetLoc.Tr("Cancel", "取消"), palette);
     cancel.DialogResult = DialogResult.Cancel;
-    save = WidgetEditorStyle.Button("Save", palette, true);
+    save = WidgetEditorStyle.Button(WidgetLoc.Tr("Save", "保存"), palette, true);
     save.Click += (_, _) => SaveTask();
     footer.Controls.AddRange([feedback, full, cancel, save]);
     Controls.Add(content);
@@ -150,21 +156,21 @@ internal sealed class TaskEditorDialog : Form {
   private Label Heading(string value, float size = 10f) => new() {
     Text = value,
     ForeColor = palette.Foreground,
-    Font = new Font("Segoe UI Semibold", size, FontStyle.Bold),
+    Font = new Font(WidgetLoc.SemiboldFontFamily, size, FontStyle.Bold),
     AutoEllipsis = true,
   };
 
   private Label FieldLabel(string value) => new() {
     Text = value,
     ForeColor = palette.Muted,
-    Font = new Font("Segoe UI", 9f),
+    Font = new Font(WidgetLoc.FontFamily, 9f),
     AutoEllipsis = true,
   };
 
   private void PopulateProjects(string? selected) {
     var categoryId = category.Value;
     project.SetChoices(
-      new[] { ("None", "") }.Concat(projects
+      new[] { (WidgetLoc.Tr("None", "无"), "") }.Concat(projects
         .Where(item => item.ParentId == categoryId)
         .Select(item => (item.Name, item.Id))), selected);
     project.Enabled = categoryId != null;
@@ -255,8 +261,10 @@ internal sealed class TaskEditorDialog : Form {
       } catch (DependencyReviewRequiredException conflict) {
         var names = String.Join(", ", conflict.Conflicts.Select(item => item.Title));
         var answer = MessageBox.Show(this,
-          $"This day is before unfinished prerequisite work: {names}. Save anyway?",
-          "Plan before prerequisites?", MessageBoxButtons.YesNo,
+          WidgetLoc.Tr(
+            $"This day is before unfinished prerequisite work: {names}. Save anyway?",
+            $"所选日期早于尚未完成的前置任务：{names}。仍要保存吗？"),
+          WidgetLoc.Tr("Plan before prerequisites?", "早于前置任务计划？"), MessageBoxButtons.YesNo,
           MessageBoxIcon.Warning);
         if (answer != DialogResult.Yes) return;
         repository.UpdateTask(original.Id, update with {

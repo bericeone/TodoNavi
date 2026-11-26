@@ -13,6 +13,7 @@ import '../../data/cloud/cloud_backup_service.dart';
 import '../../data/cloud/cloud_storage_provider.dart';
 import '../../data/cloud/google_drive_auth.dart';
 import '../../data/cloud/google_drive_provider.dart';
+import '../../l10n/app_locale.dart';
 import 'backup_dialog.dart';
 import 'settings_transfer.dart';
 import 'settings_transfer_dialog.dart';
@@ -38,7 +39,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
   String stage = '';
   double? progress;
   final cloudProgress = ValueNotifier<({String stage, double? fraction})>((
-    stage: 'Preparing encrypted settings backup',
+    stage: tr('Preparing encrypted settings backup', '正在准备加密设置备份'),
     fraction: null,
   ));
 
@@ -117,7 +118,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
       busy = true;
       error = null;
       message = null;
-      stage = 'Working';
+      stage = tr('Working', '正在处理…');
       progress = null;
     });
     try {
@@ -127,9 +128,18 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         setState(
           () => error = switch (failure) {
             CloudFailure() => failure.message,
-            SocketException() || http.ClientException() => 'Network unavailable. Local backups remain available. Try again when connected.',
-            TimeoutException() => 'The request timed out. Try again; previous backups are unchanged.',
-            _ => 'The operation could not finish. Check the connection, local storage, and Google configuration, then try again.',
+            SocketException() || http.ClientException() => tr(
+              'Network unavailable. Local backups remain available. Try again when connected.',
+              '网络不可用。本地备份仍可使用，请在连接网络后重试。',
+            ),
+            TimeoutException() => tr(
+              'The request timed out. Try again; previous backups are unchanged.',
+              '请求超时，请重试；之前的备份不受影响。',
+            ),
+            _ => tr(
+              'The operation could not finish. Check the connection, local storage, and Google configuration, then try again.',
+              '操作未能完成。请检查网络连接、本地存储空间及 Google 配置后重试。',
+            ),
           },
         );
       }
@@ -156,15 +166,20 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
   Future<void> _connect() => _run(() async {
     setState(() {
       signingIn = true;
-      stage = 'Waiting for Google sign-in in your browser';
+      stage = tr(
+        'Waiting for Google sign-in in your browser',
+        '正在等待浏览器中完成 Google 登录…',
+      );
     });
     await auth!.connect();
     if (mounted) {
       setState(() {
         objects = [];
         historyLoaded = false;
-        message =
-            'Google Drive connected. Browse cloud backups to load history.';
+        message = tr(
+          'Google Drive connected. Browse cloud backups to load history.',
+          '已连接 Google Drive。浏览云端备份即可加载历史记录。',
+        );
       });
     }
   });
@@ -178,7 +193,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
@@ -198,7 +213,9 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: Text(
-            create ? 'Protect this cloud backup' : 'Unlock this cloud backup',
+            create
+                ? tr('Protect this cloud backup', '加密保护此云端备份')
+                : tr('Unlock this cloud backup', '解锁此云端备份'),
           ),
           content: SizedBox(
             width: 430,
@@ -207,8 +224,11 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Use your own recovery passphrase. Todorbit does not save it or upload it. Losing it makes this backup unrecoverable.',
+                  Text(
+                    tr(
+                      'Use your own recovery passphrase. Todorbit does not save it or upload it. Losing it makes this backup unrecoverable.',
+                      '请使用您自己的恢复口令。Todorbit 不会保存或上传该口令；一旦遗失，此备份将无法恢复。',
+                    ),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -217,8 +237,11 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                     enableSuggestions: false,
                     autocorrect: false,
                     maxLength: 1024,
-                    decoration: const InputDecoration(
-                      labelText: 'Recovery passphrase (at least 12 characters)',
+                    decoration: InputDecoration(
+                      labelText: tr(
+                        'Recovery passphrase (at least 12 characters)',
+                        '恢复口令（至少 12 个字符）',
+                      ),
                     ),
                     onChanged: (_) => update(() {}),
                   ),
@@ -230,8 +253,8 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                       enableSuggestions: false,
                       autocorrect: false,
                       maxLength: 1024,
-                      decoration: const InputDecoration(
-                        labelText: 'Confirm recovery passphrase',
+                      decoration: InputDecoration(
+                        labelText: tr('Confirm recovery passphrase', '确认恢复口令'),
                       ),
                       onChanged: (_) => update(() {}),
                     ),
@@ -243,7 +266,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed:
@@ -252,7 +275,9 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                   ? () => Navigator.pop(context, input.text)
                   : null,
               child: Text(
-                create ? 'Encrypt and upload' : 'Download and unlock',
+                create
+                    ? tr('Encrypt and upload', '加密并上传')
+                    : tr('Download and unlock', '下载并解锁'),
               ),
             ),
           ],
@@ -278,8 +303,10 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
       );
       if (mounted) {
         setState(
-          () => message =
-              'Encrypted backup uploaded and remote content verified.',
+          () => message = tr(
+            'Encrypted backup uploaded and remote content verified.',
+            '加密备份已上传并通过远端内容校验。',
+          ),
         );
       }
       await _list();
@@ -295,7 +322,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           // Keep the category dialog open on upload failures/cancellation.
           final passphrase = await _passphrase(create: true);
           if (passphrase == null || !mounted) {
-            throw const CloudFailure('Backup canceled.');
+            throw CloudFailure(tr('Backup canceled.', '备份已取消。'));
           }
           Object? failure;
           await _run(() async {
@@ -308,8 +335,10 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
               );
               if (mounted) {
                 setState(
-                  () => message =
-                      'Settings backup uploaded and remote content verified.',
+                  () => message = tr(
+                    'Settings backup uploaded and remote content verified.',
+                    '设置备份已上传并通过远端内容校验。',
+                  ),
                 );
               }
               await _list();
@@ -319,8 +348,11 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             }
           });
           if (failure != null) {
-            throw const CloudFailure(
-              'Settings backup failed. Close this dialog to review the error.',
+            throw CloudFailure(
+              tr(
+                'Settings backup failed. Close this dialog to review the error.',
+                '设置备份失败。请关闭此对话框以查看错误详情。',
+              ),
             );
           }
         },
@@ -344,17 +376,27 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         );
       } else {
         final approved = await _confirm(
-          'Replace this local profile?',
-          'Backup: ${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
-              'Source profile: ${preview.manifest['profileId']}\n'
-              'Target profile: ${service!.local.databaseFile.parent.path}\n\n'
-              '${preview.summary?.description}\n\n'
-              'This replaces all database records and the included personalization after you close and reopen Todorbit. It does not merge tasks. '
-              'A verified local Before Restore database backup is created first. '
-              'Current personalization is saved separately as JSON. Credentials and privacy controls stay on this device. '
-              'Linked external files are not bundled and may need relinking. '
-              'Settings to replace: ${settings.categories.keys.map((item) => item.label).join(', ')}.',
-          'Confirm replacement',
+          tr('Replace this local profile?', '替换当前本地数据配置？'),
+          tr(
+            'Backup: ${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
+                'Source profile: ${preview.manifest['profileId']}\n'
+                'Target profile: ${service!.local.databaseFile.parent.path}\n\n'
+                '${preview.summary?.description}\n\n'
+                'This replaces all database records and the included personalization after you close and reopen Todorbit. It does not merge tasks. '
+                'A verified local Before Restore database backup is created first. '
+                'Current personalization is saved separately as JSON. Credentials and privacy controls stay on this device. '
+                'Linked external files are not bundled and may need relinking. '
+                'Settings to replace: ${settings.categories.keys.map((item) => item.label).join(', ')}.',
+            '备份时间：${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
+                '来源配置：${preview.manifest['profileId']}\n'
+                '目标配置：${service!.local.databaseFile.parent.path}\n\n'
+                '${preview.summary?.description}\n\n'
+                '关闭并重新打开 Todorbit 后，此操作将替换所有数据库记录及所含个性化设置，不会合并任务。'
+                '系统会先自动创建一份经过校验的“恢复前”本地数据库备份，并将当前个性化设置另存为 JSON 文件。'
+                '登录凭据与隐私控制仍保留在本机。外部关联文件未打包在内，恢复后可能需要重新关联。'
+                '将替换的设置项：${settings.categories.keys.map((item) => item.label).join('、')}。',
+          ),
+          tr('Confirm replacement', '确认替换'),
         );
         if (!approved || !mounted) return;
         final recovery = SettingsTransfer.fromController(
@@ -367,7 +409,10 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         await service!.scheduleRestore(preview);
         if (mounted) {
           setState(
-            () => message = 'Restore scheduled, not yet applied. Close Todorbit and its widget, then reopen. Review Local Backups for the actual restore result or to cancel.',
+            () => message = tr(
+              'Restore scheduled, not yet applied. Close Todorbit and its widget, then reopen. Review Local Backups for the actual restore result or to cancel.',
+              '恢复已排期，尚未生效。请关闭 Todorbit 及其桌面小组件后重新打开。可在“本地备份”中查看恢复结果或取消恢复。',
+            ),
           );
         }
       }
@@ -382,8 +427,8 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
       builder: (context) => AlertDialog(
         title: Text(
           kind == CloudBackupKind.full
-              ? 'Restore from Google Drive'
-              : 'Restore settings from Google Drive',
+              ? tr('Restore from Google Drive', '从 Google Drive 恢复')
+              : tr('Restore settings from Google Drive', '从 Google Drive 恢复设置'),
         ),
         content: SizedBox(
           width: 480,
@@ -391,7 +436,9 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           child: ListView(
             children: [
               if (!objects.any((item) => item.kind == kind))
-                const Text('No backups of this kind in this account.'),
+                Text(
+                  tr('No backups of this kind in this account.', '当前账号下没有此类型的备份。'),
+                ),
               for (final item in objects.where((item) => item.kind == kind))
                 ListTile(
                   title: Text(_date(item.createdAt)),
@@ -405,7 +452,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
         ],
       ),
@@ -427,11 +474,16 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                   AppDatabase.currentSchemaVersion));
 
   String _date(DateTime value) => value.toLocal().toString().split('.').first;
+  String _kindLabel(CloudBackupKind? kind) => switch (kind) {
+    CloudBackupKind.full => tr('full', '完整备份'),
+    CloudBackupKind.settings => tr('settings', '设置备份'),
+    null => tr('Unknown', '未知'),
+  };
   String _details(CloudObject item) =>
-      '${item.kind?.name ?? 'Unknown'} • Todorbit ${item.properties['appVersion']} • '
+      '${_kindLabel(item.kind)} • Todorbit ${item.properties['appVersion']} • '
       '${(item.bytes / 1024).toStringAsFixed(1)} KiB • '
-      '${item.properties['verified'] == 'true' ? 'Verified upload' : 'Unverified upload'} • '
-      '${_compatible(item) ? 'Compatible' : 'Unsupported format/schema'}';
+      '${item.properties['verified'] == 'true' ? tr('Verified upload', '已校验上传') : tr('Unverified upload', '未校验上传')} • '
+      '${_compatible(item) ? tr('Compatible', '兼容') : tr('Unsupported format/schema', '不支持的格式或数据库版本')}';
 
   Widget _heading(String text) => Padding(
     padding: const EdgeInsets.only(top: 20, bottom: 10),
@@ -456,11 +508,14 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading('Local Backups'),
+        _heading(tr('Local Backups', '本地备份')),
         if (controller.backupService case final local?)
           SettingsSection(
-            title: 'Local backup actions & history',
-            description: 'Create, import, export, restore, and recovery',
+            title: tr('Local backup actions & history', '本地备份操作与历史记录'),
+            description: tr(
+              'Create, import, export, restore, and recovery',
+              '创建、导入、导出、恢复与容灾备份',
+            ),
             contentPadding: EdgeInsets.zero,
             children: [
               BackupDialog(
@@ -472,12 +527,20 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             ],
           )
         else
-          const Text('Local backup service is unavailable in this session.'),
-        const SettingsSection(
-          title: 'Local backup retention',
+          Text(
+            tr(
+              'Local backup service is unavailable in this session.',
+              '当前会话中无法使用本地备份服务。',
+            ),
+          ),
+        SettingsSection(
+          title: tr('Local backup retention', '本地备份保留策略'),
           children: [
             SettingsHelperText(
-              'Automatic backups run locally once a day on launch; the latest 14 automatic snapshots are retained. Manual and recovery backups are retained.',
+              tr(
+                'Automatic backups run locally once a day on launch; the latest 14 automatic snapshots are retained. Manual and recovery backups are retained.',
+                '每次启动时每天最多自动执行一次本地备份，保留最近 14 份自动快照；手动备份与恢复前备份会一直保留。',
+              ),
             ),
           ],
         ),
@@ -485,13 +548,16 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         Text(
           connected
               ? 'Google Drive • ${auth!.account!.label}'
-              : 'Google Drive is disconnected.',
+              : tr('Google Drive is disconnected.', '尚未连接 Google Drive。'),
         ),
         if (auth?.needsReconnect == true)
-          const Text('Session needs reconnecting.'),
+          Text(tr('Session needs reconnecting.', '登录会话已过期，需要重新连接。')),
         if (!configured)
-          const Text(
-            'Google Drive connection is unavailable in this build while public access is being prepared. Local backups and settings JSON transfer remain available. No Google Cloud setup is needed by users.',
+          Text(
+            tr(
+              'Google Drive connection is unavailable in this build while public access is being prepared. Local backups and settings JSON transfer remain available. No Google Cloud setup is needed by users.',
+              '当前版本暂未开放 Google Drive 连接（公共访问准备中）。本地备份与设置 JSON 导入导出仍可正常使用，用户无需自行配置 Google Cloud。',
+            ),
           ),
         const SizedBox(height: 10),
         Wrap(
@@ -501,13 +567,15 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             FilledButton(
               onPressed: busy || !configured ? null : _connect,
               child: Text(
-                connected ? 'Reconnect Google Drive' : 'Connect Google Drive',
+                connected
+                    ? tr('Reconnect Google Drive', '重新连接 Google Drive')
+                    : tr('Connect Google Drive', '连接 Google Drive'),
               ),
             ),
             if (signingIn)
               TextButton(
                 onPressed: () => auth!.flow.cancel(),
-                child: const Text('Cancel sign-in'),
+                child: Text(tr('Cancel sign-in', '取消登录')),
               ),
             if (connected || auth?.needsReconnect == true)
               OutlinedButton(
@@ -515,9 +583,12 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                     ? null
                     : () async {
                         if (await _confirm(
-                              'Disconnect Google Drive?',
-                              'Remove this profile’s saved Google credentials from this device. Cloud backups remain in Google Drive. To revoke the app grant too, use your Google Account connections page.',
-                              'Disconnect',
+                              tr('Disconnect Google Drive?', '断开 Google Drive 连接？'),
+                              tr(
+                                'Remove this profile’s saved Google credentials from this device. Cloud backups remain in Google Drive. To revoke the app grant too, use your Google Account connections page.',
+                                '将从本机移除当前配置保存的 Google 登录凭据，云端已有备份仍会保留在 Google Drive 中。如需同时撤销应用授权，请前往您的 Google 账号第三方连接页面操作。',
+                              ),
+                              tr('Disconnect', '断开连接'),
                             ) &&
                             mounted) {
                           await _run(() async {
@@ -526,7 +597,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                           });
                         }
                       },
-                child: const Text('Disconnect'),
+                child: Text(tr('Disconnect', '断开连接')),
               ),
             if (!connected && auth?.configurationStore != null)
               OutlinedButton(
@@ -537,8 +608,11 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                             .chooseImport();
                         if (file == null) return;
                         if (await file.length() > 16 * 1024) {
-                          throw const CloudFailure(
-                            'Desktop OAuth configuration exceeds 16 KiB.',
+                          throw CloudFailure(
+                            tr(
+                              'Desktop OAuth configuration exceeds 16 KiB.',
+                              '桌面端 OAuth 配置文件超过 16 KiB。',
+                            ),
                           );
                         }
                         await auth!.importClientConfiguration(
@@ -546,11 +620,16 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                         );
                         if (mounted) {
                           setState(
-                            () => message = 'Desktop OAuth configuration saved securely on this device. Connect Google Drive to continue.',
+                            () => message = tr(
+                              'Desktop OAuth configuration saved securely on this device. Connect Google Drive to continue.',
+                              '桌面端 OAuth 配置已安全保存在本机。请连接 Google Drive 继续。',
+                            ),
                           );
                         }
                       }),
-                child: const Text('Import Google Desktop configuration'),
+                child: Text(
+                  tr('Import Google Desktop configuration', '导入 Google 桌面端配置'),
+                ),
               ),
             if (!connected && auth?.hasClientConfiguration == true)
               TextButton(
@@ -560,23 +639,37 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                         await auth!.removeClientConfiguration();
                         if (mounted) setState(() {});
                       }),
-                child: const Text('Remove OAuth configuration'),
+                child: Text(
+                  tr('Remove OAuth configuration', '移除 OAuth 配置'),
+                ),
               ),
           ],
         ),
-        _heading('Cloud Backups'),
-        const Text(
-          'Encrypted snapshots on demand. Backups do not sync or merge devices.',
+        _heading(tr('Cloud Backups', '云端备份')),
+        Text(
+          tr(
+            'Encrypted snapshots on demand. Backups do not sync or merge devices.',
+            '按需创建端到端加密快照。云端备份不会在多设备间自动同步或合并数据。',
+          ),
         ),
         const SizedBox(height: 10),
         Text(
           !connected
-              ? 'Connect to view cloud backup history.'
+              ? tr('Connect to view cloud backup history.', '连接账号后即可查看云端备份历史。')
               : full.isEmpty
               ? historyLoaded
-                    ? 'No verified full backups in this account.'
-                    : 'Refresh history to check the last successful full backup.'
-              : 'Last successful full backup: ${_date(full.first.createdAt)}',
+                    ? tr(
+                        'No verified full backups in this account.',
+                        '当前账号下暂无已校验的完整备份。',
+                      )
+                    : tr(
+                        'Refresh history to check the last successful full backup.',
+                        '刷新备份历史以查看最近一次成功的完整备份。',
+                      )
+              : tr(
+                  'Last successful full backup: ${_date(full.first.createdAt)}',
+                  '最近一次成功的完整备份：${_date(full.first.createdAt)}',
+                ),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -591,15 +684,15 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                           .encode(SettingsCategory.values.toSet()),
                     )
                   : null,
-              child: const Text('Back Up Now'),
+              child: Text(tr('Back Up Now', '立即备份')),
             ),
             OutlinedButton(
               onPressed: ready ? () => _browse(CloudBackupKind.full) : null,
-              child: const Text('Restore from Google Drive'),
+              child: Text(tr('Restore from Google Drive', '从 Google Drive 恢复')),
             ),
             TextButton(
               onPressed: ready ? () => _run(_list) : null,
-              child: const Text('Refresh cloud backups'),
+              child: Text(tr('Refresh cloud backups', '刷新云端备份')),
             ),
           ],
         ),
@@ -613,7 +706,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
-              'Last error: $error',
+              tr('Last error: $error', '最近错误：$error'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
@@ -638,15 +731,20 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                         onPressed: ready && _compatible(object)
                             ? () => _restore(object)
                             : null,
-                        child: const Text('Download & review restore'),
+                        child: Text(
+                          tr('Download & review restore', '下载并预览恢复'),
+                        ),
                       ),
                       TextButton(
                         onPressed: ready
                             ? () async {
                                 if (await _confirm(
-                                      'Delete this cloud backup?',
-                                      '${_date(object.createdAt)}\n${_details(object)}\n\nThis permanently deletes this snapshot from Google Drive. Keep another recoverable backup before deleting.',
-                                      'Delete backup',
+                                      tr('Delete this cloud backup?', '删除此云端备份？'),
+                                      tr(
+                                        '${_date(object.createdAt)}\n${_details(object)}\n\nThis permanently deletes this snapshot from Google Drive. Keep another recoverable backup before deleting.',
+                                        '${_date(object.createdAt)}\n${_details(object)}\n\n此操作将从 Google Drive 永久删除该快照。删除前请确保保留了其他可恢复的备份。',
+                                      ),
+                                      tr('Delete backup', '删除备份'),
                                     ) &&
                                     mounted) {
                                   await _run(() async {
@@ -656,7 +754,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                                 }
                               }
                             : null,
-                        child: const Text('Delete'),
+                        child: Text(tr('Delete', '删除')),
                       ),
                     ],
                   ),
@@ -664,20 +762,28 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
               ),
             ),
           ),
-        const SettingsSection(
-          title: 'How cloud backups work',
+        SettingsSection(
+          title: tr('How cloud backups work', '云端备份说明'),
           children: [
             SettingsHelperText(
-              'Includes every SQLite table and portable personalization. External linked files, PINs, credentials, per-widget customization, window position/startup and device-local controls are excluded. '
-              'Backups stay in your Google account’s hidden app storage. Google receives encrypted contents and backup metadata. Todorbit reads account identity to show the connected account. '
-              'Delete snapshots before disconnecting; disconnect keeps cloud files. Full backups are limited to a 50 MiB database.',
+              tr(
+                'Includes every SQLite table and portable personalization. External linked files, PINs, credentials, per-widget customization, window position/startup and device-local controls are excluded. '
+                    'Backups stay in your Google account’s hidden app storage. Google receives encrypted contents and backup metadata. Todorbit reads account identity to show the connected account. '
+                    'Delete snapshots before disconnecting; disconnect keeps cloud files. Full backups are limited to a 50 MiB database.',
+                '包含全部 SQLite 数据表与可迁移的个性化设置；不包含外部关联文件、PIN 码、登录凭据、单个小组件独立外观、窗口位置/开机启动及本机专属控制项。'
+                    '备份保存在您 Google 账号的隐藏应用存储空间中，Google 仅接收加密内容与备份元数据，Todorbit 仅读取账号身份用于展示当前连接账号。'
+                    '断开连接会保留云端文件，如需清理请先删除快照。完整备份支持最大 50 MiB 的数据库。',
+              ),
             ),
           ],
         ),
-        const Text(
-          'Keep your recovery passphrase separately: it cannot be recovered.',
+        Text(
+          tr(
+            'Keep your recovery passphrase separately: it cannot be recovered.',
+            '请妥善单独保管您的恢复口令，遗失后无法找回。',
+          ),
         ),
-        _heading('Settings & Preferences Backup'),
+        _heading(tr('Settings & Preferences Backup', '设置与偏好备份')),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -685,11 +791,15 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
           children: [
             FilledButton(
               onPressed: ready ? _settingsUpload : null,
-              child: const Text('Back Up Settings to Google Drive'),
+              child: Text(
+                tr('Back Up Settings to Google Drive', '备份设置到 Google Drive'),
+              ),
             ),
             OutlinedButton(
               onPressed: ready ? () => _browse(CloudBackupKind.settings) : null,
-              child: const Text('Restore Settings from Google Drive'),
+              child: Text(
+                tr('Restore Settings from Google Drive', '从 Google Drive 恢复设置'),
+              ),
             ),
             TextButton(
               onPressed: busy
@@ -698,15 +808,20 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                       context: context,
                       builder: (_) => const SettingsTransferDialog(),
                     ),
-              child: const Text('Import / Export Settings JSON'),
+              child: Text(
+                tr('Import / Export Settings JSON', '导入 / 导出设置 JSON'),
+              ),
             ),
           ],
         ),
-        const SettingsSection(
-          title: 'About settings backups',
+        SettingsSection(
+          title: tr('About settings backups', '关于设置备份'),
           children: [
             SettingsHelperText(
-              'Select appearance and themes (including shared widget theme colors), hotkey presets, calendar, sidebar order and task display. Per-widget customization stays on this device. Restore selected categories without changing tasks or events. Named hotkey presets can merge.',
+              tr(
+                'Select appearance and themes (including shared widget theme colors), hotkey presets, calendar, sidebar order and task display. Per-widget customization stays on this device. Restore selected categories without changing tasks or events. Named hotkey presets can merge.',
+                '可选择备份外观与主题（含共享小组件主题配色）、快捷键预设、日历、侧边栏顺序及任务显示偏好。单个小组件的独立设置保留在本机。恢复所选分类不会影响任务或日程数据，自定义快捷键预设支持合并。',
+              ),
             ),
           ],
         ),

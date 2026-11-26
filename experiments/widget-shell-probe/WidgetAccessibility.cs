@@ -8,24 +8,25 @@ internal sealed partial class NativeDesktopWidgetHost
     private List<AccessibleAction> AccessibleActions()
     {
         var items = new List<AccessibleAction>();
-        if (configuration.ShowOpenButton) items.Add(new("Open Todorbit", OpenRect, () => OpenMainApp()));
-        if (privacy.IsLocked()) { items.Add(new("Unlock in Todorbit", AddRect, () => OpenMainApp())); return items; }
+        if (configuration.ShowOpenButton) items.Add(new(WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), OpenRect, () => OpenMainApp()));
+        if (privacy.IsLocked()) { items.Add(new(WidgetLoc.Tr("Unlock in Todorbit", "在 Todorbit 中解锁"), AddRect, () => OpenMainApp())); return items; }
         if (calendar)
         {
-            items.Add(new("Previous month", MonthPrevious, () => CalendarClick(Center(MonthPrevious))));
-            items.Add(new("Next month", MonthNext, () => CalendarClick(Center(MonthNext))));
-            items.Add(new("Return to today", MonthToday, () => CalendarClick(Center(MonthToday))));
+            items.Add(new(WidgetLoc.Tr("Previous month", "上个月"), MonthPrevious, () => CalendarClick(Center(MonthPrevious))));
+            items.Add(new(WidgetLoc.Tr("Next month", "下个月"), MonthNext, () => CalendarClick(Center(MonthNext))));
+            items.Add(new(WidgetLoc.Tr("Return to today", "回到今天"), MonthToday, () => CalendarClick(Center(MonthToday))));
             for (var i = 0; i < CalendarDays; i++)
             {
                 var cell = CalendarCell(i); var date = CalendarGridStart.AddDays(i);
                 var count = calendarItems.Count(x => x.Day == date);
-                items.Add(new($"{date:D}, {count} scheduled items", cell, () => CalendarClick(Center(cell)), date == selectedDate));
+                var dateText = date.ToString("D", WidgetLoc.Culture);
+                items.Add(new(WidgetLoc.Tr($"{dateText}, {count} scheduled items", $"{dateText}，{count} 项日程安排"), cell, () => CalendarClick(Center(cell)), date == selectedDate));
             }
             var agenda = SelectedAgenda.Skip(agendaOffset).Take(AgendaVisibleRows).ToArray();
             for(var i=0;i<agenda.Length;i++) {
                 var item=agenda[i];
                 var bounds=AgendaRowBounds(i);
-                items.Add(new($"Inspect {item.Title}, {AgendaMetadata(item)}",bounds,()=>ShowCalendarItem(item)));
+                items.Add(new(WidgetLoc.Tr($"Inspect {item.Title}, {AgendaMetadata(item)}", $"查看 {item.Title}，{AgendaMetadata(item)}"),bounds,()=>ShowCalendarItem(item)));
             }
         }
         else
@@ -34,12 +35,12 @@ internal sealed partial class NativeDesktopWidgetHost
             for (var i = scrollOffset; i < Math.Min(tasks.Count, scrollOffset + VisibleTaskRows); i++)
             {
                 var task = tasks[i]; var visible = i - scrollOffset;
-                items.Add(new("Complete " + task.Title, CheckboxRect(visible), () => { RunAction(() => repository.CompleteTask(task.Id)); RefreshTasks(); }));
-                items.Add(new("Edit " + task.Title, TaskRowRect(visible), () => OpenTaskEditor(task)));
+                items.Add(new(WidgetLoc.Tr("Complete " + task.Title, "完成 " + task.Title), CheckboxRect(visible), () => { RunAction(() => repository.CompleteTask(task.Id)); RefreshTasks(); }));
+                items.Add(new(WidgetLoc.Tr("Edit " + task.Title, "编辑 " + task.Title), TaskRowRect(visible), () => OpenTaskEditor(task)));
             }
-            items.Add(new("Add a task to " + ViewLabel(settings.View), AddRect, () => OpenQuickAdd()));
+            items.Add(new(WidgetLoc.Tr("Add a task to " + ViewLabel(settings.View), "添加任务到" + ViewLabel(settings.View)), AddRect, () => OpenQuickAdd()));
         }
-        items.Add(new("Edit This Widget", new RectangleF(0, 0, 14, LogicalClientHeight), OpenWidgetSettings));
+        items.Add(new(WidgetLoc.Tr("Edit This Widget", "编辑此小组件"), new RectangleF(0, 0, 14, LogicalClientHeight), OpenWidgetSettings));
         return items;
     }
     private static PointF Center(RectangleF bounds) => new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
@@ -72,7 +73,12 @@ internal sealed partial class NativeDesktopWidgetHost
     [ComVisible(true)]
     private sealed class WidgetAccessibleRoot(NativeDesktopWidgetHost host) : AccessibleObject
     {
-        public override string? Name { get => host.calendar ? "Todorbit Calendar Widget" : "Todorbit Tasks Widget"; set { } }
+        public override string? Name {
+            get => host.calendar
+                ? WidgetLoc.Tr("Todorbit Calendar Widget", "Todorbit 日历小组件")
+                : WidgetLoc.Tr("Todorbit Tasks Widget", "Todorbit 任务小组件");
+            set { }
+        }
         public override AccessibleRole Role => AccessibleRole.Pane;
         public override Rectangle Bounds => host.AccessibleBounds(new RectangleF(0, 0, host.LogicalClientWidth, host.LogicalClientHeight));
         public override int GetChildCount() => host.AccessibleActions().Count;
@@ -94,7 +100,7 @@ internal sealed partial class NativeDesktopWidgetHost
         public override AccessibleRole Role => AccessibleRole.PushButton;
         public override AccessibleStates State => AccessibleStates.Focusable | (action.Selected ? AccessibleStates.Selected : AccessibleStates.None);
         public override Rectangle Bounds => host.AccessibleBounds(action.Bounds);
-        public override string? DefaultAction => "Activate";
+        public override string? DefaultAction => WidgetLoc.Tr("Activate", "激活");
         public override void DoDefaultAction() => action.Invoke();
         public override void Select(AccessibleSelection flags) { host.keyboardIndex = index; Native.SetFocus(host.Handle); host.Present("accessible-focus"); }
     }

@@ -9,6 +9,7 @@ import '../shared/weekdays.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/series_edit.dart';
+import '../../l10n/app_locale.dart';
 
 class SeriesEditorDialog extends ConsumerStatefulWidget {
   const SeriesEditorDialog({super.key, required this.selected});
@@ -138,7 +139,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
   int _positive(TextEditingController field, String label) {
     final value = int.tryParse(field.text.trim());
     if (value == null || value < 1) {
-      throw FormatException('$label must be positive');
+      throw FormatException(tr('$label must be positive', '$label必须为正整数'));
     }
     return value;
   }
@@ -152,7 +153,10 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
     final value = int.tryParse(field.text.trim());
     if (value == null || value < (zero ? 0 : 1)) {
       throw FormatException(
-        '$label must be ${zero ? 'zero or positive' : 'positive'}',
+        tr(
+          '$label must be ${zero ? 'zero or positive' : 'positive'}',
+          '$label必须为${zero ? '零或正整数' : '正整数'}',
+        ),
       );
     }
     return value;
@@ -161,10 +165,10 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
   RecurrenceRule _rule() => RecurrenceRule(
     kind: kind,
     startDate: anchorDate ?? widget.selected.nominalDate!,
-    interval: _positive(interval, 'Repeat interval'),
+    interval: _positive(interval, tr('Repeat interval', '重复间隔')),
     weekdays: kind == RecurrenceKind.weekdays ? weekdays : const {},
     endDate: endDate,
-    maxOccurrences: _optional(count, 'Occurrence count'),
+    maxOccurrences: _optional(count, tr('Occurrence count', '重复次数')),
   );
 
   TaskDraft _draft(String effective) {
@@ -172,7 +176,12 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
         ? null
         : int.tryParse(deadlineOffset.text.trim());
     if (deadlineOffset.text.trim().isNotEmpty && offset == null) {
-      throw const FormatException('Deadline offset must be a whole number');
+      throw FormatException(
+        tr(
+          'Deadline offset must be a whole number',
+          '截止日期偏移天数必须为整数',
+        ),
+      );
     }
     return TaskDraft(
       title: title.text,
@@ -184,10 +193,13 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
       deadlineDate: offset == null
           ? null
           : RecurrenceRule.shiftDate(effective, offset),
-      plannedDurationMinutes: _optional(plannedMinutes, 'Planned minutes'),
+      plannedDurationMinutes: _optional(
+        plannedMinutes,
+        tr('Planned minutes', '预计分钟数'),
+      ),
       remainingWorkMinutes: _optional(
         remainingMinutes,
-        'Remaining minutes',
+        tr('Remaining minutes', '剩余分钟数'),
         zero: true,
       ),
       schedulingLocked: locked,
@@ -293,13 +305,15 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Edit recurring series',
+                tr('Edit recurring series', '编辑循环系列'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Completed work, recorded time, individual edits, and linked records '
-                'stay with their original occurrences. Review every date collision.',
+              Text(
+                tr(
+                  'Completed work, recorded time, individual edits, and linked records stay with their original occurrences. Review every date collision.',
+                  '已完成的工作、时间记录、单独修改及关联记录都会保留在原任务实例中。请仔细确认每一处日期冲突。',
+                ),
               ),
               const SizedBox(height: 12),
               if (loading)
@@ -313,17 +327,27 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                     children: [
                       AnchoredSelectField<SeriesEditScope>(
                         initialValue: scope,
-                        decoration: const InputDecoration(
-                          labelText: 'Edit scope',
+                        decoration: InputDecoration(
+                          labelText: tr('Edit scope', '编辑范围'),
                         ),
-                        items: const [
+                        items: [
                           DropdownMenuItem(
                             value: SeriesEditScope.thisAndFuture,
-                            child: Text('This and future occurrences'),
+                            child: Text(
+                              tr(
+                                'This and future occurrences',
+                                '本次及未来任务',
+                              ),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: SeriesEditScope.entireSeries,
-                            child: Text('Entire series (pending occurrences)'),
+                            child: Text(
+                              tr(
+                                'Entire series (pending occurrences)',
+                                '整个系列（所有未完成任务）',
+                              ),
+                            ),
                           ),
                         ],
                         onChanged: busy
@@ -344,29 +368,29 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       const SizedBox(height: 10),
                       TextField(
                         controller: title,
-                        decoration: const InputDecoration(
-                          labelText: 'Shared title',
+                        decoration: InputDecoration(
+                          labelText: tr('Shared title', '系列共享标题'),
                         ),
                       ),
                       TextField(
                         controller: notes,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'Shared notes',
+                        decoration: InputDecoration(
+                          labelText: tr('Shared notes', '系列共享备注'),
                         ),
                       ),
                       const SizedBox(height: 10),
                       AnchoredSelectField<RecurrenceKind>(
                         key: ValueKey('kind:$kind'),
                         initialValue: kind,
-                        decoration: const InputDecoration(
-                          labelText: 'Repeat rule',
+                        decoration: InputDecoration(
+                          labelText: tr('Repeat rule', '重复规则'),
                         ),
                         items: [
                           for (final value in RecurrenceKind.values)
                             DropdownMenuItem(
                               value: value,
-                              child: Text(_kindLabel(value)),
+                              child: Text(recurrenceKindLabel(value)),
                             ),
                         ],
                         onChanged: busy
@@ -392,8 +416,8 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       TextField(
                         controller: interval,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Repeat interval',
+                        decoration: InputDecoration(
+                          labelText: tr('Repeat interval', '重复间隔'),
                         ),
                       ),
                       if (kind == RecurrenceKind.weekdays)
@@ -414,12 +438,12 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                           },
                         ),
                       _dateButton(
-                        'Rule anchor day',
+                        tr('Rule anchor day', '规则起始基准日'),
                         anchorDate,
                         () => _pickDate(anchor: true),
                       ),
                       _dateButton(
-                        'Repeat until',
+                        tr('Repeat until', '重复截止至'),
                         endDate,
                         () => _pickDate(anchor: false),
                         clear: () {
@@ -430,22 +454,24 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       TextField(
                         controller: count,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText:
-                              'Stop after this many occurrences (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                            'Stop after this many occurrences (optional)',
+                            '重复指定次数后停止（可选）',
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
                       AnchoredSelectField<String?>(
                         key: ValueKey('category:$categoryId'),
                         initialValue: categoryId,
-                        decoration: const InputDecoration(
-                          labelText: 'Shared category',
+                        decoration: InputDecoration(
+                          labelText: tr('Shared category', '系列共享分类'),
                         ),
                         items: [
-                          const DropdownMenuItem<String?>(
+                          DropdownMenuItem<String?>(
                             value: null,
-                            child: Text('None'),
+                            child: Text(tr('None', '无')),
                           ),
                           for (final item in controller.categories)
                             DropdownMenuItem(
@@ -464,13 +490,13 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       AnchoredSelectField<String?>(
                         key: ValueKey('project:$categoryId:$projectId'),
                         initialValue: projectId,
-                        decoration: const InputDecoration(
-                          labelText: 'Shared project',
+                        decoration: InputDecoration(
+                          labelText: tr('Shared project', '系列共享项目'),
                         ),
                         items: [
-                          const DropdownMenuItem<String?>(
+                          DropdownMenuItem<String?>(
                             value: null,
-                            child: Text('None'),
+                            child: Text(tr('None', '无')),
                           ),
                           for (final item in projectChoices)
                             DropdownMenuItem(
@@ -487,14 +513,15 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       ),
                       AnchoredSelectField<int>(
                         initialValue: priority,
-                        decoration: const InputDecoration(
-                          labelText: 'Shared priority',
+                        decoration: InputDecoration(
+                          labelText: tr('Shared priority', '系列共享优先级'),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('None')),
-                          DropdownMenuItem(value: 1, child: Text('Low')),
-                          DropdownMenuItem(value: 2, child: Text('Medium')),
-                          DropdownMenuItem(value: 3, child: Text('High')),
+                        items: [
+                          for (final p in [0, 1, 2, 3])
+                            DropdownMenuItem(
+                              value: p,
+                              child: Text(priorityLabel(p)),
+                            ),
                         ],
                         onChanged: (value) {
                           if (value != null) {
@@ -508,9 +535,11 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           signed: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText:
-                              'Deadline days after each planned day (optional)',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                            'Deadline days after each planned day (optional)',
+                            '每次计划日期后的截止偏移天数（可选）',
+                          ),
                         ),
                       ),
                       Row(
@@ -519,8 +548,8 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                             child: TextField(
                               controller: plannedMinutes,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Planned minutes',
+                              decoration: InputDecoration(
+                                labelText: tr('Planned minutes', '预计分钟数'),
                               ),
                             ),
                           ),
@@ -529,8 +558,8 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                             child: TextField(
                               controller: remainingMinutes,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Remaining minutes',
+                              decoration: InputDecoration(
+                                labelText: tr('Remaining minutes', '剩余分钟数'),
                               ),
                             ),
                           ),
@@ -538,7 +567,7 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Protect schedule'),
+                        title: Text(tr('Protect schedule', '锁定排期保护')),
                         value: locked,
                         onChanged: (value) {
                           setState(() => locked = value);
@@ -548,14 +577,23 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                       const SizedBox(height: 12),
                       if (preview != null) ...[
                         Text(
-                          'Preview from ${preview!.effectiveDate}',
+                          tr(
+                            'Preview from ${preview!.effectiveDate}',
+                            '自 ${preview!.effectiveDate} 起的变更预览',
+                          ),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${preview!.impacts.where((i) => i.kind == SeriesImpactKind.preserve).length} preserved, '
-                          '${preview!.impacts.where((i) => i.kind == SeriesImpactKind.exclude).length} excluded, '
-                          '${preview!.impacts.where((i) => i.kind == SeriesImpactKind.create).length} new; '
-                          '${preview!.collisions.length} collisions',
+                          tr(
+                            '${preview!.impacts.where((i) => i.kind == SeriesImpactKind.preserve).length} preserved, '
+                            '${preview!.impacts.where((i) => i.kind == SeriesImpactKind.exclude).length} excluded, '
+                            '${preview!.impacts.where((i) => i.kind == SeriesImpactKind.create).length} new; '
+                            '${preview!.collisions.length} collisions',
+                            '保留 ${preview!.impacts.where((i) => i.kind == SeriesImpactKind.preserve).length} 项，'
+                            '移除未修改 ${preview!.impacts.where((i) => i.kind == SeriesImpactKind.exclude).length} 项，'
+                            '新建 ${preview!.impacts.where((i) => i.kind == SeriesImpactKind.create).length} 项；'
+                            '冲突 ${preview!.collisions.length} 处',
+                          ),
                         ),
                         if (preview!.collisions.isNotEmpty) ...[
                           const SizedBox(height: 8),
@@ -569,7 +607,9 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                                         SeriesCollisionChoice.keepBoth;
                                   }
                                 }),
-                                child: const Text('Keep both on all'),
+                                child: Text(
+                                  tr('Keep both on all', '全部保留两者'),
+                                ),
                               ),
                               TextButton(
                                 onPressed: () => setState(() {
@@ -578,7 +618,9 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                                         SeriesCollisionChoice.skipNew;
                                   }
                                 }),
-                                child: const Text('Skip new on all'),
+                                child: Text(
+                                  tr('Skip new on all', '全部跳过新生成项'),
+                                ),
                               ),
                               TextButton(
                                 onPressed: () => setState(() {
@@ -589,7 +631,9 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                                         SeriesCollisionChoice.combine;
                                   }
                                 }),
-                                child: const Text('Combine compatible'),
+                                child: Text(
+                                  tr('Combine compatible', '合并所有兼容项'),
+                                ),
                               ),
                             ],
                           ),
@@ -600,22 +644,31 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                               ),
                               initialValue: choices[collision.nominalDate],
                               decoration: InputDecoration(
-                                labelText:
-                                    '${collision.nominalDate} • ${collision.existingTaskIds.length} existing',
+                                labelText: tr(
+                                  '${collision.nominalDate} • ${collision.existingTaskIds.length} existing',
+                                  '${collision.nominalDate} • 已有 ${collision.existingTaskIds.length} 项',
+                                ),
                               ),
                               items: [
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: SeriesCollisionChoice.keepBoth,
-                                  child: Text('Keep both'),
+                                  child: Text(tr('Keep both', '保留两者')),
                                 ),
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: SeriesCollisionChoice.skipNew,
-                                  child: Text('Skip new occurrence'),
+                                  child: Text(
+                                    tr('Skip new occurrence', '跳过新生成项'),
+                                  ),
                                 ),
                                 if (collision.canCombine)
-                                  const DropdownMenuItem(
+                                  DropdownMenuItem(
                                     value: SeriesCollisionChoice.combine,
-                                    child: Text('Combine into existing'),
+                                    child: Text(
+                                      tr(
+                                        'Combine into existing',
+                                        '合并到现有任务',
+                                      ),
+                                    ),
                                   ),
                               ],
                               onChanged: (value) {
@@ -629,17 +682,22 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                             ),
                         ],
                         ExpansionTile(
-                          title: const Text('Review affected occurrences'),
+                          title: Text(
+                            tr(
+                              'Review affected occurrences',
+                              '查看受影响的任务实例',
+                            ),
+                          ),
                           children: [
                             for (final impact in preview!.impacts)
                               ListTile(
                                 dense: true,
                                 title: Text(
                                   '${impact.nominalDate} • ${switch (impact.kind) {
-                                    SeriesImpactKind.preserve => 'Preserve existing',
-                                    SeriesImpactKind.exclude => 'Exclude unmodified',
-                                    SeriesImpactKind.create => 'Create new',
-                                    SeriesImpactKind.collision => 'Collision: choose outcome',
+                                    SeriesImpactKind.preserve => tr('Preserve existing', '保留现有项'),
+                                    SeriesImpactKind.exclude => tr('Exclude unmodified', '移除未修改项'),
+                                    SeriesImpactKind.create => tr('Create new', '新建任务项'),
+                                    SeriesImpactKind.collision => tr('Collision: choose outcome', '日期冲突：请选择处理方式'),
                                   }}',
                                 ),
                                 subtitle: Text(impact.reason),
@@ -669,15 +727,15 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
                     onPressed: busy
                         ? null
                         : () => Navigator.pop(context, false),
-                    child: const Text('Cancel'),
+                    child: Text(tr('Cancel', '取消')),
                   ),
                   OutlinedButton(
                     onPressed: busy || loading ? null : _generatePreview,
-                    child: const Text('Generate preview'),
+                    child: Text(tr('Generate preview', '生成预览')),
                   ),
                   FilledButton(
                     onPressed: canApply ? _apply : null,
-                    child: const Text('Apply series edit'),
+                    child: Text(tr('Apply series edit', '应用系列修改')),
                   ),
                 ],
               ),
@@ -698,24 +756,15 @@ class _SeriesEditorDialogState extends ConsumerState<SeriesEditorDialog> {
       Expanded(
         child: OutlinedButton(
           onPressed: pick,
-          child: Text('$label: ${date ?? 'None'}'),
+          child: Text('$label: ${date ?? tr('None', '无')}'),
         ),
       ),
       if (date != null && clear != null)
         IconButton(
-          tooltip: 'Clear $label',
+          tooltip: tr('Clear $label', '清除$label'),
           onPressed: clear,
           icon: const Icon(Icons.close),
         ),
     ],
   );
 }
-
-String _kindLabel(RecurrenceKind value) => switch (value) {
-  RecurrenceKind.daily => 'Daily',
-  RecurrenceKind.weekly => 'Weekly',
-  RecurrenceKind.weekdays => 'Selected weekdays',
-  RecurrenceKind.monthly => 'Monthly',
-  RecurrenceKind.yearly => 'Yearly',
-  RecurrenceKind.afterCompletion => 'After completion',
-};

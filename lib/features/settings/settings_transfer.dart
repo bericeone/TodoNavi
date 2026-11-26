@@ -9,6 +9,7 @@ import '../../domain/hotkeys.dart';
 import '../../domain/models.dart';
 import '../../domain/task_view_preferences.dart';
 import '../../data/widget_configuration_store.dart';
+import '../../l10n/app_locale.dart';
 
 enum SettingsCategory {
   appearance,
@@ -21,12 +22,15 @@ enum SettingsCategory {
 
 extension SettingsCategoryLabel on SettingsCategory {
   String get label => switch (this) {
-    SettingsCategory.appearance => 'Appearance and themes',
-    SettingsCategory.hotkeys => 'Hotkey presets',
-    SettingsCategory.calendar => 'Calendar display',
-    SettingsCategory.navigation => 'Sidebar and navigation',
-    SettingsCategory.taskDisplay => 'Task display',
-    SettingsCategory.widgets => 'Widget customization and presets',
+    SettingsCategory.appearance => tr('Appearance and themes', '外观与主题'),
+    SettingsCategory.hotkeys => tr('Hotkey presets', '快捷键预设'),
+    SettingsCategory.calendar => tr('Calendar display', '日历显示'),
+    SettingsCategory.navigation => tr('Sidebar and navigation', '侧边栏与导航'),
+    SettingsCategory.taskDisplay => tr('Task display', '任务显示'),
+    SettingsCategory.widgets => tr(
+      'Widget customization and presets',
+      '桌面小组件外观与预设',
+    ),
   };
 }
 
@@ -75,7 +79,7 @@ class SettingsTransfer {
 
   String encode(Set<SettingsCategory> selected) {
     if (selected.isEmpty) {
-      throw const FormatException('Select settings to export');
+      throw FormatException(tr('Select settings to export', '请选择要导出的设置项'));
     }
     return const JsonEncoder.withIndent('  ').convert({
       'format': 'todorbit-shareable-settings',
@@ -86,31 +90,31 @@ class SettingsTransfer {
 
   Future<void> exportTo(File file, Set<SettingsCategory> selected) async {
     if (path.extension(file.path).toLowerCase() != '.json') {
-      throw const FormatException('Choose a .json file');
+      throw FormatException(tr('Choose a .json file', '请选择 .json 文件'));
     }
     if (await file.exists()) {
-      throw const FileSystemException('File already exists');
+      throw FileSystemException(tr('File already exists', '文件已存在'));
     }
     final content = encode(selected);
     if (utf8.encode(content).length > maxBytes) {
-      throw const FormatException('Settings file is too large');
+      throw FormatException(tr('Settings file is too large', '设置文件过大'));
     }
     await file.writeAsString(content, flush: true);
   }
 
   static Future<SettingsTransfer> read(File file) async {
     if (!await file.exists()) {
-      throw const FileSystemException('Settings file is missing');
+      throw FileSystemException(tr('Settings file is missing', '找不到设置文件'));
     }
     if (await file.length() > maxBytes) {
-      throw const FormatException('Settings file is too large');
+      throw FormatException(tr('Settings file is too large', '设置文件过大'));
     }
     return decode(await file.readAsString());
   }
 
   static SettingsTransfer decode(String source) {
     if (utf8.encode(source).length > maxBytes) {
-      throw const FormatException('Settings file is too large');
+      throw FormatException(tr('Settings file is too large', '设置文件过大'));
     }
     final decoded = jsonDecode(source);
     if (decoded is Map<String, dynamic> &&
@@ -126,11 +130,15 @@ class SettingsTransfer {
         decoded['format'] != 'todorbit-shareable-settings' ||
         decoded['version'] != 1 ||
         decoded['categories'] is! Map<String, dynamic>) {
-      throw const FormatException('Unsupported settings file');
+      throw FormatException(
+        tr('Unsupported settings file', '不支持的设置文件格式'),
+      );
     }
     final raw = decoded['categories'] as Map<String, dynamic>;
     if (raw.isEmpty) {
-      throw const FormatException('Settings file has no categories');
+      throw FormatException(
+        tr('Settings file has no categories', '设置文件中不包含任何分类'),
+      );
     }
     final categories = <SettingsCategory, Map<String, dynamic>>{};
     for (final entry in raw.entries) {
@@ -141,14 +149,18 @@ class SettingsTransfer {
         continue; // Future categories do not replace current settings.
       }
       if (entry.value is! Map<String, dynamic>) {
-        throw FormatException('Invalid ${category.label} settings');
+        throw FormatException(
+          tr('Invalid ${category.label} settings', '${category.label}设置无效'),
+        );
       }
       final value = entry.value as Map<String, dynamic>;
       _validate(category, value);
       categories[category] = value;
     }
     if (categories.isEmpty) {
-      throw const FormatException('No supported settings categories');
+      throw FormatException(
+        tr('No supported settings categories', '没有受支持的设置分类'),
+      );
     }
     return SettingsTransfer._(categories);
   }
@@ -162,13 +174,13 @@ class SettingsTransfer {
             !ThemeModePreference.values.any(
               (item) => item.name == value['mode'],
             )) {
-          throw const FormatException('Invalid theme mode');
+          throw FormatException(tr('Invalid theme mode', '无效的主题模式'));
         }
         ThemeCustomization.fromJson(value['customization']);
       case SettingsCategory.hotkeys:
         final raw = value['presets'];
         if (raw is! Map<String, dynamic> || raw['presets'] is! Map) {
-          throw const FormatException('Invalid hotkey presets');
+          throw FormatException(tr('Invalid hotkey presets', '无效的快捷键预设'));
         }
         final names = raw['presets'] as Map;
         for (final name in names.keys) {
@@ -176,26 +188,35 @@ class SettingsTransfer {
               name.trim().isEmpty ||
               name.length > 40 ||
               name == 'Default') {
-            throw const FormatException('Invalid hotkey preset name');
+            throw FormatException(
+              tr('Invalid hotkey preset name', '无效的快捷键预设名称'),
+            );
           }
           final bindings = names[name];
           if (bindings is! Map) {
-            throw const FormatException('Invalid hotkey assignments');
+            throw FormatException(
+              tr('Invalid hotkey assignments', '无效的快捷键绑定列表'),
+            );
           }
           for (final entry in bindings.entries) {
             if (entry.key is! String ||
                 !HotkeyAction.values.any((item) => item.name == entry.key) ||
                 entry.value is! String ||
                 HotkeyBinding.parse(entry.value as String) == null) {
-              throw const FormatException('Invalid hotkey assignment');
+              throw FormatException(
+                tr('Invalid hotkey assignment', '无效的快捷键绑定'),
+              );
             }
           }
         }
         final parsed = HotkeyPreferences.fromJson(raw);
         if (parsed.presets.length != names.length + 1 ||
             parsed.activePreset != raw['active']) {
-          throw const FormatException(
-            'Invalid or conflicting hotkey assignments',
+          throw FormatException(
+            tr(
+              'Invalid or conflicting hotkey assignments',
+              '无效或存在冲突的快捷键绑定',
+            ),
           );
         }
       case SettingsCategory.calendar:
@@ -207,7 +228,9 @@ class SettingsTransfer {
             (value['firstWeekday'] as int) > 7 ||
             (value['lastMode'] != null &&
                 !const ['day', 'week', 'month'].contains(value['lastMode']))) {
-          throw const FormatException('Invalid calendar display settings');
+          throw FormatException(
+            tr('Invalid calendar display settings', '无效的日历显示设置'),
+          );
         }
       case SettingsCategory.navigation:
         final order = value['sidebarOrder'];
@@ -217,7 +240,7 @@ class SettingsTransfer {
             !order.toSet().containsAll(
               AppController.defaultSidebarOrder.map((item) => item.name),
             )) {
-          throw const FormatException('Invalid sidebar order');
+          throw FormatException(tr('Invalid sidebar order', '无效的侧边栏顺序'));
         }
       case SettingsCategory.taskDisplay:
         if (!NewTaskPlannedDay.values.any(
@@ -228,7 +251,9 @@ class SettingsTransfer {
             !CompositionTextDisplay.values.any(
               (item) => item.name == value['compositionTextDisplay'],
             )) {
-          throw const FormatException('Invalid task display settings');
+          throw FormatException(
+            tr('Invalid task display settings', '无效的任务显示设置'),
+          );
         }
     }
   }
@@ -245,7 +270,9 @@ class SettingsTransfer {
         case SettingsCategory.widgets:
           if (value.length == 1) break;
           if (controller.widgetStore == null) {
-            throw StateError("Widget profile store unavailable");
+            throw StateError(
+              tr('Widget profile store unavailable', '小组件配置存储不可用'),
+            );
           }
           await controller.widgetStore!.importBundle(value);
         case SettingsCategory.appearance:

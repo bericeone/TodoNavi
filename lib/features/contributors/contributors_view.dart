@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/contributors.dart';
+import '../../l10n/app_locale.dart';
 import '../workspace/windows_resource_dialog.dart';
 
 class ContributorsView extends StatelessWidget {
   const ContributorsView({super.key});
 
-  static const _links = <(String, String)>[
-    ('Email', 'mailto:hussamalkhatib24@gmail.com'),
-    ('Portfolio', 'https://2hik4.github.io/'),
-    ('LinkedIn', 'https://www.linkedin.com/in/hussam-alkhatib-dev'),
+  static List<(String, String)> get _links => <(String, String)>[
+    (tr('Email', '邮箱'), 'mailto:hussamalkhatib24@gmail.com'),
+    (tr('Portfolio', '个人主页'), 'https://2hik4.github.io/'),
+    (
+      tr('LinkedIn', '领英 (LinkedIn)'),
+      'https://www.linkedin.com/in/hussam-alkhatib-dev',
+    ),
   ];
 
   Future<void> _open(BuildContext context, String target) async {
@@ -18,9 +22,11 @@ class ContributorsView extends StatelessWidget {
       await const WindowsResourceDialog().open(target);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not open link: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('Could not open link: $error', '无法打开链接：$error')),
+          ),
+        );
       }
     }
   }
@@ -46,11 +52,14 @@ class ContributorsView extends StatelessWidget {
           padding: const EdgeInsets.all(28),
           children: [
             Text(
-              'Contributors',
+              tr('Contributors', '社区贡献'),
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 22),
-            Text('Creator', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              tr('Creator', '创建者'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 10),
             Card(
               child: Padding(
@@ -64,12 +73,15 @@ class ContributorsView extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Creator & Project Founder',
+                      tr('Creator & Project Founder', '创建者与项目发起人'),
                       style: TextStyle(color: scheme.primary),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Original concept, product direction, and development of Todorbit.',
+                    Text(
+                      tr(
+                        'Original concept, product direction, and development of Todorbit.',
+                        'Todorbit 的最初构想、产品方向与核心开发。',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Wrap(
@@ -88,19 +100,25 @@ class ContributorsView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Community Contributors',
+              tr('Community Contributors', '社区贡献者'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 10),
-            if (error != null) Text('Contributor list unavailable: $error'),
+            if (error != null)
+              Text(
+                tr('Contributor list unavailable: $error', '无法加载贡献者列表：$error'),
+              ),
             if (registry == null && error == null)
               const LinearProgressIndicator(),
             if (registry != null && registry.community.isEmpty)
-              const Card(
+              Card(
                 child: Padding(
-                  padding: EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(20),
                   child: Text(
-                    'Community contributions will appear here after review.',
+                    tr(
+                      'Community contributions will appear here after review.',
+                      '社区贡献将在审核通过后显示在此处。',
+                    ),
                   ),
                 ),
               ),
@@ -110,7 +128,7 @@ class ContributorsView extends StatelessWidget {
                   child: ListTile(
                     title: Text(contribution.title),
                     subtitle: Text(
-                      '${contribution.name} · ${contribution.type.name}\n${contribution.description}',
+                      '${contribution.name} · ${_contributionTypeLabel(contribution.type.name)}\n${contribution.description}',
                     ),
                     isThreeLine: true,
                     onTap: contribution.profile == null
@@ -123,20 +141,23 @@ class ContributorsView extends StatelessWidget {
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('How to contribute'),
-                  content: const Text(
-                    'See CONTRIBUTING.md in the Todorbit source repository for pull request and contributor registry instructions.',
+                  title: Text(tr('How to contribute', '如何参与贡献')),
+                  content: Text(
+                    tr(
+                      'See CONTRIBUTING.md in the Todorbit source repository for pull request and contributor registry instructions.',
+                      '请参阅 Todorbit 源码仓库中的 CONTRIBUTING.md，了解提交 Pull Request 与登记贡献者信息的说明。',
+                    ),
                   ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'),
+                      child: Text(tr('Close', '关闭')),
                     ),
                   ],
                 ),
               ),
               icon: const Icon(Icons.info_outline),
-              label: const Text('How to contribute'),
+              label: Text(tr('How to contribute', '如何参与贡献')),
             ),
           ],
         );
@@ -144,3 +165,17 @@ class ContributorsView extends StatelessWidget {
     );
   }
 }
+
+String _contributionTypeLabel(String name) => switch (name) {
+  'code' => tr('code', '代码'),
+  'feature' => tr('feature', '功能'),
+  'bugfix' || 'fix' => tr(name, '问题修复'),
+  'design' || 'ui' => tr(name, '设计'),
+  'docs' || 'documentation' => tr(name, '文档'),
+  'translation' || 'l10n' || 'i18n' => tr(name, '翻译 / 本地化'),
+  'testing' || 'test' || 'qa' => tr(name, '测试'),
+  'feedback' || 'idea' => tr(name, '反馈与建议'),
+  'community' => tr('community', '社区'),
+  'other' => tr('other', '其他'),
+  _ => name,
+};

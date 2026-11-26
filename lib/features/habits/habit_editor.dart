@@ -1,4 +1,5 @@
 import 'package:life_manager/features/shared/anchored_select_field.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,8 +9,10 @@ import '../../app/app_controller.dart';
 import '../../domain/habits.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/weekdays.dart';
 import '../shared/dialog_action_bar.dart';
+import 'habit_error_message.dart';
 
 class HabitEditorDialog extends ConsumerStatefulWidget {
   const HabitEditorDialog({super.key, this.habit});
@@ -31,7 +34,7 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
   late String startDate;
   String? endDate;
   bool busy = false;
-  String? error;
+  Object? error;
 
   @override
   void initState() {
@@ -123,7 +126,7 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
       }
       if (mounted) Navigator.pop(context, true);
     } catch (failure) {
-      if (mounted) setState(() => error = '$failure');
+      if (mounted) setState(() => error = failure);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -143,12 +146,17 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.habit == null ? 'New habit' : 'Edit habit',
+              widget.habit == null
+                  ? tr('New habit', '新建习惯')
+                  : tr('Edit habit', '编辑习惯'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (widget.habit != null)
-              const Text(
-                'Changing the schedule preserves earlier logs and rest days.',
+              Text(
+                tr(
+                  'Changing the schedule preserves earlier logs and rest days.',
+                  '修改重复计划会保留此前的打卡记录和休息日。',
+                ),
               ),
             const SizedBox(height: 10),
             Expanded(
@@ -159,31 +167,35 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                   TextField(
                     key: const ValueKey('habit-editor-title'),
                     controller: title,
-                    decoration: const InputDecoration(labelText: 'Title *'),
+                    decoration: InputDecoration(
+                      labelText: tr('Title *', '标题 *'),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: notes,
                     maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'Notes'),
+                    decoration: InputDecoration(labelText: tr('Notes', '备注')),
                   ),
                   const SizedBox(height: 12),
                   AnchoredSelectField<HabitKind>(
                     isExpanded: true,
                     initialValue: kind,
-                    decoration: const InputDecoration(labelText: 'Measurement'),
-                    items: const [
+                    decoration: InputDecoration(
+                      labelText: tr('Measurement', '衡量方式'),
+                    ),
+                    items: [
                       DropdownMenuItem(
                         value: HabitKind.binary,
-                        child: Text('Yes / No'),
+                        child: Text(tr('Yes / No', '是 / 否（打卡）')),
                       ),
                       DropdownMenuItem(
                         value: HabitKind.minimum,
-                        child: Text('At least a target'),
+                        child: Text(tr('At least a target', '至少达到目标值')),
                       ),
                       DropdownMenuItem(
                         value: HabitKind.maximum,
-                        child: Text('At most a limit'),
+                        child: Text(tr('At most a limit', '不超过上限值')),
                       ),
                     ],
                     onChanged: busy
@@ -199,13 +211,15 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(labelText: 'Target *'),
+                      decoration: InputDecoration(
+                        labelText: tr('Target *', '目标值 *'),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: unit,
-                      decoration: const InputDecoration(
-                        labelText: 'Unit (optional)',
+                      decoration: InputDecoration(
+                        labelText: tr('Unit (optional)', '单位（可选）'),
                       ),
                     ),
                   ],
@@ -214,27 +228,33 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                     isExpanded: true,
                     key: ValueKey(scheduleKind),
                     initialValue: scheduleKind,
-                    decoration: const InputDecoration(labelText: 'Schedule'),
-                    items: const [
+                    decoration: InputDecoration(
+                      labelText: tr('Schedule', '重复周期'),
+                    ),
+                    items: [
                       DropdownMenuItem(
                         value: RecurrenceKind.daily,
-                        child: Text('Daily'),
+                        child: Text(recurrenceKindLabel(RecurrenceKind.daily)),
                       ),
                       DropdownMenuItem(
                         value: RecurrenceKind.weekly,
-                        child: Text('Weekly'),
+                        child: Text(recurrenceKindLabel(RecurrenceKind.weekly)),
                       ),
                       DropdownMenuItem(
                         value: RecurrenceKind.weekdays,
-                        child: Text('Selected weekdays'),
+                        child: Text(
+                          recurrenceKindLabel(RecurrenceKind.weekdays),
+                        ),
                       ),
                       DropdownMenuItem(
                         value: RecurrenceKind.monthly,
-                        child: Text('Monthly'),
+                        child: Text(
+                          recurrenceKindLabel(RecurrenceKind.monthly),
+                        ),
                       ),
                       DropdownMenuItem(
                         value: RecurrenceKind.yearly,
-                        child: Text('Yearly'),
+                        child: Text(recurrenceKindLabel(RecurrenceKind.yearly)),
                       ),
                     ],
                     onChanged: busy
@@ -254,8 +274,11 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                   TextField(
                     controller: interval,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Repeat every N days, weeks, months, or years',
+                    decoration: InputDecoration(
+                      labelText: tr(
+                        'Repeat every N days, weeks, months, or years',
+                        '每 N 天 / 周 / 月 / 年重复一次',
+                      ),
                     ),
                   ),
                   if (scheduleKind == RecurrenceKind.weekdays) ...[
@@ -277,7 +300,9 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: busy ? null : () => _pickDate(start: true),
-                    child: Text('First scheduled day: $startDate'),
+                    child: Text(
+                      tr('First scheduled day: $startDate', '开始日期：$startDate'),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -287,12 +312,17 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                           onPressed: busy
                               ? null
                               : () => _pickDate(start: false),
-                          child: Text('End day: ${endDate ?? 'None'}'),
+                          child: Text(
+                            tr(
+                              'End day: ${endDate ?? 'None'}',
+                              '结束日期：${endDate ?? '无'}',
+                            ),
+                          ),
                         ),
                       ),
                       if (endDate != null)
                         IconButton(
-                          tooltip: 'Clear end day',
+                          tooltip: tr('Clear end day', '清除结束日期'),
                           onPressed: busy
                               ? null
                               : () => setState(() => endDate = null),
@@ -300,26 +330,26 @@ class _HabitEditorDialogState extends ConsumerState<HabitEditorDialog> {
                         ),
                     ],
                   ),
-                  if (error != null)
-                    Text(
-                      error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
                 ],
               ),
             ),
+            if (error != null)
+              Text(
+                habitErrorMessage(error!),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             DialogActionBar(
               children: [
                 TextButton(
                   onPressed: busy ? null : () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel', '取消')),
                 ),
                 FilledButton(
                   onPressed: busy ? null : _save,
                   child: Text(
-                    widget.habit == null ? 'Create habit' : 'Save habit',
+                    widget.habit == null
+                        ? tr('Create habit', '创建习惯')
+                        : tr('Save habit', '保存习惯'),
                   ),
                 ),
               ],

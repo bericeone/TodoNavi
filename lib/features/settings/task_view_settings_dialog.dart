@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/task_view_preferences.dart';
 import '../../domain/settings_history.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/settings_history_scope.dart';
 
 class TaskViewSettingsDialog extends ConsumerStatefulWidget {
@@ -38,7 +39,11 @@ class _TaskViewSettingsDialogState
       history.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save setting: $failure')),
+          SnackBar(
+            content: Text(
+              tr('Could not save setting: $failure', '无法保存设置：$failure'),
+            ),
+          ),
         );
       }
     } finally {
@@ -60,7 +65,7 @@ class _TaskViewSettingsDialogState
       undo: () => travel(false),
       redo: () => travel(true),
       child: AlertDialog(
-        title: const Text('Task display and defaults'),
+        title: Text(tr('Task display and defaults', '任务显示与默认值')),
         scrollable: true,
         content: SizedBox(
           width: 430,
@@ -70,17 +75,17 @@ class _TaskViewSettingsDialogState
             children: [
               AnchoredSelectField<NewTaskPlannedDay>(
                 initialValue: preferences.newTaskPlannedDay,
-                decoration: const InputDecoration(
-                  labelText: 'New task planned day',
+                decoration: InputDecoration(
+                  labelText: tr('New task planned day', '新建任务默认计划日期'),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: NewTaskPlannedDay.today,
-                    child: Text('Today'),
+                    child: Text(tr('Today', '今天')),
                   ),
                   DropdownMenuItem(
                     value: NewTaskPlannedDay.noDate,
-                    child: Text('No Date'),
+                    child: Text(tr('No Date', '无日期')),
                   ),
                 ],
                 onChanged: (value) {
@@ -91,18 +96,26 @@ class _TaskViewSettingsDialogState
               ),
               const SizedBox(height: 16),
               SwitchListTile(
-                title: const Text('Keep completed tasks visible'),
-                subtitle: const Text(
-                  'Show them faded at the bottom of eligible lists.',
+                title: Text(
+                  tr('Keep completed tasks visible', '保持已完成任务可见'),
+                ),
+                subtitle: Text(
+                  tr(
+                    'Show them faded at the bottom of eligible lists.',
+                    '在适用列表底部以淡化样式显示已完成任务。',
+                  ),
                 ),
                 value: preferences.keepCompletedVisible,
                 onChanged: (value) =>
                     save(preferences.copyWith(keepCompletedVisible: value)),
               ),
               SwitchListTile(
-                title: const Text('Inline spelling'),
-                subtitle: const Text(
-                  'Underline likely misspellings using the local Windows English dictionary.',
+                title: Text(tr('Inline spelling', '行内拼写检查')),
+                subtitle: Text(
+                  tr(
+                    'Underline likely misspellings using the local Windows English dictionary.',
+                    '使用本地 Windows 英语词典为疑似拼写错误添加下划线。',
+                  ),
                 ),
                 value: preferences.spellCheckEnabled,
                 onChanged: (value) =>
@@ -112,17 +125,22 @@ class _TaskViewSettingsDialogState
               AnchoredSelectField<CompositionTextDisplay>(
                 key: ValueKey(preferences.compositionTextDisplay),
                 initialValue: preferences.compositionTextDisplay,
-                decoration: const InputDecoration(
-                  labelText: 'Checklist and subtask text',
+                decoration: InputDecoration(
+                  labelText: tr('Checklist and subtask text', '检查项与子任务文本显示'),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: CompositionTextDisplay.full,
-                    child: Text('Show full text'),
+                    child: Text(tr('Show full text', '显示完整文本')),
                   ),
                   DropdownMenuItem(
                     value: CompositionTextDisplay.compact,
-                    child: Text('Compact (two lines, expandable)'),
+                    child: Text(
+                      tr(
+                        'Compact (two lines, expandable)',
+                        '紧凑（最多两行，可展开）',
+                      ),
+                    ),
                   ),
                 ],
                 onChanged: (value) {
@@ -136,18 +154,18 @@ class _TaskViewSettingsDialogState
         ),
         actions: [
           IconButton(
-            tooltip: 'Undo setting (Ctrl+Z)',
+            tooltip: tr('Undo setting (Ctrl+Z)', '撤销设置 (Ctrl+Z)'),
             onPressed: history.canUndo ? () => travel(false) : null,
             icon: const Icon(Icons.undo),
           ),
           IconButton(
-            tooltip: 'Redo setting (Ctrl+Shift+Z)',
+            tooltip: tr('Redo setting (Ctrl+Shift+Z)', '重做设置 (Ctrl+Shift+Z)'),
             onPressed: history.canRedo ? () => travel(true) : null,
             icon: const Icon(Icons.redo),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Done'),
+            child: Text(tr('Done', '完成')),
           ),
         ],
       ),

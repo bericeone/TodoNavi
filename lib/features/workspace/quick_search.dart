@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
+import '../../l10n/app_locale.dart';
 
 class QuickSearchDialog extends ConsumerStatefulWidget {
   const QuickSearchDialog({super.key});
@@ -32,7 +33,7 @@ class _QuickSearchDialogState extends ConsumerState<QuickSearchDialog> {
         matches.add(
           _SearchMatch(
             title: category.name,
-            subtitle: 'Category',
+            subtitle: tr('Category', '分类'),
             icon: Icons.folder_outlined,
             rank: category.name.toLowerCase().startsWith(needle) ? 0 : 2,
             open: () =>
@@ -46,7 +47,8 @@ class _QuickSearchDialogState extends ConsumerState<QuickSearchDialog> {
         matches.add(
           _SearchMatch(
             title: project.name,
-            subtitle: 'Project · ${categories[project.categoryId]?.name ?? ''}',
+            subtitle:
+                '${tr('Project', '项目')} · ${categories[project.categoryId]?.name ?? ''}',
             icon: Icons.folder_open_outlined,
             rank: project.name.toLowerCase().startsWith(needle) ? 0 : 2,
             open: () =>
@@ -65,12 +67,13 @@ class _QuickSearchDialogState extends ConsumerState<QuickSearchDialog> {
         _SearchMatch(
           title: task.title,
           subtitle: [
-            task.isOpen ? 'Task' : 'Closed task',
+            task.isOpen ? tr('Task', '任务') : tr('Closed task', '已结束任务'),
             if (project.isNotEmpty)
               project
             else if (category.isNotEmpty)
               category,
-            if (task.scheduledDate != null) 'Plan ${task.scheduledDate}',
+            if (task.scheduledDate != null)
+              tr('Plan ${task.scheduledDate}', '计划 ${task.scheduledDate}'),
           ].join(' · '),
           icon: task.isOpen ? Icons.check_box_outline_blank : Icons.task_alt,
           rank: title.startsWith(needle)
@@ -118,9 +121,12 @@ class _QuickSearchDialogState extends ConsumerState<QuickSearchDialog> {
                 autofocus: true,
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
-                  labelText: 'Search tasks, categories, and projects',
+                  labelText: tr(
+                    'Search tasks, categories, and projects',
+                    '搜索任务、分类和项目',
+                  ),
                   suffixIcon: IconButton(
-                    tooltip: 'Close search',
+                    tooltip: tr('Close search', '关闭搜索'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -133,9 +139,16 @@ class _QuickSearchDialogState extends ConsumerState<QuickSearchDialog> {
               const SizedBox(height: 8),
               Expanded(
                 child: query.text.trim().isEmpty
-                    ? const Center(child: Text('Type to find a task or place.'))
+                    ? Center(
+                        child: Text(
+                          tr(
+                            'Type to find a task or place.',
+                            '输入关键字以查找任务、分类或项目。',
+                          ),
+                        ),
+                      )
                     : matches.isEmpty
-                    ? const Center(child: Text('No matches.'))
+                    ? Center(child: Text(tr('No matches.', '没有匹配结果。')))
                     : ListView.builder(
                         itemCount: matches.length,
                         itemBuilder: (context, index) {

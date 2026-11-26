@@ -1,6 +1,8 @@
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
+
 const eventColors = <(String, int)>[
   ('Indigo', 0xFF5365B5),
   ('Purple', 0xFF7E57C2),
@@ -12,10 +14,22 @@ const eventColors = <(String, int)>[
   ('Coral', 0xFFB45A44),
 ];
 
+String eventColorNameLabel(String name) => switch (name) {
+  'Indigo' => tr('Indigo', '靛蓝'),
+  'Purple' => tr('Purple', '紫罗兰'),
+  'Teal' => tr('Teal', '青绿'),
+  'Amber' => tr('Amber', '琥珀'),
+  'Rose' => tr('Rose', '玫红'),
+  'Ocean' => tr('Ocean', '海蓝'),
+  'Olive' => tr('Olive', '橄榄绿'),
+  'Coral' => tr('Coral', '珊瑚橙'),
+  _ => name,
+};
+
 String eventColorLabel(int? value) {
-  if (value == null) return 'Inherited default';
+  if (value == null) return tr('Inherited default', '继承默认');
   for (final color in eventColors) {
-    if (color.$2 == value) return color.$1;
+    if (color.$2 == value) return eventColorNameLabel(color.$1);
   }
   return '#${(value & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }
@@ -59,7 +73,7 @@ class _EventColorDialogState extends State<_EventColorDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Custom event color'),
+    title: Text(tr('Custom event color', '自定义事件颜色')),
     content: SizedBox(
       width: 350,
       height: 385,
@@ -76,24 +90,27 @@ class _EventColorDialogState extends State<_EventColorDialog> {
           const SizedBox(height: 12),
           SegmentedButton<ColorPickerType>(
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: ColorPickerType.primary,
                 label: SizedBox(
                   width: 65,
-                  child: Center(child: Text('Primary')),
+                  child: Center(child: Text(tr('Primary', '主色'))),
                 ),
               ),
               ButtonSegment(
                 value: ColorPickerType.accent,
                 label: SizedBox(
                   width: 65,
-                  child: Center(child: Text('Accent')),
+                  child: Center(child: Text(tr('Accent', '强调色'))),
                 ),
               ),
               ButtonSegment(
                 value: ColorPickerType.wheel,
-                label: SizedBox(width: 65, child: Center(child: Text('Wheel'))),
+                label: SizedBox(
+                  width: 65,
+                  child: Center(child: Text(tr('Wheel', '色轮'))),
+                ),
               ),
             ],
             selected: {picker},
@@ -130,9 +147,11 @@ class _EventColorDialogState extends State<_EventColorDialog> {
             controller: hex,
             maxLength: 7,
             decoration: InputDecoration(
-              labelText: 'HEX color',
+              labelText: tr('HEX color', 'HEX 颜色值'),
               hintText: '#RRGGBB',
-              errorText: valid ? null : 'Enter a six-digit HEX color',
+              errorText: valid
+                  ? null
+                  : tr('Enter a six-digit HEX color', '请输入 6 位十六进制颜色代码'),
             ),
             onChanged: (value) => setState(() {
               valid = RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(value);
@@ -149,13 +168,13 @@ class _EventColorDialogState extends State<_EventColorDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel', '取消')),
       ),
       FilledButton(
         onPressed: valid
             ? () => Navigator.pop(context, preview.toARGB32())
             : null,
-        child: const Text('Use color'),
+        child: Text(tr('Use color', '使用此颜色')),
       ),
     ],
   );

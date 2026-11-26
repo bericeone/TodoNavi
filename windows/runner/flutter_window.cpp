@@ -142,8 +142,8 @@ void ShowFileDialog(
     return;
   }
   COMDLG_FILTERSPEC filter = settings_json
-      ? COMDLG_FILTERSPEC{L"Todorbit settings (*.json)", L"*.json"}
-      : COMDLG_FILTERSPEC{L"SQLite database (*.sqlite)", L"*.sqlite"};
+      ? COMDLG_FILTERSPEC{L"Todorbit \u8BBE\u7F6E (*.json)", L"*.json"}
+      : COMDLG_FILTERSPEC{L"SQLite \u6570\u636E\u5E93 (*.sqlite)", L"*.sqlite"};
   if ((!any_file && !folder) || settings_json) status = dialog->SetFileTypes(1, &filter);
   if (SUCCEEDED(status)) {
     DWORD options = 0;

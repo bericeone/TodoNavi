@@ -93,15 +93,19 @@ class GoalProgressEntry {
   final DateTime createdAt;
 }
 
+enum GoalLinkedKind { task, habit }
+
 class GoalLinkedEvent {
   const GoalLinkedEvent({
     required this.sourceId,
-    required this.label,
+    required this.kind,
+    required this.title,
     required this.localDate,
     required this.units,
   });
   final String sourceId;
-  final String label;
+  final GoalLinkedKind kind;
+  final String title;
   final String localDate;
   final double units;
 }

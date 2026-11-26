@@ -13,6 +13,7 @@ import '../shared/text_prompt_dialog.dart';
 import '../../app/app_controller.dart';
 import '../../domain/appearance.dart';
 import '../../domain/settings_history.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/settings_history_scope.dart';
 import '../workspace/windows_resource_dialog.dart';
 
@@ -82,10 +83,15 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
   }
 
   Future<void> savePreset() async {
-    final name = await askText('Save as preset');
+    final name = await askText(tr('Save as preset', '保存为预设'));
     if (name == null || name.isEmpty) return;
     if (draft.presets.containsKey(name)) {
-      setState(() => message = 'A preset with that name already exists.');
+      setState(
+        () => message = tr(
+          'A preset with that name already exists.',
+          '已存在同名预设。',
+        ),
+      );
       return;
     }
     setState(
@@ -95,40 +101,56 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
 
   Future<void> transfer(bool import) async {
     final path = await askText(
-      import ? 'Import theme JSON path' : 'Export theme JSON path',
+      import
+          ? tr('Import theme JSON path', '导入主题 JSON 文件路径')
+          : tr('Export theme JSON path', '导出主题 JSON 文件路径'),
     );
     if (path == null || path.isEmpty) return;
     try {
       final file = File(path);
       if (import) {
         if (await file.length() > 65536) {
-          throw const FormatException('Theme file is too large');
+          throw FormatException(tr('Theme file is too large', '主题文件过大'));
         }
         final value = ThemeCustomization.fromJson(
           jsonDecode(await file.readAsString()),
         );
         setState(() {
           draft = value;
-          message = 'Theme imported. Save changes to apply it.';
+          message = tr(
+            'Theme imported. Save changes to apply it.',
+            '主题已导入，保存更改后生效。',
+          );
         });
       } else {
         if (await file.exists()) {
-          throw const FormatException('File already exists');
+          throw FormatException(tr('File already exists', '文件已存在'));
         }
         await file.writeAsString(
           const JsonEncoder.withIndent('  ').convert(draft.toJson()),
           flush: true,
         );
-        setState(() => message = 'Theme exported.');
+        setState(() => message = tr('Theme exported.', '主题已导出。'));
       }
     } catch (error) {
-      setState(() => message = 'Theme file: $error');
+      setState(() => message = tr('Theme file: $error', '主题文件错误：$error'));
     }
   }
 
-  static String _label(String key) => key
-      .replaceAllMapped(RegExp(r'([A-Z])'), (match) => ' ${match[0]}')
-      .replaceFirstMapped(RegExp('^.'), (match) => match[0]!.toUpperCase());
+  static String _label(String key) => switch (key) {
+    'background' => tr('Background', '背景色'),
+    'surface' => tr('Surface', '卡片与表面色'),
+    'accent' => tr('Accent', '强调色'),
+    'primaryText' => tr('Primary Text', '主要文字'),
+    'secondaryText' => tr('Secondary Text', '次要文字'),
+    'border' => tr('Border', '边框色'),
+    'success' => tr('Success', '成功状态色'),
+    'warning' => tr('Warning', '警告状态色'),
+    'error' => tr('Error', '错误状态色'),
+    _ => key
+        .replaceAllMapped(RegExp(r'([A-Z])'), (match) => ' ${match[0]}')
+        .replaceFirstMapped(RegExp('^.'), (match) => match[0]!.toUpperCase()),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +159,7 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
       undo: () => travel(false),
       redo: () => travel(true),
       child: AlertDialog(
-        title: const Text('Customize Theme'),
+        title: Text(tr('Customize Theme', '自定义主题')),
         content: SizedBox(
           width: 560,
           height: 560,
@@ -149,15 +171,17 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                         360 * MediaQuery.textScalerOf(context).scale(1)
                     ? AnchoredSelectField<bool>(
                         initialValue: dark,
-                        decoration: const InputDecoration(labelText: 'Palette'),
-                        items: const [
+                        decoration: InputDecoration(
+                          labelText: tr('Palette', '配色模式'),
+                        ),
+                        items: [
                           DropdownMenuItem(
                             value: false,
-                            child: Text('Light Mode'),
+                            child: Text(tr('Light Mode', '浅色模式')),
                           ),
                           DropdownMenuItem(
                             value: true,
-                            child: Text('Dark Mode'),
+                            child: Text(tr('Dark Mode', '深色模式')),
                           ),
                         ],
                         onChanged: (value) {
@@ -166,12 +190,15 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       )
                     : SegmentedButton<bool>(
                         showSelectedIcon: false,
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: false,
-                            label: Text('Light Mode'),
+                            label: Text(tr('Light Mode', '浅色模式')),
                           ),
-                          ButtonSegment(value: true, label: Text('Dark Mode')),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(tr('Dark Mode', '深色模式')),
+                          ),
                         ],
                         selected: {dark},
                         onSelectionChanged: (value) =>
@@ -196,9 +223,12 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       ),
                     const Divider(),
                     ListTile(
-                      title: const Text('Preview task'),
-                      subtitle: const Text(
-                        'Your colors update here before saving.',
+                      title: Text(tr('Preview task', '任务预览')),
+                      subtitle: Text(
+                        tr(
+                          'Your colors update here before saving.',
+                          '保存前可在此实时预览配色效果。',
+                        ),
                       ),
                       tileColor: palette['surface'],
                       textColor: palette['primaryText'],
@@ -209,7 +239,10 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       Padding(
                         padding: const EdgeInsets.all(8),
                         child: Text(
-                          'Contrast warning: primary text on surface is ${contrast.toStringAsFixed(1)}:1; aim for at least 4.5:1.',
+                          tr(
+                            'Contrast warning: primary text on surface is ${contrast.toStringAsFixed(1)}:1; aim for at least 4.5:1.',
+                            '对比度警告：表面上的主要文字对比度为 ${contrast.toStringAsFixed(1)}:1，建议至少达到 4.5:1。',
+                          ),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -222,27 +255,31 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                           onPressed: () => update(
                             dark ? ThemePalette.dusk : ThemePalette.ocean,
                           ),
-                          child: Text(dark ? 'Try Dusk' : 'Try Ocean'),
+                          child: Text(
+                            dark
+                                ? tr('Try Dusk', '试用暮色主题')
+                                : tr('Try Ocean', '试用海洋主题'),
+                          ),
                         ),
                         TextButton(
                           onPressed: () => update(defaults),
-                          child: const Text('Reset this mode'),
+                          child: Text(tr('Reset this mode', '重置当前模式')),
                         ),
                         TextButton(
                           onPressed: () => setState(
                             () => draft = const ThemeCustomization(),
                           ),
-                          child: const Text('Reset all themes'),
+                          child: Text(tr('Reset all themes', '重置全部主题')),
                         ),
                         TextButton(
                           onPressed: savePreset,
-                          child: const Text('Save as preset'),
+                          child: Text(tr('Save as preset', '保存为预设')),
                         ),
                       ],
                     ),
                     for (final entry in draft.presets.entries)
                       ListTile(
-                        title: Text(entry.key),
+                        title: Text(presetDisplayLabel(entry.key)),
                         onTap: () => update(entry.value),
                         trailing: PopupMenuButton<String>(
                           onSelected: (action) async {
@@ -256,11 +293,14 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                                 action == 'duplicate') {
                               final name = await askText(
                                 action == 'rename'
-                                    ? 'Rename preset'
-                                    : 'Duplicate preset',
+                                    ? tr('Rename preset', '重命名预设')
+                                    : tr('Duplicate preset', '复制预设'),
                                 initial: action == 'rename'
                                     ? entry.key
-                                    : '${entry.key} copy',
+                                    : tr(
+                                        '${entry.key} copy',
+                                        '${entry.key} 副本',
+                                      ),
                               );
                               if (name == null ||
                                   name.isEmpty ||
@@ -275,18 +315,18 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                               });
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'duplicate',
-                              child: Text('Duplicate'),
+                              child: Text(tr('Duplicate', '复制')),
                             ),
                             PopupMenuItem(
                               value: 'rename',
-                              child: Text('Rename'),
+                              child: Text(tr('Rename', '重命名')),
                             ),
                             PopupMenuItem(
                               value: 'delete',
-                              child: Text('Delete'),
+                              child: Text(tr('Delete', '删除')),
                             ),
                           ],
                         ),
@@ -296,11 +336,11 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       children: [
                         TextButton(
                           onPressed: () => transfer(true),
-                          child: const Text('Import JSON'),
+                          child: Text(tr('Import JSON', '导入 JSON')),
                         ),
                         TextButton(
                           onPressed: () => transfer(false),
-                          child: const Text('Export JSON'),
+                          child: Text(tr('Export JSON', '导出 JSON')),
                         ),
                       ],
                     ),
@@ -312,7 +352,9 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                     if (draft.author != null)
                       ListTile(
                         dense: true,
-                        title: Text('Theme by ${draft.author}'),
+                        title: Text(
+                          tr('Theme by ${draft.author}', '主题作者：${draft.author}'),
+                        ),
                         trailing: draft.authorProfile == null
                             ? null
                             : const Icon(Icons.open_in_new),
@@ -325,15 +367,19 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                                   );
                                 } catch (error) {
                                   setState(
-                                    () => message =
-                                        'Could not open profile: $error',
+                                    () => message = tr(
+                                      'Could not open profile: $error',
+                                      '无法打开作者主页：$error',
+                                    ),
                                   );
                                 }
                               },
                       ),
                     const Divider(),
                     SwitchListTile(
-                      title: const Text('Compact task and control spacing'),
+                      title: Text(
+                        tr('Compact task and control spacing', '紧凑任务与控件间距'),
+                      ),
                       value: draft.compact,
                       onChanged: (value) => setState(
                         () => draft = draft.copyWith(compact: value),
@@ -341,7 +387,10 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                     ),
                     ListTile(
                       title: Text(
-                        'Text scale · ${(draft.textScale * 100).round()}%',
+                        tr(
+                          'Text scale · ${(draft.textScale * 100).round()}%',
+                          '文字缩放 · ${(draft.textScale * 100).round()}%',
+                        ),
                       ),
                       subtitle: Slider(
                         onChangeStart: (_) => history.begin(draft),
@@ -356,7 +405,12 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       ),
                     ),
                     ListTile(
-                      title: Text('Sidebar width · ${draft.sidebarWidth}px'),
+                      title: Text(
+                        tr(
+                          'Sidebar width · ${draft.sidebarWidth}px',
+                          '侧边栏宽度 · ${draft.sidebarWidth}px',
+                        ),
+                      ),
                       subtitle: Slider(
                         onChangeStart: (_) => history.begin(draft),
                         onChangeEnd: (_) => setState(() => history.end(draft)),
@@ -377,31 +431,31 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                         vertical: 12,
                       ),
                       child: AnchoredSelectField<String>(
-                        decoration: const InputDecoration(
-                          labelText: 'Opening screen',
+                        decoration: InputDecoration(
+                          labelText: tr('Opening screen', '启动默认页面'),
                         ),
                         key: ValueKey(draft.openingScreen),
                         initialValue: draft.openingScreen,
-                        items: const [
+                        items: [
                           DropdownMenuItem(
                             value: 'today',
-                            child: Text('Today'),
+                            child: Text(tr('Today', '今天')),
                           ),
                           DropdownMenuItem(
                             value: 'inbox',
-                            child: Text('Inbox'),
+                            child: Text(tr('Inbox', '收集箱')),
                           ),
                           DropdownMenuItem(
                             value: 'calendar',
-                            child: Text('Calendar'),
+                            child: Text(tr('Calendar', '日历')),
                           ),
                           DropdownMenuItem(
                             value: 'habits',
-                            child: Text('Habits'),
+                            child: Text(tr('Habits', '习惯')),
                           ),
                           DropdownMenuItem(
                             value: 'goals',
-                            child: Text('Goals'),
+                            child: Text(tr('Goals', '目标')),
                           ),
                         ],
                         onChanged: (value) {
@@ -420,17 +474,23 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                         vertical: 12,
                       ),
                       child: AnchoredSelectField<String>(
-                        decoration: const InputDecoration(
-                          labelText: 'Default calendar view',
+                        decoration: InputDecoration(
+                          labelText: tr('Default calendar view', '默认日历视图'),
                         ),
                         key: ValueKey(draft.calendarDefaultView),
                         initialValue: draft.calendarDefaultView,
-                        items: const [
-                          DropdownMenuItem(value: 'day', child: Text('Day')),
-                          DropdownMenuItem(value: 'week', child: Text('Week')),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'day',
+                            child: Text(tr('Day', '日')),
+                          ),
+                          DropdownMenuItem(
+                            value: 'week',
+                            child: Text(tr('Week', '周')),
+                          ),
                           DropdownMenuItem(
                             value: 'month',
-                            child: Text('Month'),
+                            child: Text(tr('Month', '月')),
                           ),
                         ],
                         onChanged: (value) {
@@ -445,17 +505,22 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       ),
                     ),
                     SwitchListTile(
-                      title: const Text('Reduce motion'),
-                      subtitle: const Text('Use fewer interface animations'),
+                      title: Text(tr('Reduce motion', '减少动态效果')),
+                      subtitle: Text(
+                        tr('Use fewer interface animations', '减少界面过渡动画'),
+                      ),
                       value: draft.reducedMotion,
                       onChanged: (value) => setState(
                         () => draft = draft.copyWith(reducedMotion: value),
                       ),
                     ),
-                    const ListTile(
-                      title: Text('Widget appearance'),
+                    ListTile(
+                      title: Text(tr('Widget appearance', '小组件外观')),
                       subtitle: Text(
-                        'Configure each widget’s surfaces, opacity and borders in Settings > Widget.',
+                        tr(
+                          'Configure each widget’s surfaces, opacity and borders in Settings > Widget.',
+                          '请在“设置 > 桌面小组件”中分别配置各小组件的表面颜色、透明度与边框。',
+                        ),
                       ),
                     ),
                   ],
@@ -466,18 +531,18 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Undo setting (Ctrl+Z)',
+            tooltip: tr('Undo setting (Ctrl+Z)', '撤销设置 (Ctrl+Z)'),
             onPressed: history.canUndo ? () => travel(false) : null,
             icon: const Icon(Icons.undo),
           ),
           IconButton(
-            tooltip: 'Redo setting (Ctrl+Shift+Z)',
+            tooltip: tr('Redo setting (Ctrl+Shift+Z)', '重做设置 (Ctrl+Shift+Z)'),
             onPressed: history.canRedo ? () => travel(true) : null,
             icon: const Icon(Icons.redo),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () async {
@@ -485,10 +550,15 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                 await ref.read(appControllerProvider).saveCustomization(draft);
                 if (context.mounted) Navigator.pop(context);
               } catch (error) {
-                setState(() => message = 'Could not save theme: $error');
+                setState(
+                  () => message = tr(
+                    'Could not save theme: $error',
+                    '无法保存主题：$error',
+                  ),
+                );
               }
             },
-            child: const Text('Save changes'),
+            child: Text(tr('Save changes', '保存更改')),
           ),
         ],
       ),

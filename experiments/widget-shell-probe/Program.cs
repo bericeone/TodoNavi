@@ -73,7 +73,7 @@ if (args.Length >= 1 && args[0] is "--widget" or "--widget-command") {
       initialCommand == "toggle" ? "show" : initialCommand == "calendar-toggle" ? "calendar-show" : initialCommand));
   } catch (Exception error) {
     Console.Error.WriteLine(error);
-    MessageBox.Show(error.Message, "Todorbit widget",
+    MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
       MessageBoxButtons.OK, MessageBoxIcon.Error);
     Environment.ExitCode = 1;
   }
@@ -102,6 +102,7 @@ if (args.Length >= 1 && args[0] is
   return;
 }
 if (args is ["--lifecycle-self-test"]) {
+  WidgetLoc.OverrideLanguage = "en";
   ApplicationConfiguration.Initialize();
   try { if(!LifeManagerWidgetSelfTest.TestWidgetLifecycle()) Environment.ExitCode=3; }
   catch(Exception error) { Console.Error.WriteLine(error);Environment.ExitCode=1; }
@@ -113,6 +114,7 @@ if (args is ["--capture-widgets",var previewDirectory]) {
   return;
 }
 if (args is ["--self-test"]) {
+  WidgetLoc.OverrideLanguage = "en";
   ApplicationConfiguration.Initialize();
   try {
     LifeManagerWidgetSelfTest.Run();

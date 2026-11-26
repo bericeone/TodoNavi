@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../app/privacy_manager.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/settings_section.dart';
 
 final privacyManagerProvider = ChangeNotifierProvider<PrivacyManager>((ref) {
@@ -42,14 +43,20 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         final delay = manager.retryDelay;
         setState(
           () => error = delay == null
-              ? 'Incorrect PIN.'
-              : 'Too many attempts. Try again in ${delay.inSeconds + 1} seconds.',
+              ? tr('Incorrect PIN.', 'PIN 码不正确。')
+              : tr(
+                  'Too many attempts. Try again in ${delay.inSeconds + 1} seconds.',
+                  '尝试次数过多，请在 ${delay.inSeconds + 1} 秒后重试。',
+                ),
         );
       }
     } catch (_) {
       if (mounted) {
         setState(
-          () => error = 'Unlock failed. Check privacy settings and try again.',
+          () => error = tr(
+            'Unlock failed. Check privacy settings and try again.',
+            '解锁失败，请检查隐私设置后重试。',
+          ),
         );
       }
     } finally {
@@ -71,7 +78,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               const Icon(Icons.lock_outline, size: 42),
               const SizedBox(height: 16),
               Text(
-                'Todorbit is locked',
+                tr('Todorbit is locked', 'Todorbit 已锁定'),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),
@@ -81,7 +88,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 obscureText: true,
                 keyboardType: TextInputType.number,
                 maxLength: 12,
-                decoration: const InputDecoration(labelText: 'PIN'),
+                decoration: InputDecoration(labelText: tr('PIN', 'PIN 码')),
                 onSubmitted: (_) => unlock(),
               ),
               if (error != null)
@@ -92,11 +99,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: busy ? null : unlock,
-                child: const Text('Unlock'),
+                child: Text(tr('Unlock', '解锁')),
               ),
               const SizedBox(height: 16),
-              const SettingsHelperText(
-                'Forgot your PIN? Close Todorbit, then use Settings > Data profile to locate privacy-settings.json and rename that file. This resets only app lock; your database remains intact. App lock protects the UI, not files accessible through your Windows account.',
+              SettingsHelperText(
+                tr(
+                  'Forgot your PIN? Close Todorbit, then use Settings > Data profile to locate privacy-settings.json and rename that file. This resets only app lock; your database remains intact. App lock protects the UI, not files accessible through your Windows account.',
+                  '忘记 PIN 码？请关闭 Todorbit，前往“设置 > 数据配置与存储位置”找到 privacy-settings.json 并重命名该文件。此操作仅重置应用锁，数据库内容完好无损。应用锁仅保护界面访问，不会加密您 Windows 账户下可直接访问的本地文件。',
+                ),
               ),
             ],
           ),
@@ -151,7 +161,7 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
     final manager = ref.watch(privacyManagerProvider);
     final settings = manager.settings;
     return AlertDialog(
-      title: const Text('Privacy and app lock'),
+      title: Text(tr('Privacy and app lock', '隐私与应用锁')),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -159,18 +169,27 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SettingsHelperText(
-                'App lock hides Todorbit content in the app and native widget. It does not encrypt the SQLite database or protect files from someone with access to your Windows account.',
+              SettingsHelperText(
+                tr(
+                  'App lock hides Todorbit content in the app and native widget. It does not encrypt the SQLite database or protect files from someone with access to your Windows account.',
+                  '应用锁可在主程序与桌面原生小组件中隐藏 Todorbit 内容，但不会加密 SQLite 数据库，也无法防止拥有当前 Windows 账户访问权限的人读取文件。',
+                ),
               ),
               const SizedBox(height: 12),
-              Text(settings.enabled ? 'App lock enabled' : 'App lock disabled'),
+              Text(
+                settings.enabled
+                    ? tr('App lock enabled', '应用锁已开启')
+                    : tr('App lock disabled', '应用锁未开启'),
+              ),
               const SizedBox(height: 12),
               if (settings.enabled) ...[
                 TextField(
                   controller: currentPin,
                   obscureText: true,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Current PIN'),
+                  decoration: InputDecoration(
+                    labelText: tr('Current PIN', '当前 PIN 码'),
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -181,8 +200,8 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                 maxLength: 12,
                 decoration: InputDecoration(
                   labelText: settings.enabled
-                      ? 'New PIN'
-                      : 'Set PIN (6–12 digits)',
+                      ? tr('New PIN', '新 PIN 码')
+                      : tr('Set PIN (6–12 digits)', '设置 PIN 码（6–12 位数字）'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -191,7 +210,9 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                 obscureText: true,
                 keyboardType: TextInputType.number,
                 maxLength: 12,
-                decoration: const InputDecoration(labelText: 'Confirm new PIN'),
+                decoration: InputDecoration(
+                  labelText: tr('Confirm new PIN', '确认新 PIN 码'),
+                ),
               ),
               const SizedBox(height: 8),
               if (!settings.enabled)
@@ -200,12 +221,12 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                       ? null
                       : () => run((manager) async {
                           if (newPin.text != confirmPin.text) {
-                            return 'PINs do not match.';
+                            return tr('PINs do not match.', '两次输入的 PIN 码不一致。');
                           }
                           await manager.setup(newPin.text);
-                          return 'App lock enabled.';
+                          return tr('App lock enabled.', '应用锁已开启。');
                         }),
-                  child: const Text('Enable app lock'),
+                  child: Text(tr('Enable app lock', '开启应用锁')),
                 ),
               if (settings.enabled) ...[
                 Wrap(
@@ -216,31 +237,34 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                           ? null
                           : () => run((manager) async {
                               if (newPin.text != confirmPin.text) {
-                                return 'PINs do not match.';
+                                return tr(
+                                  'PINs do not match.',
+                                  '两次输入的 PIN 码不一致。',
+                                );
                               }
                               return await manager.changePin(
                                     currentPin.text,
                                     newPin.text,
                                   )
-                                  ? 'PIN changed.'
-                                  : 'Incorrect PIN.';
+                                  ? tr('PIN changed.', 'PIN 码已修改。')
+                                  : tr('Incorrect PIN.', 'PIN 码不正确。');
                             }),
-                      child: const Text('Change PIN'),
+                      child: Text(tr('Change PIN', '修改 PIN 码')),
                     ),
                     OutlinedButton(
                       onPressed: busy
                           ? null
                           : () => run((manager) async {
                               return await manager.remove(currentPin.text)
-                                  ? 'App lock disabled.'
-                                  : 'Incorrect PIN.';
+                                  ? tr('App lock disabled.', '应用锁已关闭。')
+                                  : tr('Incorrect PIN.', 'PIN 码不正确。');
                             }),
-                      child: const Text('Remove app lock'),
+                      child: Text(tr('Remove app lock', '移除应用锁')),
                     ),
                   ],
                 ),
                 SwitchListTile(
-                  title: const Text('Lock on every launch'),
+                  title: Text(tr('Lock on every launch', '每次启动时锁定')),
                   value: settings.lockOnLaunch,
                   onChanged: busy
                       ? null
@@ -248,13 +272,18 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                           await manager.updateSettings(
                             settings.copyWith(lockOnLaunch: value),
                           );
-                          return 'Saved.';
+                          return tr('Saved.', '已保存。');
                         }),
                 ),
                 SwitchListTile(
-                  title: const Text('Lock when the app loses focus'),
-                  subtitle: const Text(
-                    'Locks on return after a Flutter lifecycle interruption.',
+                  title: Text(
+                    tr('Lock when the app loses focus', '应用失去焦点时锁定'),
+                  ),
+                  subtitle: Text(
+                    tr(
+                      'Locks on return after a Flutter lifecycle interruption.',
+                      '应用切换至后台或生命周期中断返回时自动锁定。',
+                    ),
                   ),
                   value: settings.lockOnInactive,
                   onChanged: busy
@@ -263,19 +292,19 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                           await manager.updateSettings(
                             settings.copyWith(lockOnInactive: value),
                           );
-                          return 'Saved.';
+                          return tr('Saved.', '已保存。');
                         }),
                 ),
                 AnchoredSelectField<int>(
                   initialValue: settings.inactivityMinutes,
-                  decoration: const InputDecoration(
-                    labelText: 'Lock after inactivity',
+                  decoration: InputDecoration(
+                    labelText: tr('Lock after inactivity', '无操作自动锁定'),
                   ),
                   items: const [1, 5, 15, 30, 60]
                       .map(
                         (value) => DropdownMenuItem(
                           value: value,
-                          child: Text('$value minutes'),
+                          child: Text(tr('$value minutes', '$value 分钟')),
                         ),
                       )
                       .toList(),
@@ -287,15 +316,20 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                               await manager.updateSettings(
                                 settings.copyWith(inactivityMinutes: value),
                               );
-                              return 'Saved.';
+                              return tr('Saved.', '已保存。');
                             });
                           }
                         },
                 ),
                 SwitchListTile(
-                  title: const Text('Suppress notifications while locked'),
-                  subtitle: const Text(
-                    'When off, locked notifications contain only a generic message.',
+                  title: Text(
+                    tr('Suppress notifications while locked', '锁定时隐藏通知提醒'),
+                  ),
+                  subtitle: Text(
+                    tr(
+                      'When off, locked notifications contain only a generic message.',
+                      '关闭此项时，锁定状态下的通知仅显示通用提示内容，不泄露具体任务。',
+                    ),
                   ),
                   value: settings.hideNotifications,
                   onChanged: busy
@@ -304,7 +338,7 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                           await manager.updateSettings(
                             settings.copyWith(hideNotifications: value),
                           );
-                          return 'Saved.';
+                          return tr('Saved.', '已保存。');
                         }),
                 ),
                 OutlinedButton.icon(
@@ -315,7 +349,7 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
                           manager.lock();
                         },
                   icon: const Icon(Icons.lock_outline),
-                  label: const Text('Lock now'),
+                  label: Text(tr('Lock now', '立即锁定')),
                 ),
               ],
               if (message != null)
@@ -330,7 +364,7 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
       actions: [
         TextButton(
           onPressed: busy ? null : () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(tr('Close', '关闭')),
         ),
       ],
     );

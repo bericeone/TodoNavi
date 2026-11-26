@@ -46,7 +46,7 @@ internal sealed class LifeManagerWidget : Form {
     if (hostMode == WidgetHostMode.LegacyReparent) {
       (shellParent, shellPosition) = ResolveDesktopIconHost();
     }
-    Text = "Todorbit Desktop Widget";
+    Text = WidgetLoc.Tr("Todorbit Desktop Widget", "Todorbit 桌面小组件");
     FormBorderStyle = hostMode == WidgetHostMode.Standalone
       ? FormBorderStyle.FixedSingle
       : FormBorderStyle.None;
@@ -56,7 +56,7 @@ internal sealed class LifeManagerWidget : Form {
     ForeColor = palette.Foreground;
     ShowInTaskbar = hostMode == WidgetHostMode.Standalone;
     MaximizeBox = false;
-    Font = new Font("Segoe UI", 9.5f);
+    Font = new Font(WidgetLoc.FontFamily, 9.5f);
     Padding = new Padding(16);
     SetStyle(ControlStyles.UserPaint |
       ControlStyles.AllPaintingInWmPaint |
@@ -65,20 +65,22 @@ internal sealed class LifeManagerWidget : Form {
 
     var header = new Label {
       Text = "Todorbit",
-      Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold),
+      Font = new Font(WidgetLoc.SemiboldFontFamily, 15, FontStyle.Bold),
       ForeColor = palette.Foreground,
       Location = new Point(16, 14),
       Size = new Size(170, 30),
     };
     var date = new Label {
-      Text = DateTime.Now.ToString("dddd, MMM d"),
+      Text = WidgetLoc.IsZh
+        ? DateTime.Now.ToString("M月d日 dddd", WidgetLoc.Culture)
+        : DateTime.Now.ToString("dddd, MMM d", WidgetLoc.Culture),
       ForeColor = palette.Muted,
       Location = new Point(17, 44),
       Size = new Size(180, 22),
     };
-    ConfigureHeaderButton(refreshButton, "Refresh", 190, 64, palette);
-    ConfigureHeaderButton(openButton, "Open", 258, 48, palette);
-    ConfigureHeaderButton(closeButton, "Close", 310, 50, palette);
+    ConfigureHeaderButton(refreshButton, WidgetLoc.Tr("Refresh", "刷新"), 190, 64, palette);
+    ConfigureHeaderButton(openButton, WidgetLoc.Tr("Open", "打开"), 258, 48, palette);
+    ConfigureHeaderButton(closeButton, WidgetLoc.Tr("Close", "关闭"), 310, 50, palette);
     refreshButton.Click += (_, _) => RefreshTasks();
     openButton.Click += (_, _) => OpenMainApp();
     closeButton.Click += (_, _) => Close();
@@ -91,20 +93,20 @@ internal sealed class LifeManagerWidget : Form {
     taskList.BackColor = palette.Panel;
     taskList.Padding = new Padding(7);
 
-    addButton.Text = "+  Add a task for today";
+    addButton.Text = WidgetLoc.Tr("+  Add a task for today", "+  添加今日任务");
     addButton.Location = new Point(16, 397);
     addButton.Size = new Size(344, 40);
     addButton.FlatStyle = FlatStyle.Flat;
     addButton.FlatAppearance.BorderColor = palette.AccentBorder;
     addButton.BackColor = palette.Accent;
     addButton.ForeColor = Color.White;
-    addButton.Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold);
+    addButton.Font = new Font(WidgetLoc.SemiboldFontFamily, 10, FontStyle.Bold);
     addButton.Click += (_, _) => OpenQuickAdd();
 
     status.Location = new Point(16, 439);
     status.Size = new Size(344, 18);
     status.ForeColor = palette.Muted;
-    status.Font = new Font("Segoe UI", 8);
+    status.Font = new Font(WidgetLoc.FontFamily, 8);
     status.TextAlign = ContentAlignment.MiddleCenter;
 
     Controls.AddRange([
@@ -118,8 +120,8 @@ internal sealed class LifeManagerWidget : Form {
     if (hostMode == WidgetHostMode.LegacyReparent &&
         !AttachToDesktopIconHostLegacy()) {
       MessageBox.Show(
-        "Explorer's desktop icon host was not available. The widget was not attached.",
-        "Todorbit widget", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        WidgetLoc.Tr("Explorer's desktop icon host was not available. The widget was not attached.", "资源管理器桌面图标宿主不可用，无法挂载小组件。"),
+        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"), MessageBoxButtons.OK, MessageBoxIcon.Error);
       Close();
       return;
     }
@@ -202,10 +204,10 @@ internal sealed class LifeManagerWidget : Form {
         }
         if (tasks.Count == 0) {
           taskList.Controls.Add(new Label {
-            Text = "Nothing due today\nYour Inbox is clear.",
+            Text = WidgetLoc.Tr("Nothing due today\nYour Inbox is clear.", "今天暂无到期任务\n收件箱已清空。"),
             TextAlign = ContentAlignment.MiddleCenter,
             ForeColor = palette.Muted,
-            Font = new Font("Segoe UI", 10),
+            Font = new Font(WidgetLoc.FontFamily, 10),
             Size = new Size(330, 260),
           });
         } else {
@@ -214,7 +216,9 @@ internal sealed class LifeManagerWidget : Form {
       } finally {
         taskList.ResumeLayout();
       }
-      status.Text = $"Updated {DateTime.Now:h:mm tt}";
+      status.Text = WidgetLoc.Tr(
+        $"Updated {DateTime.Now.ToString("h:mm tt", WidgetLoc.Culture)}",
+        $"更新于 {DateTime.Now.ToString("HH:mm", WidgetLoc.Culture)}");
       PresentChanges("tasks-refreshed");
     });
   }
@@ -230,7 +234,7 @@ internal sealed class LifeManagerWidget : Form {
       Size = new Size(24, 24),
       FlatStyle = FlatStyle.Flat,
       Cursor = Cursors.Hand,
-      AccessibleName = $"Complete {task.Title}",
+      AccessibleName = WidgetLoc.Tr($"Complete {task.Title}", $"完成 {task.Title}"),
     };
     var title = new Label {
       Text = task.Title,
@@ -265,7 +269,7 @@ internal sealed class LifeManagerWidget : Form {
     try {
       var path = ResolveMainApp();
       Process.Start(new ProcessStartInfo(path) { UseShellExecute = false });
-      status.Text = "Main app opened";
+      status.Text = WidgetLoc.Tr("Main app opened", "已打开主程序");
     } catch (Exception error) {
       ShowError(error.Message);
     }
@@ -277,8 +281,9 @@ internal sealed class LifeManagerWidget : Form {
     }
     var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
     if (File.Exists(sibling)) return sibling;
-    throw new FileNotFoundException(
-      "Pass --app-exe PATH when the main executable is not beside the widget.");
+    throw new FileNotFoundException(WidgetLoc.Tr(
+      "Pass --app-exe PATH when the main executable is not beside the widget.",
+      "当主程序不在小组件同级目录时，请通过 --app-exe PATH 指定路径。"));
   }
 
   private void RunAction(Action action) {
@@ -309,8 +314,8 @@ internal sealed class LifeManagerWidget : Form {
   }
 
   private void ShowError(string message) {
-    status.Text = "Action failed";
-    MessageBox.Show(message, "Todorbit widget",
+    status.Text = WidgetLoc.Tr("Action failed", "操作失败");
+    MessageBox.Show(message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
       MessageBoxButtons.OK, MessageBoxIcon.Error);
   }
 
@@ -323,7 +328,7 @@ internal sealed class LifeManagerWidget : Form {
     button.FlatAppearance.BorderSize = 0;
     button.BackColor = palette.Row;
     button.ForeColor = palette.Foreground;
-    button.Font = new Font("Segoe UI", 8);
+    button.Font = new Font(WidgetLoc.FontFamily, 8);
   }
 
 
@@ -347,7 +352,7 @@ internal sealed class QuickAddDialog : Form {
   internal string TaskTitle => editor.Text.Trim();
 
   internal QuickAddDialog(WidgetPalette palette) {
-    Text = "Quick Add - Todorbit";
+    Text = WidgetLoc.Tr("Quick Add - Todorbit", "快速添加 - Todorbit");
     FormBorderStyle = FormBorderStyle.FixedDialog;
     StartPosition = FormStartPosition.Manual;
     ClientSize = new Size(376, 142);
@@ -356,21 +361,21 @@ internal sealed class QuickAddDialog : Form {
     ShowInTaskbar = true;
     BackColor = palette.Background;
     ForeColor = palette.Foreground;
-    Font = new Font("Segoe UI", 9.5f);
+    Font = new Font(WidgetLoc.FontFamily, 9.5f);
 
     var label = new Label {
-      Text = "Add a task for today",
+      Text = WidgetLoc.Tr("Add a task for today", "添加今日任务"),
       Location = new Point(14, 13),
       Size = new Size(340, 22),
     };
     editor.Location = new Point(14, 40);
     editor.Size = new Size(346, 28);
-    editor.PlaceholderText = "What needs to be done?";
+    editor.PlaceholderText = WidgetLoc.Tr("What needs to be done?", "需要做什么？");
     editor.BackColor = palette.Panel;
     editor.ForeColor = palette.Foreground;
 
     var add = new Button {
-      Text = "Add task",
+      Text = WidgetLoc.Tr("Add task", "添加任务"),
       DialogResult = DialogResult.OK,
       Location = new Point(254, 88),
       Size = new Size(106, 36),
@@ -379,7 +384,7 @@ internal sealed class QuickAddDialog : Form {
       FlatStyle = FlatStyle.Flat,
     };
     var cancel = new Button {
-      Text = "Cancel",
+      Text = WidgetLoc.Tr("Cancel", "取消"),
       DialogResult = DialogResult.Cancel,
       Location = new Point(144, 88),
       Size = new Size(102, 36),

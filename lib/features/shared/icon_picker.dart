@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
+
 const builtInIcons = <String, IconData>{
   'task': Icons.task_alt_outlined,
   'school': Icons.school_outlined,
@@ -33,6 +35,40 @@ const builtInIcons = <String, IconData>{
   'build': Icons.build_outlined,
 };
 
+String _iconLabel(String key) => switch (key) {
+  'task' => tr('task', '任务'),
+  'school' => tr('school', '学习'),
+  'book' => tr('book', '阅读'),
+  'code' => tr('code', '编程'),
+  'work' => tr('work', '工作'),
+  'home' => tr('home', '家庭'),
+  'fitness' => tr('fitness', '健身'),
+  'music' => tr('music', '音乐'),
+  'travel' => tr('travel', '旅行'),
+  'shopping' => tr('shopping', '购物'),
+  'science' => tr('science', '科学'),
+  'calendar' => tr('calendar', '日历'),
+  'health' => tr('health', '健康'),
+  'folder' => tr('folder', '文件夹'),
+  'star' => tr('star', '星标'),
+  'energy' => tr('energy', '精力'),
+  'coffee' => tr('coffee', '咖啡'),
+  'heart' => tr('heart', '喜爱'),
+  'pets' => tr('pets', '宠物'),
+  'language' => tr('language', '语言'),
+  'group' => tr('group', '团队'),
+  'database' => tr('database', '数据'),
+  'draw' => tr('draw', '绘画'),
+  'money' => tr('money', '财务'),
+  'time' => tr('time', '时间'),
+  'camera' => tr('camera', '摄影'),
+  'food' => tr('food', '饮食'),
+  'garden' => tr('garden', '户外'),
+  'idea' => tr('idea', '灵感'),
+  'build' => tr('build', '工具'),
+  _ => key,
+};
+
 IconData iconForKey(String? key, IconData fallback) =>
     builtInIcons[key] ?? fallback;
 
@@ -45,11 +81,16 @@ Future<(bool, String?)> chooseBuiltInIcon(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, refresh) {
+        final q = query.toLowerCase().trim();
         final matches = builtInIcons.entries
-            .where((entry) => entry.key.contains(query.toLowerCase().trim()))
+            .where(
+              (entry) =>
+                  entry.key.contains(q) ||
+                  _iconLabel(entry.key).toLowerCase().contains(q),
+            )
             .toList();
         return AlertDialog(
-          title: const Text('Choose icon'),
+          title: Text(tr('Choose icon', '选择图标')),
           content: SizedBox(
             width: 360,
             height: 340,
@@ -57,9 +98,9 @@ Future<(bool, String?)> chooseBuiltInIcon(
               children: [
                 TextField(
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    labelText: 'Search icons',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    labelText: tr('Search icons', '搜索图标'),
                   ),
                   onChanged: (value) => refresh(() => query = value),
                 ),
@@ -76,13 +117,14 @@ Future<(bool, String?)> chooseBuiltInIcon(
                     itemBuilder: (context, index) {
                       final entry = matches[index];
                       final selected = current == entry.key;
+                      final label = _iconLabel(entry.key);
                       return Tooltip(
-                        message: entry.key,
+                        message: label,
                         child: Semantics(
                           selected: selected,
-                          label: '${entry.key} icon',
+                          label: tr('${entry.key} icon', '$label 图标'),
                           child: IconButton(
-                            tooltip: entry.key,
+                            tooltip: label,
                             style: IconButton.styleFrom(
                               backgroundColor: selected
                                   ? Theme.of(context)
@@ -111,13 +153,13 @@ Future<(bool, String?)> chooseBuiltInIcon(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             TextButton(
               onPressed: current == null
                   ? null
                   : () => Navigator.pop(context, '__reset__'),
-              child: const Text('Reset to default'),
+              child: Text(tr('Reset to default', '恢复默认')),
             ),
           ],
         );

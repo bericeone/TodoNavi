@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/dialog_action_bar.dart';
 
 class SessionEditor extends ConsumerStatefulWidget {
@@ -95,8 +96,13 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
   Future<void> _save() async {
     if (taskId == null || !end.isAfter(start)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Choose a task and an end after the start.'),
+        SnackBar(
+          content: Text(
+            tr(
+              'Choose a task and an end after the start.',
+              '请选择任务，并确保结束时间晚于开始时间。',
+            ),
+          ),
         ),
       );
       return;
@@ -119,7 +125,11 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save session: $error')),
+          SnackBar(
+            content: Text(
+              tr('Could not save session: $error', '无法保存专注时段：$error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -134,18 +144,21 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Delete planned session?'),
-            content: const Text(
-              'Move this planned session to Trash? The task remains and the session can be restored.',
+            title: Text(tr('Delete planned session?', '删除计划专注时段？')),
+            content: Text(
+              tr(
+                'Move this planned session to Trash? The task remains and the session can be restored.',
+                '将此计划专注时段移入回收站？关联任务会保留，且该时段可恢复。',
+              ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel', '取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete'),
+                child: Text(tr('Delete', '删除')),
               ),
             ],
           ),
@@ -159,7 +172,11 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete session: $error')),
+          SnackBar(
+            content: Text(
+              tr('Could not delete session: $error', '无法删除专注时段：$error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -182,12 +199,14 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
             children: [
               Expanded(
                 child: Text(
-                  widget.session == null ? 'Plan work session' : 'Work session',
+                  widget.session == null
+                      ? tr('Plan work session', '规划专注时段')
+                      : tr('Work session', '专注时段'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
               IconButton(
-                tooltip: 'Close',
+                tooltip: tr('Close', '关闭'),
                 onPressed: widget.onClose,
                 icon: const Icon(Icons.close),
               ),
@@ -200,7 +219,7 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
               children: [
                 AnchoredSelectField<String>(
                   initialValue: taskId,
-                  decoration: const InputDecoration(labelText: 'Task'),
+                  decoration: InputDecoration(labelText: tr('Task', '任务')),
                   items: candidates
                       .map(
                         (task) => DropdownMenuItem(
@@ -215,28 +234,39 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
                   onChanged: (value) => setState(() => taskId = value),
                 ),
                 const SizedBox(height: 15),
-                Text('Start', style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  tr('Start', '开始时间'),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 _dateTimeRow(start, true),
                 const SizedBox(height: 12),
-                Text('End', style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  tr('End', '结束时间'),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 _dateTimeRow(end, false),
                 const SizedBox(height: 16),
                 AnchoredSelectField<SessionOutcome>(
                   initialValue: outcome,
-                  decoration: const InputDecoration(labelText: 'Outcome'),
+                  decoration: InputDecoration(
+                    labelText: tr('Outcome', '执行结果'),
+                  ),
                   items: SessionOutcome.values
                       .map(
                         (value) => DropdownMenuItem(
                           value: value,
-                          child: Text(_outcomeName(value)),
+                          child: Text(sessionOutcomeLabel(value)),
                         ),
                       )
                       .toList(),
                   onChanged: (value) => setState(() => outcome = value!),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Session outcome is manual and does not complete the task.',
+                Text(
+                  tr(
+                    'Session outcome is manual and does not complete the task.',
+                    '专注时段结果需手动记录，不会自动完成任务。',
+                  ),
                 ),
               ],
             ),
@@ -248,12 +278,16 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
                 TextButton.icon(
                   onPressed: busy ? null : _delete,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete'),
+                  label: Text(tr('Delete', '删除')),
                 ),
               FilledButton.icon(
                 onPressed: busy ? null : _save,
                 icon: const Icon(Icons.save_outlined),
-                label: Text(busy ? 'Saving…' : 'Save session'),
+                label: Text(
+                  busy
+                      ? tr('Saving…', '保存中…')
+                      : tr('Save session', '保存专注时段'),
+                ),
               ),
             ],
           ),
@@ -269,7 +303,7 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
         Expanded(
           child: OutlinedButton(
             onPressed: () => _pick(isStart, true),
-            child: Text(localDate(value)),
+            child: Text(MaterialLocalizations.of(context).formatShortDate(value)),
           ),
         ),
         const SizedBox(width: 8),
@@ -277,7 +311,7 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
           child: OutlinedButton(
             onPressed: () => _pick(isStart, false),
             child: Text(
-              '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}',
+              TimeOfDay.fromDateTime(value).format(context),
             ),
           ),
         ),
@@ -285,12 +319,3 @@ class _SessionEditorState extends ConsumerState<SessionEditor> {
     ),
   );
 }
-
-String _outcomeName(SessionOutcome outcome) => switch (outcome) {
-  SessionOutcome.upcoming => 'Upcoming',
-  SessionOutcome.inProgress => 'In progress',
-  SessionOutcome.completed => 'Completed',
-  SessionOutcome.partial => 'Partial',
-  SessionOutcome.missed => 'Missed',
-  SessionOutcome.skipped => 'Skipped',
-};

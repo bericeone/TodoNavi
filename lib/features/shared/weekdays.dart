@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
-const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+import '../../l10n/app_locale.dart';
+
+List<String> get weekdayNames => [
+  for (var day = 1; day <= 7; day++) weekdayShortLabel(day),
+];
 
 List<int> weekdaysFrom(int firstWeekday) =>
     List.generate(7, (index) => (firstWeekday - 1 + index) % 7 + 1);
@@ -26,9 +30,9 @@ class WeekdayPickerRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Tooltip(
-                message: weekdayNames[day - 1],
+                message: weekdayFullLabel(day),
                 child: Semantics(
-                  label: weekdayNames[day - 1],
+                  label: weekdayFullLabel(day),
                   selected: selected.contains(day),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(7),
@@ -51,8 +55,8 @@ class WeekdayPickerRow extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           bounds.maxWidth < 360
-                              ? weekdayNames[day - 1].substring(0, 1)
-                              : weekdayNames[day - 1],
+                              ? weekdayNarrowLabel(day)
+                              : weekdayShortLabel(day),
                           style: TextStyle(
                             color: selected.contains(day)
                                 ? Theme.of(context)

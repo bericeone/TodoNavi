@@ -1,7 +1,9 @@
+import '../../l10n/app_locale.dart';
+
 /// Download sizes use IEC units (1024 bytes per KiB), capped at TiB.
 /// Negative sizes are invalid; a non-positive total means unknown.
 String formatDownloadSize(int bytes, {int? total}) {
-  if (bytes < 0) return 'Unknown size';
+  if (bytes < 0) return tr('Unknown size', '未知大小');
   final reference = total != null && total > 0 ? total : bytes;
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
   var unit = 0;

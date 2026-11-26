@@ -5,8 +5,10 @@ import '../../app/app_controller.dart';
 import '../../domain/habits.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/about_view_button.dart';
 import 'habit_editor.dart';
+import 'habit_error_message.dart';
 
 class HabitsView extends ConsumerStatefulWidget {
   const HabitsView({super.key});
@@ -26,8 +28,13 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
       await action();
     } catch (failure) {
       if (mounted) {
+        final message = habitErrorMessage(failure);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Habit was not changed: $failure')),
+          SnackBar(
+            content: Text(
+              tr('Habit was not changed: $message', '未能修改习惯：$message'),
+            ),
+          ),
         );
       }
     } finally {
@@ -69,34 +76,41 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText:
-                    'Actual ${habit.unit.isEmpty ? 'value' : habit.unit}',
+                labelText: habit.unit.isEmpty
+                    ? tr('Actual value', '实际完成值')
+                    : tr('Actual ${habit.unit}', '实际完成（${habit.unit}）'),
               ),
             ),
             TextFormField(
               initialValue: notes,
               onChanged: (text) => notes = text,
-              decoration: const InputDecoration(labelText: 'Note (optional)'),
+              decoration: InputDecoration(
+                labelText: tr('Note (optional)', '备注（可选）'),
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () {
               final parsed = double.tryParse(value.trim());
               if (parsed == null || !parsed.isFinite || parsed < 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Enter a nonnegative number.')),
+                  SnackBar(
+                    content: Text(
+                      tr('Enter a nonnegative number.', '请输入非负数字。'),
+                    ),
+                  ),
                 );
                 return;
               }
               Navigator.pop(context, (parsed, notes));
             },
-            child: const Text('Save log'),
+            child: Text(tr('Save log', '保存打卡')),
           ),
         ],
       ),
@@ -119,18 +133,21 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear habit log?'),
+        title: Text(tr('Clear habit log?', '清除打卡记录？')),
         content: Text(
-          'Clear the recorded value for ${entry.localDate}? The change remains in history.',
+          tr(
+            'Clear the recorded value for ${entry.localDate}? The change remains in history.',
+            '清除 ${entry.localDate} 的打卡数值？变更仍会保留在历史记录中。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear log'),
+            child: Text(tr('Clear log', '清除记录')),
           ),
         ],
       ),
@@ -145,18 +162,21 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
       final approved = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Archive ${habit.title}?'),
-          content: const Text(
-            'Logs and rest days stay saved. You can show archived habits and restore it.',
+          title: Text(tr('Archive ${habit.title}?', '归档“${habit.title}”？')),
+          content: Text(
+            tr(
+              'Logs and rest days stay saved. You can show archived habits and restore it.',
+              '打卡记录和休息日仍会保留。你可以查看已归档习惯并随时恢复。',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Archive'),
+              child: Text(tr('Archive', '归档')),
             ),
           ],
         ),
@@ -192,20 +212,23 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Habits',
+                tr('Habits', '习惯'),
                 style: Theme.of(context).textTheme.headlineMedium
                     ?.copyWith(fontWeight: FontWeight.w600),
               ),
-              const AboutViewButton(
-                description: 'Track repeated routines by day. Record progress toward a target, use rest days without counting a miss, and archive habits you no longer follow.',
+              AboutViewButton(
+                description: tr(
+                  'Track repeated routines by day. Record progress toward a target, use rest days without counting a miss, and archive habits you no longer follow.',
+                  '按日追踪日常习惯。可记录目标完成进度、标记不计入中断的休息日，以及归档不再继续的习惯。',
+                ),
               ),
               FilledButton.icon(
                 onPressed: () => _edit(null),
                 icon: const Icon(Icons.add),
-                label: const Text('New habit'),
+                label: Text(tr('New habit', '新建习惯')),
               ),
               FilterChip(
-                label: const Text('Archived'),
+                label: Text(tr('Archived', '已归档')),
                 selected: showArchived,
                 onSelected: (value) => setState(() => showArchived = value),
               ),
@@ -219,7 +242,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               IconButton(
-                tooltip: 'Previous day',
+                tooltip: tr('Previous day', '前一天'),
                 onPressed: () =>
                     setState(() => day = RecurrenceRule.shiftDate(day, -1)),
                 icon: const Icon(Icons.chevron_left),
@@ -230,7 +253,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                 label: Text(day),
               ),
               IconButton(
-                tooltip: 'Next day',
+                tooltip: tr('Next day', '后一天'),
                 onPressed: day.compareTo(today) >= 0
                     ? null
                     : () => setState(
@@ -239,7 +262,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                 icon: const Icon(Icons.chevron_right),
               ),
               Text(
-                'Rest days do not count as misses.',
+                tr('Rest days do not count as misses.', '休息日不会计为未完成。'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -250,8 +273,11 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
               ? Center(
                   child: Text(
                     showArchived
-                        ? 'No archived habits.'
-                        : 'No habits yet. Create one to track daily progress.',
+                        ? tr('No archived habits.', '暂无已归档习惯。')
+                        : tr(
+                            'No habits yet. Create one to track daily progress.',
+                            '暂无习惯，创建一个来记录每日打卡进度吧。',
+                          ),
                   ),
                 )
               : ListView.builder(
@@ -305,16 +331,16 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
     final month = stats(monthStart);
     final year = stats(yearStart);
     final status = !scheduled
-        ? 'Not scheduled on $day'
+        ? tr('Not scheduled', '无需打卡')
         : rest != null
-        ? 'Rest day'
+        ? tr('Rest day', '休息日')
         : entry == null
         ? day.compareTo(today) > 0
-              ? 'Future day'
-              : 'Not logged'
+              ? tr('Future day', '未来日期')
+              : tr('Not logged', '未打卡')
         : habit.succeeds(entry.value)
-        ? 'Target met'
-        : 'Target missed';
+        ? tr('Target met', '已达标')
+        : tr('Target missed', '未达标');
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -331,7 +357,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Edit habit',
+                  tooltip: tr('Edit habit', '编辑习惯'),
                   onPressed: habit.archivedAt == null
                       ? () => _edit(habit)
                       : null,
@@ -339,8 +365,8 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                 ),
                 IconButton(
                   tooltip: habit.archivedAt == null
-                      ? 'Archive habit'
-                      : 'Restore habit',
+                      ? tr('Archive habit', '归档习惯')
+                      : tr('Restore habit', '恢复习惯'),
                   onPressed: busy ? null : () => _archive(habit),
                   icon: Icon(
                     habit.archivedAt == null
@@ -359,10 +385,14 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
               spacing: 8,
               runSpacing: 4,
               children: [
-                Chip(label: Text('${year.streak} day streak')),
-                Chip(label: Text(_progress('Week', week))),
-                Chip(label: Text(_progress('Month', month))),
-                Chip(label: Text(_progress('Year', year))),
+                Chip(
+                  label: Text(
+                    tr('${year.streak} day streak', '连续打卡 ${year.streak} 天'),
+                  ),
+                ),
+                Chip(label: Text(_progress(tr('Week', '本周'), week))),
+                Chip(label: Text(_progress(tr('Month', '本月'), month))),
+                Chip(label: Text(_progress(tr('Year', '本年'), year))),
               ],
             ),
             Wrap(
@@ -381,7 +411,7 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                             ),
                           )
                         : null,
-                    child: const Text('Done'),
+                    child: Text(tr('Done', '完成')),
                   ),
                 if (habit.kind == HabitKind.binary && scheduled && rest == null)
                   OutlinedButton(
@@ -396,17 +426,21 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                             ),
                           )
                         : null,
-                    child: const Text('Not done'),
+                    child: Text(tr('Not done', '未完成')),
                   ),
                 if (habit.kind != HabitKind.binary && scheduled && rest == null)
                   OutlinedButton(
                     onPressed: canLog ? () => _numericLog(habit, entry) : null,
-                    child: Text(entry == null ? 'Log value' : 'Edit value'),
+                    child: Text(
+                      entry == null
+                          ? tr('Log value', '记录数值')
+                          : tr('Edit value', '修改数值'),
+                    ),
                   ),
                 if (entry != null && habit.archivedAt == null)
                   TextButton(
                     onPressed: busy ? null : () => _clear(entry),
-                    child: const Text('Clear log'),
+                    child: Text(tr('Clear log', '清除记录')),
                   ),
                 if (scheduled && habit.archivedAt == null)
                   TextButton(
@@ -418,7 +452,9 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                                 : controller.removeHabitRestDay(rest),
                           ),
                     child: Text(
-                      rest == null ? 'Mark rest day' : 'Remove rest day',
+                      rest == null
+                          ? tr('Mark rest day', '设为休息日')
+                          : tr('Remove rest day', '取消休息日'),
                     ),
                   ),
               ],
@@ -429,7 +465,13 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
     );
   }
 
-  String _progress(String period, HabitStatistics stats) => stats.due == 0
-      ? '$period: no due days'
-      : '$period ${stats.successful}/${stats.due} · ${(stats.completionRate * 100).round()}%';
+  String _progress(String period, HabitStatistics stats) {
+    if (stats.due == 0) return tr('$period: no due days', '$period：无应打卡日');
+    final completed = '${stats.successful}/${stats.due}';
+    final percent = '${(stats.completionRate * 100).round()}%';
+    return tr(
+      '$period $completed · $percent',
+      '$period $completed · 完成率 $percent',
+    );
+  }
 }

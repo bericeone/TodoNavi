@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/hotkeys.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/settings_section.dart';
 import '../shared/text_prompt_dialog.dart';
 
@@ -55,9 +56,9 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
       builder: (_) => TextPromptDialog(
         title: title,
         initial: initial,
-        label: 'Preset name',
+        label: tr('Preset name', '预设名称'),
         maxLength: 40,
-        submitLabel: 'Save',
+        submitLabel: tr('Save', '保存'),
       ),
     );
   }
@@ -68,7 +69,10 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
     setState(() {
       pending = binding;
       warning = binding == null
-          ? 'Use Ctrl with a letter or digit. Windows and editing shortcuts are reserved.'
+          ? tr(
+              'Use Ctrl with a letter or digit. Windows and editing shortcuts are reserved.',
+              '请使用 Ctrl 加字母或数字。系统快捷键与文本编辑快捷键已被保留。',
+            )
           : ref
                 .read(appControllerProvider)
                 .hotkeys
@@ -77,7 +81,10 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                 .any(
                   (entry) => entry.key != recording && entry.value == binding,
                 )
-          ? '${binding.display} is already assigned.'
+          ? tr(
+              '${binding.display} is already assigned.',
+              '${binding.display} 已被其他操作占用。',
+            )
           : null;
     });
     return KeyEventResult.handled;
@@ -95,7 +102,7 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
         )
         .toList();
     return AlertDialog(
-      title: const Text('Hotkeys'),
+      title: Text(tr('Hotkeys', '快捷键')),
       content: SizedBox(
         width: 600,
         height: 560,
@@ -114,10 +121,15 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                     child: AnchoredSelectField<String>(
                       key: ValueKey(hotkeys.activePreset),
                       initialValue: hotkeys.activePreset,
-                      decoration: const InputDecoration(labelText: 'Preset'),
+                      decoration: InputDecoration(
+                        labelText: tr('Preset', '预设'),
+                      ),
                       items: [
                         for (final name in hotkeys.presets.keys)
-                          DropdownMenuItem(value: name, child: Text(name)),
+                          DropdownMenuItem(
+                            value: name,
+                            child: Text(presetDisplayLabel(name)),
+                          ),
                       ],
                       onChanged: (name) {
                         if (name != null) _update(hotkeys.select(name));
@@ -125,11 +137,11 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Save as new preset',
+                    tooltip: tr('Save as new preset', '另存为新预设'),
                     icon: const Icon(Icons.save_as_outlined),
                     onPressed: () async {
                       final name = await _nameDialog(
-                        'Save shortcut preset',
+                        tr('Save shortcut preset', '保存快捷键预设'),
                         '',
                       );
                       if (name == null) return;
@@ -141,10 +153,13 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                     },
                   ),
                   IconButton(
-                    tooltip: 'Duplicate preset',
+                    tooltip: tr('Duplicate preset', '复制预设'),
                     icon: const Icon(Icons.copy_outlined),
                     onPressed: () async {
-                      final name = await _nameDialog('Duplicate preset', '');
+                      final name = await _nameDialog(
+                        tr('Duplicate preset', '复制预设'),
+                        '',
+                      );
                       if (name == null) return;
                       try {
                         await _update(hotkeys.saveAs(name));
@@ -154,13 +169,13 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                     },
                   ),
                   IconButton(
-                    tooltip: 'Rename preset',
+                    tooltip: tr('Rename preset', '重命名预设'),
                     icon: const Icon(Icons.drive_file_rename_outline),
                     onPressed: hotkeys.activePreset == 'Default'
                         ? null
                         : () async {
                             final name = await _nameDialog(
-                              'Rename preset',
+                              tr('Rename preset', '重命名预设'),
                               hotkeys.activePreset,
                             );
                             if (name == null) return;
@@ -174,7 +189,7 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                           },
                   ),
                   IconButton(
-                    tooltip: 'Delete preset',
+                    tooltip: tr('Delete preset', '删除预设'),
                     icon: const Icon(Icons.delete_outline),
                     onPressed: hotkeys.activePreset == 'Default'
                         ? null
@@ -185,9 +200,9 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
             ),
             const SizedBox(height: 8),
             TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                labelText: 'Search shortcuts or groups',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: tr('Search shortcuts or groups', '搜索快捷键或分组'),
               ),
               onChanged: (value) => setState(() => query = value),
             ),
@@ -202,7 +217,10 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                       Expanded(
                         child: Text(
                           warning ??
-                              'Press a new combination for ${recording!.label}: ${pending?.display ?? 'Ctrl+…'}',
+                              tr(
+                                'Press a new combination for ${recording!.label}: ${pending?.display ?? 'Ctrl+…'}',
+                                '请按下“${recording!.label}”的新组合键：${pending?.display ?? 'Ctrl+…'}',
+                              ),
                         ),
                       ),
                       FilledButton(
@@ -217,7 +235,7 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                                   _error(failure);
                                 }
                               },
-                        child: const Text('Save'),
+                        child: Text(tr('Save', '保存')),
                       ),
                     ],
                   ),
@@ -246,7 +264,10 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                             children: [
                               Text(hotkeys.bindings[action]!.display),
                               IconButton(
-                                tooltip: 'Change ${action.label}',
+                                tooltip: tr(
+                                  'Change ${action.label}',
+                                  '修改 ${action.label}',
+                                ),
                                 icon: const Icon(Icons.keyboard_outlined),
                                 onPressed: () {
                                   setState(() {
@@ -260,7 +281,10 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                                 },
                               ),
                               IconButton(
-                                tooltip: 'Reset ${action.label}',
+                                tooltip: tr(
+                                  'Reset ${action.label}',
+                                  '重置 ${action.label}',
+                                ),
                                 icon: const Icon(Icons.restart_alt),
                                 onPressed:
                                     hotkeys.bindings[action] ==
@@ -288,11 +312,11 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
       actions: [
         TextButton(
           onPressed: () => _update(hotkeys.resetAll()),
-          child: const Text('Reset all'),
+          child: Text(tr('Reset all', '全部重置')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: Text(tr('Done', '完成')),
         ),
       ],
     );

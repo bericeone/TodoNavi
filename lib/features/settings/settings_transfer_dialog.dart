@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
+import '../../l10n/app_locale.dart';
 import 'settings_transfer.dart';
 import 'windows_settings_file_dialog.dart';
 
@@ -63,24 +64,37 @@ class _SettingsTransferDialogState
     final value = imported?.categories[category];
     if (value == null) return '';
     return switch (category) {
-      SettingsCategory.widgets =>
+      SettingsCategory.widgets => tr(
         'Widget appearance, navigation order, layout and custom presets',
-      SettingsCategory.appearance =>
+        '小组件外观、导航顺序、布局及自定义预设',
+      ),
+      SettingsCategory.appearance => tr(
         'Theme mode: ${value['mode'] ?? 'keep current'}; light and dark colors plus theme presets',
+        '主题模式：${value['mode'] ?? '保持当前'}；包含浅色/深色配色及主题预设',
+      ),
       SettingsCategory.hotkeys => () {
         final raw = value['presets'] as Map<String, dynamic>;
         final names = (raw['presets'] as Map).keys.whereType<String>().toList();
         final conflicts = names
             .where(current.hotkeys.presets.containsKey)
             .length;
-        return '${names.length} custom presets; $conflicts name conflicts with current presets; active: ${raw['active']}';
+        return tr(
+          '${names.length} custom presets; $conflicts name conflicts with current presets; active: ${raw['active']}',
+          '${names.length} 个自定义预设；与当前预设重名 $conflicts 个；当前启用：${presetDisplayLabel('${raw['active']}')}',
+        );
       }(),
-      SettingsCategory.calendar =>
+      SettingsCategory.calendar => tr(
         'Content: ${value['content']}; first weekday: ${value['firstWeekday']}; last view: ${value['lastMode'] ?? 'keep current'}',
-      SettingsCategory.navigation =>
+        '显示内容：${value['content']}；每周起始日：${weekdayFullLabel(value['firstWeekday'] as int)}；上次视图：${value['lastMode'] ?? '保持当前'}',
+      ),
+      SettingsCategory.navigation => tr(
         'Sidebar order: ${(value['sidebarOrder'] as List).join(', ')}',
-      SettingsCategory.taskDisplay =>
+        '侧边栏顺序：${(value['sidebarOrder'] as List).join('、')}',
+      ),
+      SettingsCategory.taskDisplay => tr(
         'New task day: ${value['newTaskPlannedDay']}; completed visible: ${value['keepCompletedVisible']}; spelling: ${value['spellCheckEnabled']}; checklist text: ${value['compositionTextDisplay']}',
+        '新任务默认日期：${value['newTaskPlannedDay']}；显示已完成：${value['keepCompletedVisible']}；拼写检查：${value['spellCheckEnabled']}；子任务文本：${value['compositionTextDisplay']}',
+      ),
     };
   }
 
@@ -99,12 +113,20 @@ class _SettingsTransferDialogState
         setState(() {
           imported = transfer;
           selected = transfer.categories.keys.toSet();
-          message = 'Review the categories below before applying them.';
+          message = tr(
+            'Review the categories below before applying them.',
+            '请在下方核对要应用的设置分类。',
+          );
         });
       }
     } catch (error) {
       if (mounted) {
-        setState(() => message = 'Could not import settings: $error');
+        setState(
+          () => message = tr(
+            'Could not import settings: $error',
+            '无法导入设置：$error',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -124,11 +146,21 @@ class _SettingsTransferDialogState
       await SettingsTransfer.fromController(ref.read(appControllerProvider))
           .exportTo(file, selected);
       if (mounted) {
-        setState(() => message = 'Settings exported to ${file.path}');
+        setState(
+          () => message = tr(
+            'Settings exported to ${file.path}',
+            '设置已导出至 ${file.path}',
+          ),
+        );
       }
     } catch (error) {
       if (mounted) {
-        setState(() => message = 'Could not export settings: $error');
+        setState(
+          () => message = tr(
+            'Could not export settings: $error',
+            '无法导出设置：$error',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -141,18 +173,21 @@ class _SettingsTransferDialogState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Apply selected settings?'),
+        title: Text(tr('Apply selected settings?', '应用所选设置？')),
         content: Text(
-          'These categories will update your personalization: ${selected.map((item) => item.label).join(', ')}. ${mergeHotkeys ? 'Hotkey presets will merge; matching names receive a number. ' : ''}Other selected categories replace their current values. Tasks and events are unaffected.',
+          tr(
+            'These categories will update your personalization: ${selected.map((item) => item.label).join(', ')}. ${mergeHotkeys ? 'Hotkey presets will merge; matching names receive a number. ' : ''}Other selected categories replace their current values. Tasks and events are unaffected.',
+            '以下分类将更新您的个性化设置：${selected.map((item) => item.label).join('、')}。${mergeHotkeys ? '快捷键预设将合并保留，重名项会自动添加序号。' : ''}其余所选分类将替换当前设置。任务与日程数据不受影响。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Apply settings'),
+            child: Text(tr('Apply settings', '应用设置')),
           ),
         ],
       ),
@@ -171,12 +206,17 @@ class _SettingsTransferDialogState
       if (mounted) {
         setState(() {
           imported = null;
-          message = 'Selected settings applied.';
+          message = tr('Selected settings applied.', '所选设置已应用。');
         });
       }
     } catch (error) {
       if (mounted) {
-        setState(() => message = 'Could not apply all settings: $error');
+        setState(
+          () => message = tr(
+            'Could not apply all settings: $error',
+            '未能应用全部设置：$error',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -191,10 +231,10 @@ class _SettingsTransferDialogState
     return AlertDialog(
       title: Text(
         widget.initialTransfer != null
-            ? 'Restore cloud settings'
+            ? tr('Restore cloud settings', '恢复云端设置')
             : widget.uploadSettings != null
-            ? 'Back up settings to Google Drive'
-            : 'Share settings',
+            ? tr('Back up settings to Google Drive', '备份设置到 Google Drive')
+            : tr('Share settings', '分享与迁移设置'),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       buttonPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -209,8 +249,11 @@ class _SettingsTransferDialogState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Export a portable JSON file with your selected personalization. It does not contain database records, PINs, or local file paths.',
+                Text(
+                  tr(
+                    'Export a portable JSON file with your selected personalization. It does not contain database records, PINs, or local file paths.',
+                    '将所选个性化设置导出为可迁移的 JSON 文件。其中不包含数据库记录、PIN 码或本地文件路径。',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 for (final category in available)
@@ -233,16 +276,22 @@ class _SettingsTransferDialogState
                           }),
                   ),
                 if (imported != null)
-                  const Text(
-                    'Imported file validated. Select the categories to replace, then apply.',
+                  Text(
+                    tr(
+                      'Imported file validated. Select the categories to replace, then apply.',
+                      '导入文件已通过校验。请勾选要替换的分类，然后点击应用。',
+                    ),
                   ),
                 if (imported != null &&
                     selected.contains(SettingsCategory.hotkeys))
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Merge hotkey presets'),
-                    subtitle: const Text(
-                      'Keep current presets and add imported copies. Matching names receive a number.',
+                    title: Text(tr('Merge hotkey presets', '合并快捷键预设')),
+                    subtitle: Text(
+                      tr(
+                        'Keep current presets and add imported copies. Matching names receive a number.',
+                        '保留当前预设并追加导入的副本，重名预设会自动编号。',
+                      ),
                     ),
                     value: mergeHotkeys,
                     onChanged: busy
@@ -275,26 +324,26 @@ class _SettingsTransferDialogState
         if (widget.initialTransfer == null && widget.uploadSettings == null)
           TextButton(
             onPressed: busy ? null : _import,
-            child: const Text('Import JSON'),
+            child: Text(tr('Import JSON', '导入 JSON')),
           ),
         if (widget.initialTransfer == null && widget.uploadSettings == null)
           TextButton(
             onPressed: busy || selected.isEmpty ? null : _export,
-            child: const Text('Export JSON'),
+            child: Text(tr('Export JSON', '导出 JSON')),
           ),
         if (imported != null)
           FilledButton(
             onPressed: busy || selected.isEmpty ? null : _apply,
-            child: const Text('Apply selected'),
+            child: Text(tr('Apply selected', '应用所选')),
           ),
         if (widget.uploadSettings != null)
           FilledButton(
             onPressed: busy || selected.isEmpty ? null : _upload,
-            child: const Text('Back up selected settings'),
+            child: Text(tr('Back up selected settings', '备份所选设置')),
           ),
         TextButton(
           onPressed: busy ? null : () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(tr('Close', '关闭')),
         ),
       ],
     );

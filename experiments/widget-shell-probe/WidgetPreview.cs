@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 internal sealed partial class NativeDesktopWidgetHost
 {
     private Size? previewSize;
-    private NativeDesktopWidgetHost(LifeManagerWidgetRepository repository,
+    internal NativeDesktopWidgetHost(LifeManagerWidgetRepository repository,
         WidgetConfiguration configuration, bool calendar, Size size, WidgetPalette palette)
     {
         this.repository = repository; this.configuration = configuration; this.calendar = calendar;

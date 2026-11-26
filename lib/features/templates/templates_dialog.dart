@@ -6,6 +6,7 @@ import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/templates.dart';
+import '../../l10n/app_locale.dart';
 
 Future<void> showSaveTemplateDialog(
   BuildContext context, {
@@ -19,18 +20,23 @@ Future<void> showSaveTemplateDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => AlertDialog(
-        title: const Text('Save reusable template'),
+        title: Text(tr('Save reusable template', '保存可复用模板')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Copies the current definition. Completion, work history, planned sessions, and external project links are not included.',
+            Text(
+              tr(
+                'Copies the current definition. Completion, work history, planned sessions, and external project links are not included.',
+                '将复制当前任务或项目定义。完成状态、工作记录、计划工作时段及跨项目关联不会包含在内。',
+              ),
             ),
             const SizedBox(height: 12),
             TextFormField(
               initialValue: sourceName,
-              decoration: const InputDecoration(labelText: 'Template name'),
+              decoration: InputDecoration(
+                labelText: tr('Template name', '模板名称'),
+              ),
               onChanged: (value) => name = value,
             ),
             if (error != null)
@@ -45,7 +51,7 @@ Future<void> showSaveTemplateDialog(
         actions: [
           TextButton(
             onPressed: busy ? null : () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: busy
@@ -70,7 +76,7 @@ Future<void> showSaveTemplateDialog(
                       }
                     }
                   },
-            child: const Text('Save template'),
+            child: Text(tr('Save template', '保存模板')),
           ),
         ],
       ),
@@ -92,18 +98,21 @@ class _TemplatesDialogState extends ConsumerState<TemplatesDialog> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete template?'),
+        title: Text(tr('Delete template?', '删除模板？')),
         content: Text(
-          'Delete “${template.name}”? Existing tasks and projects remain.',
+          tr(
+            'Delete “${template.name}”? Existing tasks and projects remain.',
+            '删除模板“${template.name}”？已创建的任务和项目不受影响。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete template'),
+            child: Text(tr('Delete template', '删除模板')),
           ),
         ],
       ),
@@ -140,19 +149,22 @@ class _TemplatesDialogState extends ConsumerState<TemplatesDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Templates',
+                      tr('Templates', '模板'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close templates',
+                    tooltip: tr('Close templates', '关闭模板窗口'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
                 ],
               ),
-              const Text(
-                'Save a task from its details or a project from its menu. Apply a template here.',
+              Text(
+                tr(
+                  'Save a task from its details or a project from its menu. Apply a template here.',
+                  '可在任务详情中将任务保存为模板，或在项目菜单中将项目保存为模板，并在此处应用模板。',
+                ),
               ),
               if (error != null)
                 Text(
@@ -162,7 +174,11 @@ class _TemplatesDialogState extends ConsumerState<TemplatesDialog> {
               const SizedBox(height: 12),
               Expanded(
                 child: templates.isEmpty
-                    ? const Center(child: Text('No templates saved yet.'))
+                    ? Center(
+                        child: Text(
+                          tr('No templates saved yet.', '暂无已保存的模板。'),
+                        ),
+                      )
                     : ListView(
                         children: [
                           for (final template in templates)
@@ -171,7 +187,10 @@ class _TemplatesDialogState extends ConsumerState<TemplatesDialog> {
                               subtitle: Text(template.summary),
                               onTap: () => _apply(template),
                               trailing: IconButton(
-                                tooltip: 'Delete ${template.name}',
+                                tooltip: tr(
+                                  'Delete ${template.name}',
+                                  '删除 ${template.name}',
+                                ),
                                 onPressed: () => _remove(template),
                                 icon: const Icon(Icons.delete_outline),
                               ),
@@ -261,29 +280,43 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
         ? (template.payload['external_link_count'] as int? ?? 0)
         : 0;
     return AlertDialog(
-      title: Text('Apply ${template.name}'),
+      title: Text(tr('Apply ${template.name}', '应用模板：${template.name}')),
       content: SizedBox(
         width: 450,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'New IDs are created. Completion, actual work, planned sessions, and history are not copied. Date offsets are relative to the selected anchor; undated tasks stay undated.',
+              Text(
+                tr(
+                  'New IDs are created. Completion, actual work, planned sessions, and history are not copied. Date offsets are relative to the selected anchor; undated tasks stay undated.',
+                  '将创建全新的项目或任务，不会复制完成状态、实际工时、计划工作时段及历史记录。日期偏移相对于所选基准日期计算；原本无日期的任务仍保持无日期。',
+                ),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: busy ? null : _pickDay,
                 icon: const Icon(Icons.calendar_today_outlined),
-                label: Text('Date anchor: ${localDate(day)}'),
+                label: Text(
+                  tr(
+                    'Date anchor: ${localDate(day)}',
+                    '基准日期：${localDate(day)}',
+                  ),
+                ),
               ),
               if (template.kind == TemplateKind.routine)
-                const Text(
-                  'For a selected-weekday routine, choose one of its scheduled weekdays.',
+                Text(
+                  tr(
+                    'For a selected-weekday routine, choose one of its scheduled weekdays.',
+                    '对于按指定星期循环的模板，请选择其中一个对应的星期作为基准日期。',
+                  ),
                 ),
               if (externalLinks > 0)
                 Text(
-                  '$externalLinks prerequisite links to tasks outside the source project will not be copied.',
+                  tr(
+                    '$externalLinks prerequisite links to tasks outside the source project will not be copied.',
+                    '有 $externalLinks 个指向原项目外部任务的前置关联将不会被复制。',
+                  ),
                 ),
               const SizedBox(height: 12),
               AnchoredSelectField<String?>(
@@ -292,14 +325,14 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
                 initialValue: categoryId,
                 decoration: InputDecoration(
                   labelText: template.kind == TemplateKind.project
-                      ? 'Category *'
-                      : 'Category (optional)',
+                      ? tr('Category *', '分类 *')
+                      : tr('Category (optional)', '分类（可选）'),
                 ),
                 items: [
                   if (template.kind != TemplateKind.project)
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Inbox'),
+                      child: Text(tr('Inbox', '收件箱')),
                     ),
                   for (final category in controller.categories)
                     DropdownMenuItem(
@@ -316,8 +349,8 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   initialValue: projectName,
-                  decoration: const InputDecoration(
-                    labelText: 'New project name *',
+                  decoration: InputDecoration(
+                    labelText: tr('New project name *', '新项目名称 *'),
                   ),
                   onChanged: (value) => projectName = value,
                 ),
@@ -327,13 +360,13 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
                   isExpanded: true,
                   key: ValueKey('template-project:$categoryId:$projectId'),
                   initialValue: projectId,
-                  decoration: const InputDecoration(
-                    labelText: 'Project (optional)',
+                  decoration: InputDecoration(
+                    labelText: tr('Project (optional)', '项目（可选）'),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('No project'),
+                      child: Text(tr('No project', '无项目')),
                     ),
                     for (final project in projects)
                       DropdownMenuItem(
@@ -346,15 +379,24 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
               ],
               const SizedBox(height: 12),
               Text(
-                'Creates ${recipes.length} ${recipes.length == 1 ? 'task' : 'tasks'}${linkCount == 0 ? '' : ' with $linkCount internal dependencies'}:',
+                tr(
+                  'Creates ${recipes.length} ${recipes.length == 1 ? 'task' : 'tasks'}${linkCount == 0 ? '' : ' with $linkCount internal dependencies'}:',
+                  '将创建 ${recipes.length} 项任务${linkCount == 0 ? '' : '（含 $linkCount 项内部前置依赖）'}：',
+                ),
               ),
               for (final recipe in recipes.take(12))
                 Text(
                   '• ${recipe['title']} '
-                  '${recipe['scheduled_offset'] == null ? '' : '· plan ${RecurrenceRule.shiftDate(localDate(day), recipe['scheduled_offset'] as int)}'}'
-                  '${recipe['deadline_offset'] == null ? '' : ' · due ${RecurrenceRule.shiftDate(localDate(day), recipe['deadline_offset'] as int)}'}',
+                  '${recipe['scheduled_offset'] == null ? '' : tr('· plan ${RecurrenceRule.shiftDate(localDate(day), recipe['scheduled_offset'] as int)}', '· 计划 ${RecurrenceRule.shiftDate(localDate(day), recipe['scheduled_offset'] as int)}')}'
+                  '${recipe['deadline_offset'] == null ? '' : tr(' · due ${RecurrenceRule.shiftDate(localDate(day), recipe['deadline_offset'] as int)}', ' · 截止 ${RecurrenceRule.shiftDate(localDate(day), recipe['deadline_offset'] as int)}')}',
                 ),
-              if (recipes.length > 12) Text('…and ${recipes.length - 12} more'),
+              if (recipes.length > 12)
+                Text(
+                  tr(
+                    '…and ${recipes.length - 12} more',
+                    '……以及另外 ${recipes.length - 12} 项',
+                  ),
+                ),
               if (error != null)
                 Text(
                   error!,
@@ -367,7 +409,7 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
       actions: [
         TextButton(
           onPressed: busy ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel', '取消')),
         ),
         FilledButton(
           onPressed:
@@ -375,7 +417,11 @@ class _ApplyTemplateDialogState extends ConsumerState<_ApplyTemplateDialog> {
                   (template.kind == TemplateKind.project && categoryId == null)
               ? null
               : _create,
-          child: Text(busy ? 'Creating…' : 'Create from template'),
+          child: Text(
+            busy
+                ? tr('Creating…', '正在创建…')
+                : tr('Create from template', '从模板创建'),
+          ),
         ),
       ],
     );

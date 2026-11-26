@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/task_view_preferences.dart';
+import '../../l10n/app_locale.dart';
 
 class CompositionText extends StatefulWidget {
   const CompositionText({
@@ -48,7 +49,9 @@ class _CompositionTextState extends State<CompositionText> {
           if (hasMore)
             TextButton(
               onPressed: () => setState(() => expanded = !expanded),
-              child: Text(expanded ? 'Show less' : 'Show more'),
+              child: Text(
+                expanded ? tr('Show less', '收起') : tr('Show more', '展开'),
+              ),
             ),
         ],
       );

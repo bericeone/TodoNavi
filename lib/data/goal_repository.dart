@@ -148,7 +148,8 @@ extension GoalRepository on LifeRepository {
       result.add(
         GoalLinkedEvent(
           sourceId: row.read<String>('id'),
-          label: 'Task: ${row.read<String>('title')}',
+          kind: GoalLinkedKind.task,
+          title: row.read<String>('title'),
           localDate: date,
           units: row.read<double>('units'),
         ),
@@ -172,7 +173,8 @@ extension GoalRepository on LifeRepository {
       result.add(
         GoalLinkedEvent(
           sourceId: row.read<String>('id'),
-          label: 'Habit: ${row.read<String>('title')}',
+          kind: GoalLinkedKind.habit,
+          title: row.read<String>('title'),
           localDate: row.read<String>('local_date'),
           units: row.read<double>('units'),
         ),

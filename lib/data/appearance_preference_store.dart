@@ -6,6 +6,7 @@ import 'package:path/path.dart' as path;
 import '../domain/appearance.dart';
 import '../domain/task_view_preferences.dart';
 import '../domain/hotkeys.dart';
+import '../l10n/app_locale.dart';
 import 'profile_paths.dart';
 
 class AppearancePreferenceStore {
@@ -31,6 +32,15 @@ class AppearancePreferenceStore {
 
   Future<void> save(ThemeModePreference theme) async {
     await _write({...await _read(), 'theme': theme.name});
+  }
+
+  Future<AppLanguage> loadLanguage() async {
+    final code = (await _read())['language']?.toString();
+    return AppLanguage.fromCode(code);
+  }
+
+  Future<void> saveLanguage(AppLanguage language) async {
+    await _write({...await _read(), 'language': language.code});
   }
 
   Future<ThemeCustomization> loadCustomization() async {

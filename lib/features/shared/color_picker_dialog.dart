@@ -1,6 +1,7 @@
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
 import 'settings_section.dart';
 
 /// A keyboard-accessible color picker that fits short desktop windows.
@@ -45,7 +46,10 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
-            label: 'Live color preview ${_hex(preview)}',
+            label: tr(
+              'Live color preview ${_hex(preview)}',
+              '实时颜色预览 ${_hex(preview)}',
+            ),
             child: Container(
               height: 48,
               decoration: BoxDecoration(
@@ -82,9 +86,11 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
             controller: hex,
             maxLength: 7,
             decoration: InputDecoration(
-              labelText: 'HEX color',
+              labelText: tr('HEX color', 'HEX 颜色值'),
               hintText: '#RRGGBB',
-              errorText: valid ? null : 'Enter a six-digit HEX color',
+              errorText: valid
+                  ? null
+                  : tr('Enter a six-digit HEX color', '请输入 6 位十六进制颜色代码'),
             ),
             onChanged: (value) => setState(() {
               valid = RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(value);
@@ -99,8 +105,11 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
             },
           ),
           const SizedBox(height: 8),
-          const SettingsHelperText(
-            'Choose a color with the wheel or enter its HEX value.',
+          SettingsHelperText(
+            tr(
+              'Choose a color with the wheel or enter its HEX value.',
+              '通过色轮选择颜色，或直接输入 HEX 十六进制色值。',
+            ),
           ),
         ],
       ),
@@ -108,16 +117,16 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel', '取消')),
       ),
       if (widget.defaultColor != null)
         TextButton(
           onPressed: () => Navigator.pop(context, widget.defaultColor),
-          child: const Text('Reset'),
+          child: Text(tr('Reset', '重置')),
         ),
       FilledButton(
         onPressed: valid ? () => Navigator.pop(context, preview) : null,
-        child: const Text('Confirm'),
+        child: Text(tr('Confirm', '确定')),
       ),
     ],
   );

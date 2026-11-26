@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
+
 /// Keeps text editing alive through the dialog's closing animation.
 class TextPromptDialog extends StatefulWidget {
   const TextPromptDialog({
@@ -8,10 +10,11 @@ class TextPromptDialog extends StatefulWidget {
     this.initial = '',
     this.label,
     this.maxLength = 60,
-    this.submitLabel = 'Continue',
+    this.submitLabel,
   });
 
-  final String title, initial, submitLabel;
+  final String title, initial;
+  final String? submitLabel;
   final String? label;
   final int maxLength;
 
@@ -42,11 +45,11 @@ class _TextPromptDialogState extends State<TextPromptDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel', '取消')),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, input.text),
-        child: Text(widget.submitLabel),
+        child: Text(widget.submitLabel ?? tr('Continue', '继续')),
       ),
     ],
   );

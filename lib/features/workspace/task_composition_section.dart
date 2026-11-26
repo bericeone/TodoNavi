@@ -5,6 +5,7 @@ import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/task_composition.dart';
 import '../../domain/task_view_preferences.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/inline_spelling_controller.dart';
 import '../shared/checklist_entry.dart';
 import 'checklist_item_dialog.dart';
@@ -52,7 +53,7 @@ class _TaskCompositionSectionState
   Future<void> _rename(TaskChecklistItem item) async {
     final value = await editChecklistItem(
       context,
-      title: 'Edit checklist item',
+      title: tr('Edit checklist item', '编辑检查项'),
       initialValue: item.title,
       spellCheckEnabled: ref
           .read(appControllerProvider)
@@ -90,7 +91,10 @@ class _TaskCompositionSectionState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Checklist${items.isEmpty ? '' : ' · $done/${items.length}'}',
+          tr(
+            'Checklist${items.isEmpty ? '' : ' · $done/${items.length}'}',
+            '检查清单${items.isEmpty ? '' : ' · $done/${items.length}'}',
+          ),
           style: Theme.of(context).textTheme.titleSmall,
         ),
         for (var index = 0; index < items.length; index++)
@@ -119,7 +123,7 @@ class _TaskCompositionSectionState
           fieldKey: const ValueKey('saved-checklist-entry'),
           controller: entry,
           onAdd: _add,
-          tooltip: 'Add checklist item',
+          tooltip: tr('Add checklist item', '添加检查项'),
         ),
         const SizedBox(height: 12),
         const Divider(),
@@ -127,7 +131,10 @@ class _TaskCompositionSectionState
           children: [
             Expanded(
               child: Text(
-                'Subtasks${children.isEmpty ? '' : ' · $childDone/${children.length}'}',
+                tr(
+                  'Subtasks${children.isEmpty ? '' : ' · $childDone/${children.length}'}',
+                  '子任务${children.isEmpty ? '' : ' · $childDone/${children.length}'}',
+                ),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
@@ -135,7 +142,7 @@ class _TaskCompositionSectionState
               TextButton.icon(
                 onPressed: widget.onAddSubtask,
                 icon: const Icon(Icons.add),
-                label: const Text('Add subtask'),
+                label: Text(tr('Add subtask', '添加子任务')),
               ),
           ],
         ),
@@ -151,7 +158,7 @@ class _TaskCompositionSectionState
               text: children[index].title,
               display: controller.taskViewPreferences.compositionTextDisplay,
             ),
-            subtitle: Text(_statusLabel(children[index].status)),
+            subtitle: Text(taskStatusLabel(children[index].status)),
             onTap: () => controller.select(children[index].id),
           ),
         if (error != null)
@@ -174,15 +181,6 @@ class _TaskCompositionSectionState
     if (error == null) entry.clear();
   }
 }
-
-String _statusLabel(TaskStatus status) => switch (status) {
-  TaskStatus.notStarted => 'Not started',
-  TaskStatus.inProgress => 'In progress',
-  TaskStatus.waiting => 'Waiting',
-  TaskStatus.onHold => 'On hold',
-  TaskStatus.completed => 'Completed',
-  TaskStatus.cancelled => 'Cancelled',
-};
 
 class ChecklistItemRow extends StatefulWidget {
   const ChecklistItemRow({
@@ -227,7 +225,10 @@ class _ChecklistItemRowState extends State<ChecklistItemRow> {
             children: [
               Checkbox(
                 value: widget.done,
-                semanticLabel: 'Complete ${widget.title}',
+                semanticLabel: tr(
+                  'Complete ${widget.title}',
+                  '完成 ${widget.title}',
+                ),
                 onChanged: (value) => widget.onChanged(value ?? false),
               ),
               Expanded(
@@ -241,7 +242,10 @@ class _ChecklistItemRowState extends State<ChecklistItemRow> {
                 ),
               ),
               PopupMenuButton<String>(
-                tooltip: 'Checklist actions for ${widget.title}',
+                tooltip: tr(
+                  'Checklist actions for ${widget.title}',
+                  '“${widget.title}”的检查项操作',
+                ),
                 onSelected: (action) {
                   switch (action) {
                     case 'edit':
@@ -255,15 +259,21 @@ class _ChecklistItemRowState extends State<ChecklistItemRow> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
                   if (widget.onMoveUp != null)
-                    const PopupMenuItem(value: 'up', child: Text('Move up')),
-                  if (widget.onMoveDown != null)
-                    const PopupMenuItem(
-                      value: 'down',
-                      child: Text('Move down'),
+                    PopupMenuItem(
+                      value: 'up',
+                      child: Text(tr('Move up', '上移')),
                     ),
-                  const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  if (widget.onMoveDown != null)
+                    PopupMenuItem(
+                      value: 'down',
+                      child: Text(tr('Move down', '下移')),
+                    ),
+                  PopupMenuItem(
+                    value: 'remove',
+                    child: Text(tr('Remove', '移除')),
+                  ),
                 ],
                 icon: const Icon(Icons.more_vert),
               ),

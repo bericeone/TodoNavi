@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../data/app_database.dart';
 import '../../data/profile_paths.dart';
 import '../../domain/widget_configuration.dart';
+import '../../l10n/app_locale.dart';
 
 class WidgetControlState {
   const WidgetControlState({
@@ -134,11 +135,19 @@ class NativeWidgetService {
 
   Future<void> _run(List<String> arguments) async {
     if (!Platform.isWindows) {
-      throw UnsupportedError('The native widget is available on Windows only.');
+      throw UnsupportedError(
+        tr(
+          'The native widget is available on Windows only.',
+          '原生桌面小组件仅在 Windows 上可用。',
+        ),
+      );
     }
     if (!File(executablePath).existsSync()) {
       throw StateError(
-        'Native widget companion was not found beside Todorbit: $executablePath',
+        tr(
+          'Native widget companion was not found beside Todorbit: $executablePath',
+          '未在 Todorbit 同级目录找到原生小组件程序：$executablePath',
+        ),
       );
     }
     final exitCode = await _launcher(executablePath, arguments);

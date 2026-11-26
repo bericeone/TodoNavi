@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 
 class ProgressivePlanDialog extends ConsumerStatefulWidget {
   const ProgressivePlanDialog({super.key, required this.task});
@@ -53,7 +54,7 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
         .toList();
     if (lines.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one activity.')),
+        SnackBar(content: Text(tr('Add at least one activity.', '请至少添加一项活动。'))),
       );
       return;
     }
@@ -69,9 +70,11 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
       if (mounted) Navigator.pop(context);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save plan: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('Could not save plan: $error', '无法保存计划：$error')),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => saving = false);
@@ -83,8 +86,9 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
     final assignment = ref
         .watch(appControllerProvider)
         .progressiveAssignments[widget.task.id];
+    final stepTitle = assignment?.title ?? tr('Plan finished', '计划已完成');
     return AlertDialog(
-      title: const Text('Recurring task plan'),
+      title: Text(tr('Recurring task plan', '渐进计划')),
       content: SizedBox(
         width: 520,
         child: loading
@@ -94,25 +98,36 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'One activity per line. Order the lines to match successive scheduled occurrences. Changes update future untouched occurrences; past assignments stay as recorded.',
+                    Text(
+                      tr(
+                        'One activity per line. Order the lines to match successive scheduled occurrences. Changes update future untouched occurrences; past assignments stay as recorded.',
+                        '每行填写一项活动，按计划日期的先后顺序排列。修改后将更新未来尚未处理的任务实例，历史分配记录保持不变。',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: steps,
                       minLines: 5,
                       maxLines: 12,
-                      decoration: const InputDecoration(
-                        labelText: 'Ordered activities',
-                        hintText: 'Watch lessons 1–10\nRevise lessons 1–10',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: tr('Ordered activities', '按顺序排列的活动'),
+                        hintText: tr(
+                          'Watch lessons 1–10\nRevise lessons 1–10',
+                          '观看第 1–10 课\n复习第 1–10 课',
+                        ),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Repeat after final activity'),
-                      subtitle: const Text(
-                        'When off, later occurrences show that the plan has finished. Add more activities to continue.',
+                      title: Text(
+                        tr('Repeat after final activity', '最后一项活动后从头循环'),
+                      ),
+                      subtitle: Text(
+                        tr(
+                          'When off, later occurrences show that the plan has finished. Add more activities to continue.',
+                          '关闭时，后续任务将显示计划已完成，可添加更多活动继续进行。',
+                        ),
                       ),
                       value: repeatAtEnd,
                       onChanged: (value) => setState(() => repeatAtEnd = value),
@@ -120,9 +135,13 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
                     if (assignment != null) ...[
                       const Divider(),
                       Text(
-                        'This occurrence: ${assignment.title ?? 'Plan finished'}',
+                        tr(
+                          'This occurrence: $stepTitle',
+                          '本次安排：$stepTitle',
+                        ),
                       ),
-                      if (assignment.manual) const Text('Manually assigned'),
+                      if (assignment.manual)
+                        Text(tr('Manually assigned', '已手动指定')),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: () async {
@@ -130,7 +149,9 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
                           final selected = await showDialog<int>(
                             context: context,
                             builder: (context) => SimpleDialog(
-                              title: const Text('Assign this occurrence'),
+                              title: Text(
+                                tr('Assign this occurrence', '为本次任务指定步骤'),
+                              ),
                               children: [
                                 for (var i = 0; i < choices.length; i++)
                                   SimpleDialogOption(
@@ -157,13 +178,23 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
                           }
                         },
                         icon: const Icon(Icons.edit_calendar_outlined),
-                        label: const Text('Assign a step to this occurrence'),
+                        label: Text(
+                          tr(
+                            'Assign a step to this occurrence',
+                            '为本次任务指定步骤',
+                          ),
+                        ),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Carry this activity forward'),
-                        subtitle: const Text(
-                          'The next scheduled occurrence repeats this step. Use for unfinished or skipped work.',
+                        title: Text(
+                          tr('Carry this activity forward', '顺延当前活动到下一次'),
+                        ),
+                        subtitle: Text(
+                          tr(
+                            'The next scheduled occurrence repeats this step. Use for unfinished or skipped work.',
+                            '下一次计划任务将重复此步骤，适用于未完成或跳过的内容。',
+                          ),
                         ),
                         value: assignment.carryForward,
                         onChanged: (value) async {
@@ -188,11 +219,11 @@ class _ProgressivePlanDialogState extends ConsumerState<ProgressivePlanDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(tr('Close', '关闭')),
         ),
         FilledButton(
           onPressed: loading || saving ? null : _save,
-          child: const Text('Save plan'),
+          child: Text(tr('Save plan', '保存计划')),
         ),
       ],
     );

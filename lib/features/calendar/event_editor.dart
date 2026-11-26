@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/icon_picker.dart';
 import '../shared/event_color_picker.dart';
 import '../shared/weekdays.dart';
@@ -14,24 +15,34 @@ import '../widget/native_widget_service.dart';
 enum _EventEditScope { occurrence, future, series }
 
 String eventDurationLabel(DateTime start, DateTime end, {bool allDay = false}) {
-  if (!end.isAfter(start)) return 'End must follow Start';
+  if (!end.isAfter(start)) {
+    return tr('End must follow Start', '结束时间必须晚于开始时间');
+  }
   if (allDay) {
     final days = DateTime.utc(
       end.year,
       end.month,
       end.day,
     ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
-    return days == 1 ? '1 day' : '$days days';
+    return tr(days == 1 ? '1 day' : '$days days', '$days 天');
   }
   final minutes = end.difference(start).inMinutes;
   final days = minutes ~/ 1440;
   final hours = (minutes % 1440) ~/ 60;
   final rest = minutes % 60;
   final parts = <String>[];
-  if (days > 0) parts.add('$days ${days == 1 ? 'day' : 'days'}');
-  if (hours > 0) parts.add('$hours ${hours == 1 ? 'hour' : 'hours'}');
-  if (rest > 0) parts.add('$rest ${rest == 1 ? 'minute' : 'minutes'}');
-  return parts.isEmpty ? 'Less than 1 minute' : parts.join(' ');
+  if (days > 0) {
+    parts.add(tr('$days ${days == 1 ? 'day' : 'days'}', '$days 天'));
+  }
+  if (hours > 0) {
+    parts.add(tr('$hours ${hours == 1 ? 'hour' : 'hours'}', '$hours 小时'));
+  }
+  if (rest > 0) {
+    parts.add(tr('$rest ${rest == 1 ? 'minute' : 'minutes'}', '$rest 分钟'));
+  }
+  return parts.isEmpty
+      ? tr('Less than 1 minute', '不足 1 分钟')
+      : parts.join(' ');
 }
 
 class EventEditor extends ConsumerStatefulWidget {
@@ -62,8 +73,14 @@ class _EventEditorState extends ConsumerState<EventEditor> {
   static const builtInDetails = <EventDetailType>[
     EventDetailType(id: 'location', name: 'Location'),
     EventDetailType(id: 'room', name: 'Room'),
-    EventDetailType(id: 'meeting-link', name: 'Meeting link / URL'),
-    EventDetailType(id: 'contact', name: 'Organizer or Contact'),
+    EventDetailType(
+      id: 'meeting-link',
+      name: 'Meeting link / URL',
+    ),
+    EventDetailType(
+      id: 'contact',
+      name: 'Organizer or Contact',
+    ),
   ];
   late final TextEditingController title;
   late final TextEditingController notes;
@@ -131,22 +148,29 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Custom detail types'),
+          title: Text(tr('Custom detail types', '自定义详情类型')),
           content: SizedBox(
             width: 350,
             child: ListView(
               shrinkWrap: true,
               children: [
-                const Text(
-                  'Deleting a type removes it from this list. Details already saved on events stay intact.',
+                Text(
+                  tr(
+                    'Deleting a type removes it from this list. Details already saved on events stay intact.',
+                    '删除类型仅会将其从此列表中移除，事件中已保存的详情不受影响。',
+                  ),
                 ),
                 const SizedBox(height: 8),
-                if (detailTypes.isEmpty) const Text('No custom types yet.'),
+                if (detailTypes.isEmpty)
+                  Text(tr('No custom types yet.', '暂无自定义类型。')),
                 for (final type in detailTypes)
                   ListTile(
                     title: Text(type.name),
                     trailing: IconButton(
-                      tooltip: 'Delete ${type.name} from catalog',
+                      tooltip: tr(
+                        'Delete ${type.name} from catalog',
+                        '从目录中删除 ${type.name}',
+                      ),
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {
                         await ref
@@ -164,7 +188,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Done'),
+              child: Text(tr('Done', '完成')),
             ),
           ],
         ),
@@ -177,25 +201,29 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       final name = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Add custom detail type'),
+          title: Text(tr('Add custom detail type', '添加自定义详情类型')),
           content: TextField(
             onChanged: (value) => enteredName = value,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Type name'),
+            decoration: InputDecoration(labelText: tr('Type name', '类型名称')),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel', '取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, enteredName),
-              child: const Text('Add'),
+              child: Text(tr('Add', '添加')),
             ),
           ],
         ),
       );
-      if (name == null || name.trim().isEmpty) return;
+      if (name == null || name.trim().isEmpty || !mounted) return;
+      if (name.trim().length > 60) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Enter a detail type name up to 60 characters', '详情类型名称最多可输入 60 个字符'))));
+        return;
+      }
       try {
         type = await ref
             .read(appControllerProvider)
@@ -205,7 +233,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('$error')));
+              .showSnackBar(SnackBar(content: Text(tr('Could not add detail type: $error', '无法添加详情类型：$error'))));
         }
         return;
       }
@@ -231,25 +259,25 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         children: [
           Expanded(
             child: Text(
-              'Details',
+              tr('Details', '详细信息'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Add detail',
+            tooltip: tr('Add detail', '添加详情'),
             icon: const Icon(Icons.add),
             onSelected: _addDetail,
             itemBuilder: (_) => [
               for (final type in [...builtInDetails, ...detailTypes])
-                PopupMenuItem(value: type.id, child: Text(type.name)),
+                PopupMenuItem(value: type.id, child: Text(eventDetailTypeLabel(type.id, type.name))),
               const PopupMenuDivider(),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'manage',
-                child: Text('Manage custom types'),
+                child: Text(tr('Manage custom types', '管理自定义类型')),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'custom',
-                child: Text('Add custom detail type'),
+                child: Text(tr('Add custom detail type', '添加自定义详情类型')),
               ),
             ],
           ),
@@ -266,7 +294,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                 keyboardType: details[index].typeId == 'meeting-link'
                     ? TextInputType.url
                     : TextInputType.text,
-                decoration: InputDecoration(labelText: details[index].label),
+                decoration: InputDecoration(
+                  labelText: eventDetailTypeLabel(details[index].typeId, details[index].label),
+                ),
                 validator: details[index].typeId == 'meeting-link'
                     ? (value) {
                         if (value == null || value.trim().isEmpty) return null;
@@ -276,7 +306,10 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                                     uri.scheme == 'http') &&
                                 uri.host.isNotEmpty
                             ? null
-                            : 'Enter a valid HTTP or HTTPS URL';
+                            : tr(
+                                'Enter a valid HTTP or HTTPS URL',
+                                '请输入有效的 HTTP 或 HTTPS 链接',
+                              );
                       }
                     : null,
                 onChanged: (value) {
@@ -290,7 +323,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               ),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Detail actions',
+              tooltip: tr('Detail actions', '详情操作'),
               icon: const Icon(Icons.more_vert),
               onSelected: (action) async {
                 if (action == 'remove') {
@@ -299,12 +332,12 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                   final chosen = await showDialog<EventDetailType>(
                     context: context,
                     builder: (context) => SimpleDialog(
-                      title: const Text('Edit type'),
+                      title: Text(tr('Edit type', '修改类型')),
                       children: [
                         for (final type in [...builtInDetails, ...detailTypes])
                           SimpleDialogOption(
                             onPressed: () => Navigator.pop(context, type),
-                            child: Text(type.name),
+                            child: Text(eventDetailTypeLabel(type.id, type.name)),
                           ),
                       ],
                     ),
@@ -320,9 +353,15 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                   }
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit Type')),
-                PopupMenuItem(value: 'remove', child: Text('Remove Detail')),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Text(tr('Edit Type', '修改类型')),
+                ),
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Text(tr('Remove Detail', '移除详情')),
+                ),
               ],
             ),
           ],
@@ -386,8 +425,13 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           !const ['http', 'https'].contains(uri.scheme) ||
           uri.host.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Enter a valid HTTP or HTTPS meeting link.'),
+          SnackBar(
+            content: Text(
+              tr(
+                'Enter a valid HTTP or HTTPS meeting link.',
+                '请输入有效的 HTTP 或 HTTPS 会议链接。',
+              ),
+            ),
           ),
         );
         return;
@@ -395,8 +439,13 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     }
     if (title.text.trim().isEmpty || !end.isAfter(start)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter a title and an end after the start.'),
+        SnackBar(
+          content: Text(
+            tr(
+              'Enter a title and an end after the start.',
+              '请输入标题，并确保结束时间晚于开始时间。',
+            ),
+          ),
         ),
       );
       return;
@@ -435,7 +484,10 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         final companion = NativeWidgetService();
         if (!Platform.isWindows || !companion.isAvailable) {
           throw StateError(
-            'Event reminders require the packaged Windows tray companion',
+            tr(
+              'Event reminders require the packaged Windows tray companion',
+              '日程事件提醒需要打包版 Windows 托盘助手支持',
+            ),
           );
         }
         await companion.ensureRemindersRunning();
@@ -463,9 +515,13 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       if (mounted) widget.onClose();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save event: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('Could not save event: $error', '无法保存日程事件：$error'),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -481,23 +537,29 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           builder: (context) => AlertDialog(
             title: Text(
               event.repeat == null
-                  ? 'Delete event?'
-                  : 'Delete entire event series?',
+                  ? tr('Delete event?', '删除日程事件？')
+                  : tr('Delete entire event series?', '删除整个重复事件系列？'),
             ),
             content: Text(
               event.repeat == null
-                  ? 'Move "${event.title}" to Trash? It can be restored.'
-                  : 'Move every generation of "${event.title}" to Trash? '
-                        'Past and future dates will be hidden.',
+                  ? tr(
+                      'Move "${event.title}" to Trash? It can be restored.',
+                      '将“${event.title}”移入回收站？之后仍可恢复。',
+                    )
+                  : tr(
+                      'Move every generation of "${event.title}" to Trash? '
+                          'Past and future dates will be hidden.',
+                      '将“${event.title}”的整个系列移入回收站？过去和未来的日期都将隐藏。',
+                    ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel', '取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete'),
+                child: Text(tr('Delete', '删除')),
               ),
             ],
           ),
@@ -515,7 +577,11 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete event: $error')),
+          SnackBar(
+            content: Text(
+              tr('Could not delete event: $error', '无法删除日程事件：$error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -535,7 +601,11 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not change lecture: $error')),
+          SnackBar(
+            content: Text(
+              tr('Could not change lecture: $error', '无法更新此日程：$error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -545,24 +615,28 @@ class _EventEditorState extends ConsumerState<EventEditor> {
 
   Future<void> _endSeries() async {
     final event = widget.event;
-    if (event?.nominalDate == null) return;
+    if (event == null || event.nominalDate == null) return;
+    final endDate = MaterialLocalizations.of(context).formatShortDate(DateTime.parse(event.nominalDate!));
     final confirmed =
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('End this event series?'),
+            title: Text(tr('End this event series?', '结束此重复事件系列？')),
             content: Text(
-              'End "${event!.title}" before ${event.nominalDate}? '
-              'Earlier lectures will remain in the calendar.',
+              tr(
+                'End "${event.title}" before $endDate? '
+                    'Earlier lectures will remain in the calendar.',
+                '在 $endDate 之前结束“${event.title}”？早于该日期的日程仍会保留在日历中。',
+              ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep series'),
+                child: Text(tr('Keep series', '保留系列')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('End series'),
+                child: Text(tr('End series', '结束系列')),
               ),
             ],
           ),
@@ -575,9 +649,11 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       if (mounted) widget.onClose();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not end series: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(tr('Could not end series: $error', '无法结束系列：$error')),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -593,7 +669,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           .read(appControllerProvider)
           .addEvent(
             EventDraft(
-              title: '${event.title} (copy)',
+              title: tr('${event.title} (copy)', '${event.title}（副本）'),
               notes: event.notes,
               startsAt: event.startsAt,
               endsAt: event.endsAt,
@@ -611,7 +687,11 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not duplicate event: $error')),
+          SnackBar(
+            content: Text(
+              tr('Could not duplicate event: $error', '无法复制日程事件：$error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -676,13 +756,13 @@ class _EventEditorState extends ConsumerState<EventEditor> {
             Expanded(
               child: Text(
                 widget.event == null
-                    ? 'New calendar event'
-                    : 'Edit calendar event',
+                    ? tr('New calendar event', '新建日程事件')
+                    : tr('Edit calendar event', '编辑日程事件'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
             IconButton(
-              tooltip: 'Close',
+              tooltip: tr('Close', '关闭'),
               onPressed: widget.onClose,
               icon: const Icon(Icons.close),
             ),
@@ -697,18 +777,18 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               if (widget.event?.nominalDate != null) ...[
                 SegmentedButton<_EventEditScope>(
                   showSelectedIcon: false,
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: _EventEditScope.occurrence,
-                      label: Text('This date'),
+                      label: Text(tr('This date', '仅此日期')),
                     ),
                     ButtonSegment(
                       value: _EventEditScope.future,
-                      label: Text('This + future'),
+                      label: Text(tr('This + future', '此次及将来')),
                     ),
                     ButtonSegment(
                       value: _EventEditScope.series,
-                      label: Text('Remaining series'),
+                      label: Text(tr('Remaining series', '剩余整个系列')),
                     ),
                   ],
                   selected: {editScope},
@@ -724,12 +804,14 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                     child: TextField(
                       controller: title,
                       autofocus: widget.event == null,
-                      decoration: const InputDecoration(labelText: 'Title *'),
+                      decoration: InputDecoration(
+                        labelText: tr('Title *', '标题 *'),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   IconButton.outlined(
-                    tooltip: 'Choose event icon',
+                    tooltip: tr('Choose event icon', '选择事件图标'),
                     icon: Icon(iconForKey(iconName, Icons.event_outlined)),
                     onPressed: () async {
                       final choice = await chooseBuiltInIcon(
@@ -747,14 +829,14 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               TextField(
                 controller: notes,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                decoration: InputDecoration(labelText: tr('Notes', '备注')),
               ),
               const SizedBox(height: 12),
               _detailsSection(),
               const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, bounds) => PopupMenuButton<String>(
-                  tooltip: 'Choose category',
+                  tooltip: tr('Choose category', '选择分类'),
                   position: PopupMenuPosition.under,
                   constraints: BoxConstraints(
                     minWidth: bounds.maxWidth,
@@ -763,7 +845,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                   ),
                   initialValue: categoryId,
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: '', child: Text('None')),
+                    PopupMenuItem(value: '', child: Text(tr('None', '无'))),
                     for (final category
                         in ref.watch(appControllerProvider).categories)
                       PopupMenuItem(
@@ -775,9 +857,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                       setState(() => categoryId = value == '' ? null : value),
                   child: InputDecorator(
                     isEmpty: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      suffixIcon: Icon(Icons.arrow_drop_down),
+                    decoration: InputDecoration(
+                      labelText: tr('Category', '分类'),
+                      suffixIcon: const Icon(Icons.arrow_drop_down),
                     ),
                     child: Text(
                       ref
@@ -786,7 +868,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                               .where((item) => item.id == categoryId)
                               .map((item) => item.name)
                               .firstOrNull ??
-                          'None',
+                          tr('None', '无'),
                     ),
                   ),
                 ),
@@ -794,7 +876,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, bounds) => PopupMenuButton<int>(
-                  tooltip: 'Choose event color',
+                  tooltip: tr('Choose event color', '选择事件颜色'),
                   position: PopupMenuPosition.under,
                   constraints: BoxConstraints(
                     minWidth: bounds.maxWidth,
@@ -809,7 +891,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                         children: [
                           Icon(Icons.circle, color: _inheritedColor()),
                           const SizedBox(width: 10),
-                          const Text('Inherited default'),
+                          Text(eventColorLabel(null)),
                         ],
                       ),
                     ),
@@ -820,7 +902,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                           children: [
                             Icon(Icons.circle, color: Color(color.$2)),
                             const SizedBox(width: 10),
-                            Text(color.$1),
+                            Text(eventColorNameLabel(color.$1)),
                           ],
                         ),
                       ),
@@ -836,13 +918,13 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                           ],
                         ),
                       ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: -1,
                       child: Row(
                         children: [
-                          Icon(Icons.colorize_outlined),
-                          SizedBox(width: 10),
-                          Text('Custom Color'),
+                          const Icon(Icons.colorize_outlined),
+                          const SizedBox(width: 10),
+                          Text(tr('Custom Color', '自定义颜色')),
                         ],
                       ),
                     ),
@@ -862,9 +944,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                   },
                   child: InputDecorator(
                     isEmpty: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Color',
-                      suffixIcon: Icon(Icons.arrow_drop_down),
+                    decoration: InputDecoration(
+                      labelText: tr('Color', '颜色'),
+                      suffixIcon: const Icon(Icons.arrow_drop_down),
                     ),
                     child: Row(
                       children: [
@@ -884,7 +966,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('All day'),
+                title: Text(tr('All day', '全天')),
                 value: allDay,
                 onChanged: (value) => setState(() {
                   allDay = value;
@@ -895,15 +977,21 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                 }),
               ),
               const SizedBox(height: 14),
-              Text('Start', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                tr('Start', '开始时间'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               _dateTimeRow(start, true),
               const SizedBox(height: 12),
-              Text('End', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                tr('End', '结束时间'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               _dateTimeRow(end, false),
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Duration: ${eventDurationLabel(start, end, allDay: allDay)}',
+                  '${tr('Duration: ', '时长：')}${eventDurationLabel(start, end, allDay: allDay)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -911,19 +999,40 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               AnchoredSelectField<int?>(
                 initialValue: reminderMinutes,
                 decoration: InputDecoration(
-                  labelText: 'Reminder notifications',
+                  labelText: tr('Reminder notifications', '提醒通知'),
                   helperText:
                       Platform.isWindows && NativeWidgetService().isAvailable
-                      ? 'Delivered by the Todorbit tray companion while it runs.'
-                      : 'Requires the packaged Windows tray companion.',
+                      ? tr(
+                          'Delivered by the Todorbit tray companion while it runs.',
+                          '由运行中的 Todorbit 托盘助手发送提醒。',
+                        )
+                      : tr(
+                          'Requires the packaged Windows tray companion.',
+                          '需要打包版 Windows 托盘助手支持。',
+                        ),
                 ),
-                items: const [
-                  DropdownMenuItem(value: null, child: Text('None')),
-                  DropdownMenuItem(value: 0, child: Text('At start')),
-                  DropdownMenuItem(value: 5, child: Text('5 minutes before')),
-                  DropdownMenuItem(value: 15, child: Text('15 minutes before')),
-                  DropdownMenuItem(value: 30, child: Text('30 minutes before')),
-                  DropdownMenuItem(value: 60, child: Text('1 hour before')),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(tr('None', '无'))),
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text(tr('At start', '事件开始时')),
+                  ),
+                  DropdownMenuItem(
+                    value: 5,
+                    child: Text(tr('5 minutes before', '提前 5 分钟')),
+                  ),
+                  DropdownMenuItem(
+                    value: 15,
+                    child: Text(tr('15 minutes before', '提前 15 分钟')),
+                  ),
+                  DropdownMenuItem(
+                    value: 30,
+                    child: Text(tr('30 minutes before', '提前 30 分钟')),
+                  ),
+                  DropdownMenuItem(
+                    value: 60,
+                    child: Text(tr('1 hour before', '提前 1 小时')),
+                  ),
                 ],
                 onChanged:
                     Platform.isWindows && NativeWidgetService().isAvailable
@@ -933,29 +1042,17 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               const SizedBox(height: 12),
               AnchoredSelectField<EventRepeatKind?>(
                 initialValue: repeatKind,
-                decoration: const InputDecoration(labelText: 'Repeat'),
-                items: const [
-                  DropdownMenuItem(value: null, child: Text('Does not repeat')),
+                decoration: InputDecoration(labelText: tr('Repeat', '重复')),
+                items: [
                   DropdownMenuItem(
-                    value: EventRepeatKind.daily,
-                    child: Text('Daily'),
+                    value: null,
+                    child: Text(tr('Does not repeat', '不重复')),
                   ),
-                  DropdownMenuItem(
-                    value: EventRepeatKind.weekly,
-                    child: Text('Weekly'),
-                  ),
-                  DropdownMenuItem(
-                    value: EventRepeatKind.weekdays,
-                    child: Text('Selected weekdays'),
-                  ),
-                  DropdownMenuItem(
-                    value: EventRepeatKind.monthly,
-                    child: Text('Monthly'),
-                  ),
-                  DropdownMenuItem(
-                    value: EventRepeatKind.yearly,
-                    child: Text('Yearly'),
-                  ),
+                  for (final kind in EventRepeatKind.values)
+                    DropdownMenuItem(
+                      value: kind,
+                      child: Text(eventRepeatKindLabel(kind)),
+                    ),
                 ],
                 onChanged:
                     widget.event?.nominalDate != null &&
@@ -992,12 +1089,18 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                 AnchoredSelectField<bool>(
                   key: ValueKey('recurrence-ends-${repeatUntil != null}'),
                   initialValue: repeatUntil != null,
-                  decoration: const InputDecoration(
-                    labelText: 'Recurrence ends',
+                  decoration: InputDecoration(
+                    labelText: tr('Recurrence ends', '重复结束'),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: false, child: Text('Never')),
-                    DropdownMenuItem(value: true, child: Text('On date')),
+                  items: [
+                    DropdownMenuItem(
+                      value: false,
+                      child: Text(tr('Never', '永不')),
+                    ),
+                    DropdownMenuItem(
+                      value: true,
+                      child: Text(tr('On date', '于指定日期')),
+                    ),
                   ],
                   onChanged:
                       widget.event?.nominalDate != null &&
@@ -1026,12 +1129,14 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                               setState(() => repeatUntil = chosen);
                             }
                           },
-                    child: Text('Repeat through ${localDate(repeatUntil!)}'),
+                    child: Text(
+                      '${tr('Repeat through', '重复至')} ${MaterialLocalizations.of(context).formatShortDate(repeatUntil!)}',
+                    ),
                   ),
               ],
               const SizedBox(height: 10),
               if (widget.event?.cancelled == true)
-                const Text('This occurrence is cancelled.'),
+                Text(tr('This occurrence is cancelled.', '此次日程已取消。')),
             ],
           ),
         ),
@@ -1039,7 +1144,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           children: [
             if (widget.event != null)
               PopupMenuButton<String>(
-                tooltip: 'Event actions',
+                tooltip: tr('Event actions', '事件操作'),
                 enabled: !busy,
                 onSelected: (action) {
                   if (action == 'cancel') _toggleCancelled();
@@ -1053,36 +1158,38 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                       value: 'cancel',
                       child: Text(
                         widget.event!.cancelled
-                            ? 'Restore this occurrence'
-                            : 'Cancel this occurrence',
+                            ? tr('Restore this occurrence', '恢复此次日程')
+                            : tr('Cancel this occurrence', '取消此次日程'),
                       ),
                     ),
                   if (widget.event?.nominalDate != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'end',
-                      child: Text('End series from this date'),
+                      child: Text(
+                        tr('End series from this date', '从此日期起结束系列'),
+                      ),
                     ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'duplicate',
-                    child: Text('Duplicate event'),
+                    child: Text(tr('Duplicate event', '复制日程事件')),
                   ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(
                       widget.event!.repeat == null
-                          ? 'Move event to Trash'
-                          : 'Move entire series to Trash',
+                          ? tr('Move event to Trash', '移入回收站')
+                          : tr('Move entire series to Trash', '将整个系列移入回收站'),
                     ),
                   ),
                 ],
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.more_horiz),
-                      SizedBox(width: 4),
-                      Text('Actions'),
+                      const Icon(Icons.more_horiz),
+                      const SizedBox(width: 4),
+                      Text(tr('Actions', '操作')),
                     ],
                   ),
                 ),
@@ -1091,7 +1198,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
             FilledButton.icon(
               onPressed: busy ? null : _save,
               icon: const Icon(Icons.save_outlined),
-              label: Text(busy ? 'Saving…' : 'Save event'),
+              label: Text(
+                busy ? tr('Saving…', '保存中…') : tr('Save event', '保存事件'),
+              ),
             ),
           ],
         ),
@@ -1107,7 +1216,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           child: OutlinedButton(
             onPressed: () => _pick(isStart, true),
             child: Text(
-              localDate(
+              MaterialLocalizations.of(context).formatShortDate(
                 allDay && !isStart
                     ? value.subtract(const Duration(days: 1))
                     : value,
@@ -1121,7 +1230,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
             child: OutlinedButton(
               onPressed: () => _pick(isStart, false),
               child: Text(
-                '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}',
+                TimeOfDay.fromDateTime(value).format(context),
               ),
             ),
           ),
@@ -1129,3 +1238,11 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     ),
   );
 }
+
+String eventDetailTypeLabel(String typeId, String savedLabel) => switch (typeId) {
+  'location' => tr('Location', '地点'),
+  'room' => tr('Room', '房间'),
+  'meeting-link' => tr('Meeting link / URL', '会议链接 / URL'),
+  'contact' => tr('Organizer or Contact', '组织者或联系人'),
+  _ => savedLabel,
+};

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/trash.dart';
+import '../../l10n/app_locale.dart';
 
 class ArchiveTrashDialog extends ConsumerStatefulWidget {
   const ArchiveTrashDialog({super.key});
@@ -10,6 +11,18 @@ class ArchiveTrashDialog extends ConsumerStatefulWidget {
   @override
   ConsumerState<ArchiveTrashDialog> createState() => _ArchiveTrashDialogState();
 }
+
+String _trashKindZh(TrashKind kind) => switch (kind.name) {
+  'task' => '任务',
+  'project' => '项目',
+  'category' => '分类',
+  'series' => '循环系列',
+  'event' => '日程',
+  'session' => '工作时段',
+  'habit' => '习惯',
+  'goal' => '目标',
+  _ => kind.name,
+};
 
 class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
   bool busy = false;
@@ -33,20 +46,21 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Permanently delete?'),
+            title: Text(tr('Permanently delete?', '永久删除？')),
             content: Text(
-              'Permanently delete ${item.name}? This cannot be undone. '
-              'Linked records can block deletion. The 30 day retention period '
-              'does not trigger automatic removal.',
+              tr(
+                'Permanently delete ${item.name}? This cannot be undone. Linked records can block deletion. The 30 day retention period does not trigger automatic removal.',
+                '确定永久删除“${item.name}”吗？此操作无法撤销。若存在关联记录可能会阻止删除。30 天保留期结束后也不会自动清除。',
+              ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel', '取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Permanently delete'),
+                child: Text(tr('Permanently delete', '永久删除')),
               ),
             ],
           ),
@@ -71,22 +85,22 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Archive and Trash',
+                        tr('Archive and Trash', '归档与回收站'),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: tr('Close', '关闭'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
               ),
-              const TabBar(
+              TabBar(
                 tabs: [
-                  Tab(text: 'Archive'),
-                  Tab(text: 'Trash'),
+                  Tab(text: tr('Archive', '归档')),
+                  Tab(text: tr('Trash', '回收站')),
                 ],
               ),
               if (error != null)
@@ -104,7 +118,7 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                   children: [
                     controller.archivedTasks.isEmpty &&
                             controller.archivedSeries.isEmpty
-                        ? const Center(child: Text('Archive is empty'))
+                        ? Center(child: Text(tr('Archive is empty', '归档为空')))
                         : ListView(
                             children: [
                               for (final series in controller.archivedSeries)
@@ -112,7 +126,10 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                                   leading: const Icon(Icons.repeat_outlined),
                                   title: Text(series.title),
                                   subtitle: Text(
-                                    'Entire series - ${series.occurrences} occurrences',
+                                    tr(
+                                      'Entire series - ${series.occurrences} occurrences',
+                                      '整个系列 - 共 ${series.occurrences} 次任务',
+                                    ),
                                   ),
                                   trailing: OutlinedButton(
                                     onPressed: busy
@@ -121,7 +138,7 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                                             () => controller
                                                 .restoreArchivedSeries(series),
                                           ),
-                                    child: const Text('Restore'),
+                                    child: Text(tr('Restore', '恢复')),
                                   ),
                                 ),
                               for (final task in controller.archivedTasks)
@@ -130,8 +147,14 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                                   title: Text(task.title),
                                   subtitle: Text(
                                     task.recurrenceSeriesId == null
-                                        ? task.status.name
-                                        : 'Occurrence - ${task.status.name}',
+                                        ? tr(
+                                            task.status.name,
+                                            taskStatusLabel(task.status),
+                                          )
+                                        : tr(
+                                            'Occurrence - ${task.status.name}',
+                                            '单次任务 - ${taskStatusLabel(task.status)}',
+                                          ),
                                   ),
                                   trailing: OutlinedButton(
                                     onPressed: busy
@@ -140,29 +163,46 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                                             () => controller
                                                 .restoreArchivedTask(task),
                                           ),
-                                    child: const Text('Restore'),
+                                    child: Text(tr('Restore', '恢复')),
                                   ),
                                 ),
                             ],
                           ),
                     controller.trashItems.isEmpty
-                        ? const Center(child: Text('Trash is empty'))
+                        ? Center(child: Text(tr('Trash is empty', '回收站为空')))
                         : ListView.builder(
                             itemCount: controller.trashItems.length,
                             itemBuilder: (context, index) {
                               final item = controller.trashItems[index];
-                              final children =
+                              final hasChildren =
                                   item.kind == TrashKind.project ||
-                                      item.kind == TrashKind.category ||
-                                      item.kind == TrashKind.series
+                                  item.kind == TrashKind.category ||
+                                  item.kind == TrashKind.series;
+                              final kindZh = _trashKindZh(item.kind);
+                              final deletedAt = item.deletedAt
+                                  .toLocal()
+                                  .toString()
+                                  .split('.')
+                                  .first;
+                              final retainDate = item.retentionEndsAt
+                                  .toLocal()
+                                  .toString()
+                                  .split(' ')
+                                  .first;
+                              final childrenEn = hasChildren
                                   ? ' - ${item.affectedTasks} task${item.affectedTasks == 1 ? '' : 's'} in this ${item.kind.name}'
+                                  : '';
+                              final childrenZh = hasChildren
+                                  ? ' - 此$kindZh包含 ${item.affectedTasks} 项任务'
                                   : '';
                               return ListTile(
                                 leading: const Icon(Icons.delete_outline),
                                 title: Text(item.name),
                                 subtitle: Text(
-                                  '${item.kind.name} - Deleted ${item.deletedAt.toLocal().toString().split('.').first}'
-                                  '$children - Retain until at least ${item.retentionEndsAt.toLocal().toString().split(' ').first}',
+                                  tr(
+                                    '${item.kind.name} - Deleted $deletedAt$childrenEn - Retain until at least $retainDate',
+                                    '$kindZh - 删除于 $deletedAt$childrenZh - 至少保留至 $retainDate',
+                                  ),
                                 ),
                                 isThreeLine: true,
                                 trailing: Wrap(
@@ -176,10 +216,10 @@ class _ArchiveTrashDialogState extends ConsumerState<ArchiveTrashDialog> {
                                                 item,
                                               ),
                                             ),
-                                      child: const Text('Restore'),
+                                      child: Text(tr('Restore', '恢复')),
                                     ),
                                     IconButton(
-                                      tooltip: 'Permanently delete',
+                                      tooltip: tr('Permanently delete', '永久删除'),
                                       onPressed: busy
                                           ? null
                                           : () async {

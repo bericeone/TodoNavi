@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/about_view_button.dart';
 import '../shared/anchored_select_field.dart';
 
@@ -38,13 +39,20 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
             start: today.subtract(const Duration(days: 29)),
             end: today,
           ),
-      helpText: 'Report date range (up to 366 days)',
+      helpText: tr(
+        'Report date range (up to 366 days)',
+        '报表日期范围（最多 366 天）',
+      ),
     );
     if (chosen == null) return;
     if (chosen.duration.inDays > 365) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Choose a range of at most 366 days.')),
+          SnackBar(
+            content: Text(
+              tr('Choose a range of at most 366 days.', '请选择不超过 366 天的日期范围。'),
+            ),
+          ),
         );
       }
       return;
@@ -58,7 +66,9 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
   String _duration(Duration value) {
     final minutes = value.inMinutes;
     final hours = minutes ~/ 60;
-    return hours == 0 ? '${minutes}m' : '${hours}h ${minutes % 60}m';
+    return hours == 0
+        ? tr('${minutes}m', '$minutes分钟')
+        : tr('${hours}h ${minutes % 60}m', '$hours小时 ${minutes % 60}分钟');
   }
 
   Widget _metric(String label, String value, String detail, IconData icon) {
@@ -100,6 +110,9 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
             : localDate(customRange!.start),
     };
     final report = controller.report(from, through);
+    final dates = MaterialLocalizations.of(context);
+    String displayDate(String isoDate) =>
+        dates.formatCompactDate(DateTime.parse(isoDate));
     final maxCompleted = math.max(
       1,
       report.days.map((day) => day.completed).fold(0, math.max),
@@ -117,12 +130,15 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
           runSpacing: 8,
           children: [
             Text(
-              'Statistics and reports',
+              tr('Statistics and reports', '统计报表'),
               style: Theme.of(context).textTheme.headlineMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
-            const AboutViewButton(
-              description: 'Review completed tasks and work over a selected date range. Choose a recent period or a custom range to compare daily activity.',
+            AboutViewButton(
+              description: tr(
+                'Review completed tasks and work over a selected date range. Choose a recent period or a custom range to compare daily activity.',
+                '回顾选定日期范围内的已完成任务与专注投入。可选择近期时段或自定义范围来对比每日活动。',
+              ),
             ),
             SizedBox(
               width: 170,
@@ -132,22 +148,22 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                 onChanged: (value) {
                   if (value != null) _setPeriod(value);
                 },
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: _Period.week,
-                    child: Text('Last 7 days'),
+                    child: Text(tr('Last 7 days', '最近 7 天')),
                   ),
                   DropdownMenuItem(
                     value: _Period.month,
-                    child: Text('Last 30 days'),
+                    child: Text(tr('Last 30 days', '最近 30 天')),
                   ),
                   DropdownMenuItem(
                     value: _Period.quarter,
-                    child: Text('Last 90 days'),
+                    child: Text(tr('Last 90 days', '最近 90 天')),
                   ),
                   DropdownMenuItem(
                     value: _Period.custom,
-                    child: Text('Custom range'),
+                    child: Text(tr('Custom range', '自定义范围')),
                   ),
                 ],
               ),
@@ -155,7 +171,10 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
           ],
         ),
         Text(
-          '$from to $through · Local calendar days',
+          tr(
+            '${displayDate(from)} to ${displayDate(through)} · Local calendar days',
+            '${displayDate(from)} 至 ${displayDate(through)} · 本地自然日',
+          ),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 18),
@@ -164,36 +183,45 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
           runSpacing: 8,
           children: [
             _metric(
-              'Completed tasks',
+              tr('Completed tasks', '已完成任务'),
               '${report.completed}',
-              'Actual completion date',
+              tr('Actual completion date', '按实际完成日期统计'),
               Icons.task_alt_outlined,
             ),
             _metric(
-              'Created tasks',
+              tr('Created tasks', '新建任务'),
               '${report.created}',
-              'Creation date',
+              tr('Creation date', '按创建日期统计'),
               Icons.add_task_outlined,
             ),
             _metric(
-              'Planned tasks',
+              tr('Planned tasks', '计划任务'),
               '${report.planned}',
-              'Planned date, independent of completion',
+              tr(
+                'Planned date, independent of completion',
+                '按计划日期统计，与是否完成无关',
+              ),
               Icons.event_outlined,
             ),
             _metric(
-              'Actual work',
+              tr('Actual work', '专注时长'),
               _duration(report.work),
-              'Overlaps counted once',
+              tr('Overlaps counted once', '重叠时段不重复计算'),
               Icons.timer_outlined,
             ),
           ],
         ),
         const SizedBox(height: 20),
-        Text('Daily activity', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          tr('Daily activity', '每日动态'),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 6),
         Text(
-          'Completed tasks and confirmed work time. Archived tasks remain in history; Trash is excluded.',
+          tr(
+            'Completed tasks and confirmed work time. Archived tasks remain in history; Trash is excluded.',
+            '包含已完成任务与已确认的专注时长。已归档任务保留在历史统计中，回收站内容不计入。',
+          ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -207,7 +235,7 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    SizedBox(width: 96, child: Text(day.date)),
+                    SizedBox(width: 96, child: Text(displayDate(day.date))),
                     Expanded(
                       child: LinearProgressIndicator(
                         value: day.completed / maxCompleted,
@@ -217,9 +245,12 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                     ),
                     const SizedBox(width: 10),
                     SizedBox(
-                      width: 118,
+                      width: 132,
                       child: Text(
-                        '${day.completed} done · ${_duration(day.work)}',
+                        tr(
+                          '${day.completed} done · ${_duration(day.work)}',
+                          '完成 ${day.completed} · ${_duration(day.work)}',
+                        ),
                         textAlign: TextAlign.end,
                       ),
                     ),
@@ -230,25 +261,35 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
           ),
         ),
         const SizedBox(height: 20),
-        Text('Habits in range', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          tr('Habits in range', '习惯打卡统计'),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 6),
         Text(
           report.habitDue == 0
-              ? 'No scheduled habit days in this range.'
-              : '${report.habitSuccess} successful of ${report.habitDue} due days '
-                    '(${(report.habitSuccess / report.habitDue * 100).round()}%). '
-                    '${report.habitRecorded} days recorded.',
+              ? tr('No scheduled habit days in this range.', '该时间范围内没有应打卡的习惯日程。')
+              : tr(
+                  '${report.habitSuccess} successful of ${report.habitDue} due days '
+                      '(${(report.habitSuccess / report.habitDue * 100).round()}%). '
+                      '${report.habitRecorded} days recorded.',
+                  '应打卡 ${report.habitDue} 天，达标 ${report.habitSuccess} 天'
+                      '（完成率 ${(report.habitSuccess / report.habitDue * 100).round()}%），'
+                      '已记录 ${report.habitRecorded} 天。',
+                ),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 20),
         Text(
-          'Completions by project',
+          tr('Completions by project', '各项目完成数'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         if (report.projects.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('No completed tasks in this range.'),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              tr('No completed tasks in this range.', '该时间范围内没有已完成的任务。'),
+            ),
           ),
         for (final project in report.projects)
           ListTile(
@@ -256,17 +297,25 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
             contentPadding: EdgeInsets.zero,
             title: Text(
               project.projectId == null
-                  ? 'No project'
-                  : projectNames[project.projectId] ?? 'Former project',
+                  ? tr('No project', '无所属项目')
+                  : projectNames[project.projectId] ??
+                        tr('Former project', '原所属项目'),
             ),
             trailing: Text('${project.completed}'),
           ),
         const SizedBox(height: 14),
-        Text('Goals now', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          tr('Goals now', '当前目标概览'),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 6),
         Text(
-          '${report.currentCompletedGoals} completed of ${report.currentGoals} active goals. '
-          'This is the current state, independent of the report range.',
+          tr(
+            '${report.currentCompletedGoals} completed of ${report.currentGoals} active goals. '
+                'This is the current state, independent of the report range.',
+            '当前共有 ${report.currentGoals} 个未归档目标，已完成 ${report.currentCompletedGoals} 个。'
+                '此项按当前状态统计，与所选日期范围无关。',
+          ),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],

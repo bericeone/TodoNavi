@@ -7,7 +7,7 @@ internal static class WidgetMenuStyle {
     menu.Renderer = new ToolStripProfessionalRenderer(new PaletteColors(palette));
     menu.BackColor = palette.Panel;
     menu.ForeColor = palette.Foreground;
-    menu.Font = new Font("Segoe UI", 9.5f);
+    menu.Font = new Font(WidgetLoc.FontFamily, 9.5f);
     menu.ShowImageMargin = false;
     // Check glyphs have their own column; hiding the image margin used to hide
     // the native checked state as well.

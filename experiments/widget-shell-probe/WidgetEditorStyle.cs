@@ -48,7 +48,7 @@ internal static class WidgetEditorStyle {
     var button = new WidgetStyledButton(palette, primary) {
       Text = text,
       Height = ButtonHeight,
-      Font = new Font("Segoe UI Semibold", 9.5f),
+      Font = new Font(WidgetLoc.SemiboldFontFamily, 9.5f),
       Cursor = Cursors.Hand,
     };
     return button;
@@ -289,7 +289,7 @@ internal sealed class WidgetTextInput : UserControl {
     editor.BorderStyle = BorderStyle.None;
     editor.BackColor = palette.Panel;
     editor.ForeColor = palette.Foreground;
-    editor.Font = new Font("Segoe UI", 9.5f);
+    editor.Font = new Font(WidgetLoc.FontFamily, 9.5f);
     editor.AccessibleName = name;
     editor.Multiline = multiline;
     editor.AcceptsReturn = multiline;
@@ -338,7 +338,7 @@ internal sealed class WidgetChoiceBox : UserControl {
     BackColor = palette.Background;
     display = WidgetEditorStyle.Button("", palette);
     display.Dock = DockStyle.Fill;
-    display.Font = new Font("Segoe UI", 9.5f);
+    display.Font = new Font(WidgetLoc.FontFamily, 9.5f);
     display.TextAlign = ContentAlignment.MiddleLeft;
     display.Padding = new Padding(9, 0, 6, 0);
     ((WidgetStyledButton)display).ShowChoiceArrow = true;
@@ -403,7 +403,9 @@ internal sealed class WidgetDateInput : UserControl {
       if (String.IsNullOrWhiteSpace(text.Text)) return null;
       if (!DateTime.TryParseExact(text.Text.Trim(), "yyyy-MM-dd",
           CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-        throw new FormatException($"{AccessibleName} must use YYYY-MM-DD.");
+        throw new FormatException(WidgetLoc.Tr(
+          $"{AccessibleName} must use YYYY-MM-DD.",
+          $"{AccessibleName}必须使用 YYYY-MM-DD 格式。"));
       return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
   }
@@ -418,17 +420,17 @@ internal sealed class WidgetDateInput : UserControl {
     text.BorderStyle = BorderStyle.None;
     text.BackColor = palette.Panel;
     text.ForeColor = palette.Foreground;
-    text.Font = new Font("Segoe UI", 9.5f);
+    text.Font = new Font(WidgetLoc.FontFamily, 9.5f);
     text.PlaceholderText = "YYYY-MM-DD";
     text.AccessibleName = name;
     text.Text = value ?? "";
     text.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
     calendar = new WidgetDateAction(palette, DateActionKind.Calendar);
-    calendar.AccessibleName = $"Choose {name.ToLowerInvariant()}";
+    calendar.AccessibleName = WidgetLoc.Tr($"Choose {name.ToLowerInvariant()}", $"选择{name}");
     calendar.Click += (_, _) => ShowCalendar();
     calendar.MouseWheel += (_, e) => OnMouseWheel(e);
     clear = new WidgetDateAction(palette, DateActionKind.Clear);
-    clear.AccessibleName = $"Clear {name.ToLowerInvariant()}";
+    clear.AccessibleName = WidgetLoc.Tr($"Clear {name.ToLowerInvariant()}", $"清除{name}");
     clear.Click += (_, _) => { text.Clear(); text.Focus(); };
     clear.MouseWheel += (_, e) => OnMouseWheel(e);
     text.MouseWheel += (_, e) => OnMouseWheel(e);
@@ -554,29 +556,29 @@ internal sealed class WidgetCalendarDialog : Form {
     this.palette = palette;
     SelectedDate = initial;
     shownMonth = new DateTime(initial.Year, initial.Month, 1);
-    Text = "Choose date";
+    Text = WidgetLoc.Tr("Choose date", "选择日期");
     FormBorderStyle = FormBorderStyle.FixedDialog;
     StartPosition = FormStartPosition.Manual;
     ShowInTaskbar = false;
     MaximizeBox = false;
     MinimizeBox = false;
     ClientSize = new Size(306, 303);
-    Font = new Font("Segoe UI", 9f);
+    Font = new Font(WidgetLoc.FontFamily, 9f);
     BackColor = palette.Background;
     ForeColor = palette.Foreground;
     KeyPreview = true;
     KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) Close(); };
     var previous = WidgetEditorStyle.Button("‹", palette);
     previous.SetBounds(12, 12, 36, 36);
-    previous.AccessibleName = "Previous month";
+    previous.AccessibleName = WidgetLoc.Tr("Previous month", "上个月");
     previous.Click += (_, _) => { shownMonth = shownMonth.AddMonths(-1); RenderDays(); };
     var next = WidgetEditorStyle.Button("›", palette);
     next.SetBounds(258, 12, 36, 36);
-    next.AccessibleName = "Next month";
+    next.AccessibleName = WidgetLoc.Tr("Next month", "下个月");
     next.Click += (_, _) => { shownMonth = shownMonth.AddMonths(1); RenderDays(); };
     month.SetBounds(52, 12, 202, 36);
     month.TextAlign = ContentAlignment.MiddleCenter;
-    month.Font = new Font("Segoe UI Semibold", 10f);
+    month.Font = new Font(WidgetLoc.SemiboldFontFamily, 10f);
     days.SetBounds(12, 55, 282, 240);
     days.BackColor = palette.Background;
     Controls.AddRange([previous, month, next, days]);
@@ -588,8 +590,10 @@ internal sealed class WidgetCalendarDialog : Form {
     days.SuspendLayout();
     foreach (Control child in days.Controls) child.Dispose();
     days.Controls.Clear();
-    month.Text = shownMonth.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
-    var labels = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+    month.Text = WidgetLoc.IsZh
+      ? shownMonth.ToString("yyyy年M月", WidgetLoc.Culture)
+      : shownMonth.ToString("MMMM yyyy", WidgetLoc.Culture);
+    var labels = WidgetLoc.Culture.DateTimeFormat.AbbreviatedDayNames;
     for (var column = 0; column < 7; column++) {
       var label = new Label {
         Text = labels[column],
@@ -613,12 +617,12 @@ internal sealed class WidgetCalendarDialog : Form {
     for (var day = 1; day <= DateTime.DaysInMonth(shownMonth.Year, shownMonth.Month); day++) {
       var date = new DateTime(shownMonth.Year, shownMonth.Month, day);
       var cell = offset + day - 1;
-      var button = WidgetEditorStyle.Button(day.ToString(CultureInfo.CurrentCulture),
+      var button = WidgetEditorStyle.Button(day.ToString(WidgetLoc.Culture),
         palette, date == SelectedDate.Date);
-      button.Font = new Font("Segoe UI", 9f);
+      button.Font = new Font(WidgetLoc.FontFamily, 9f);
       button.FlatAppearance.BorderSize = date == DateTime.Today ? 1 : 0;
       button.SetBounds((cell % 7) * 40, 27 + (cell / 7) * 35, 38, 33);
-      button.AccessibleName = date.ToLongDateString();
+      button.AccessibleName = date.ToString("D", WidgetLoc.Culture);
       button.Click += (_, _) => {
         SelectedDate = date;
         DialogResult = DialogResult.OK;

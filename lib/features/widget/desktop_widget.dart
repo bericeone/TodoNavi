@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_controller.dart';
 import '../../data/profile_paths.dart';
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 
 /// Small second-process UI used only for desktop attachment feasibility.
 /// Native runner owns positioning and attachment; this widget owns data actions.
@@ -26,7 +27,7 @@ class DesktopWidgetApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'Todorbit Widget',
+    title: tr('Todorbit Widget', 'Todorbit 小组件'),
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5365B5)),
@@ -106,9 +107,13 @@ class _DesktopWidgetHomeState extends ConsumerState<_DesktopWidgetHome>
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Widget action failed: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('Widget action failed: $error', '小组件操作失败：$error'),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -159,12 +164,12 @@ class _DesktopWidgetHomeState extends ConsumerState<_DesktopWidgetHome>
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Refresh',
+                    tooltip: tr('Refresh', '刷新'),
                     onPressed: busy ? null : () => _run(controller.refresh),
                     icon: const Icon(Icons.refresh, size: 20),
                   ),
                   IconButton(
-                    tooltip: 'Open main app',
+                    tooltip: tr('Open main app', '打开主应用'),
                     onPressed: () => _run(() async {
                       focusLog?.write('open-app requested');
                       await (widget.onOpenApp ?? _openMainApp)();
@@ -173,20 +178,27 @@ class _DesktopWidgetHomeState extends ConsumerState<_DesktopWidgetHome>
                     icon: const Icon(Icons.open_in_new, size: 20),
                   ),
                   IconButton(
-                    tooltip: 'Close widget',
+                    tooltip: tr('Close widget', '关闭小组件'),
                     onPressed: widget.onExit,
                     icon: const Icon(Icons.close, size: 20),
                   ),
                 ],
               ),
               Text(
-                '$today · Today and Inbox',
+                tr('$today · Today and Inbox', '$today · 今天与收件箱'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const Divider(),
               Expanded(
                 child: tasks.isEmpty
-                    ? const Center(child: Text('No tasks for today or Inbox'))
+                    ? Center(
+                        child: Text(
+                          tr(
+                            'No tasks for today or Inbox',
+                            '今天和收件箱暂无任务',
+                          ),
+                        ),
+                      )
                     : ListView.builder(
                         itemCount: tasks.length,
                         itemBuilder: (context, index) {
@@ -217,15 +229,15 @@ class _DesktopWidgetHomeState extends ConsumerState<_DesktopWidgetHome>
                       controller: input,
                       focusNode: inputFocus,
                       onSubmitted: (_) => _add(),
-                      decoration: const InputDecoration(
-                        hintText: 'Add a task for today',
+                      decoration: InputDecoration(
+                        hintText: tr('Add a task for today', '添加今天的任务'),
                         isDense: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Add task',
+                    tooltip: tr('Add task', '添加任务'),
                     onPressed: busy ? null : _add,
                     icon: const Icon(Icons.add),
                   ),

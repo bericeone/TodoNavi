@@ -50,7 +50,7 @@ internal sealed partial class LifeManagerWidgetRepository
             claim.Parameters.AddWithValue("$id",item.Id);
             claim.Parameters.AddWithValue("$at",item.Trigger.ToString("O"));
             claim.Parameters.AddWithValue("$now",now.ToString("O"));
-            if (claim.ExecuteNonQuery() == 1) messages.Add("Task: " + item.Title);
+            if (claim.ExecuteNonQuery() == 1) messages.Add(WidgetLoc.Tr("Task: " + item.Title, "任务：" + item.Title));
         }
         transaction.Commit();
         return messages;

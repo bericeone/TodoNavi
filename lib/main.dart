@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/shared/week_start_localizations.dart';
 import 'features/shared/desktop_tooltip_theme.dart';
+import 'l10n/app_locale.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,11 +48,14 @@ Future<void> _startApplication(
     }
   } catch (_) {
     runApp(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: Center(
             child: Text(
-              'Privacy settings could not be read. Restore the settings from a trusted backup before opening Todorbit.',
+              tr(
+                'Privacy settings could not be read. Restore the settings from a trusted backup before opening Todorbit.',
+                '无法读取隐私设置。请在打开 Todorbit 前从受信任的备份恢复设置。',
+              ),
             ),
           ),
         ),
@@ -136,8 +141,14 @@ Future<void> _startApplication(
         hasPendingRestore: await backupService.hasScheduledRestore(),
         arguments: args,
         failure: controllerInitialized
-            ? 'Database opened, but restored personalization could not be finalized: $failure'
-            : 'Database or profile settings could not be loaded: $failure',
+            ? tr(
+                'Database opened, but restored personalization could not be finalized: $failure',
+                '数据库已打开，但无法完成个性化设置恢复：$failure',
+              )
+            : tr(
+                'Database or profile settings could not be loaded: $failure',
+                '无法加载数据库或配置文件设置：$failure',
+              ),
         databaseOpened: controllerInitialized,
       ),
     );
@@ -274,10 +285,13 @@ class _MigrationApprovalAppState extends State<_MigrationApprovalApp> {
               children: [
                 const Icon(Icons.storage_outlined, size: 40),
                 const SizedBox(height: 16),
-                const Text('Database upgrade required'),
+                Text(tr('Database upgrade required', '需要升级数据库')),
                 const SizedBox(height: 12),
                 Text(
-                  'This database uses schema ${widget.olderSchema}. Todorbit will create and verify a Before upgrade backup, then migrate it to schema ${AppDatabase.currentSchemaVersion}. If backup or migration fails, the workspace will not open. Your data will not be reset.',
+                  tr(
+                    'This database uses schema ${widget.olderSchema}. Todorbit will create and verify a Before upgrade backup, then migrate it to schema ${AppDatabase.currentSchemaVersion}. If backup or migration fails, the workspace will not open. Your data will not be reset.',
+                    '当前数据库结构版本为 ${widget.olderSchema}。Todorbit 将先创建并校验一份「升级前」备份，再将其迁移至版本 ${AppDatabase.currentSchemaVersion}。若备份或迁移失败，工作区将不会打开，你的数据也不会被重置。',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
@@ -290,12 +304,14 @@ class _MigrationApprovalAppState extends State<_MigrationApprovalApp> {
                             migrationApproved: true,
                           );
                         },
-                  child: const Text('Back up and upgrade database'),
+                  child: Text(
+                    tr('Back up and upgrade database', '备份并升级数据库'),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: busy ? null : () => exit(0),
-                  child: const Text('Exit without changes'),
+                  child: Text(tr('Exit without changes', '不做更改并退出')),
                 ),
               ],
             ),
@@ -357,20 +373,32 @@ class _StartupFailureAppState extends State<_StartupFailureApp> {
             children: [
               Text(
                 widget.databaseOpened
-                    ? 'The database opened, but restored personalization could not be applied. The main app was not started. Your Before Restore database and settings recovery files remain available.'
-                    : 'Todorbit could not prepare its database. The main app was not started. Review the error below before retrying.',
+                    ? tr(
+                        'The database opened, but restored personalization could not be applied. The main app was not started. Your Before Restore database and settings recovery files remain available.',
+                        '数据库已打开，但无法应用恢复的个性化设置，主程序未启动。你的「恢复前」数据库与设置恢复文件仍然保留可用。',
+                      )
+                    : tr(
+                        'Todorbit could not prepare its database. The main app was not started. Review the error below before retrying.',
+                        'Todorbit 无法准备数据库，主程序未启动。请先查看下方错误信息后再重试。',
+                      ),
               ),
               const SizedBox(height: 12),
               SelectableText(widget.failure),
               const SizedBox(height: 12),
-              const Text(
-                'Check disk space and file access, then restart the app.',
+              Text(
+                tr(
+                  'Check disk space and file access, then restart the app.',
+                  '请检查磁盘空间与文件访问权限，然后重新启动应用。',
+                ),
               ),
               if (widget.hasPendingRestore)
                 OutlinedButton(
                   onPressed: busy ? null : _cancelRestore,
-                  child: const Text(
-                    'Cancel scheduled restore and retry current database',
+                  child: Text(
+                    tr(
+                      'Cancel scheduled restore and retry current database',
+                      '取消待执行的恢复并重试当前数据库',
+                    ),
                   ),
                 ),
               if (error != null) Text(error!),
@@ -502,7 +530,10 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
 
   @override
   Widget build(BuildContext context) {
-    final preference = ref.watch(appControllerProvider).theme;
+    final controller = ref.watch(appControllerProvider);
+    final preference = controller.theme;
+    final language = controller.language;
+    AppLocale.current = language;
     final privacy = ref.watch(privacyManagerProvider);
     final mode = switch (preference) {
       ThemeModePreference.light => ThemeMode.light,
@@ -510,10 +541,12 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
       ThemeModePreference.system => ThemeMode.system,
     };
     return MaterialApp(
+      locale: language.locale,
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       localizationsDelegates: [
-        WeekStartLocalizationsDelegate(
-          ref.watch(appControllerProvider).firstWeekday,
-        ),
+        WeekStartLocalizationsDelegate(controller.firstWeekday),
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
       ],
       title: 'Todorbit',
       debugShowCheckedModeBanner: false,
@@ -589,10 +622,20 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
           error: palette['error'],
           onError: foregroundOn(palette['error']),
         );
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    const fontFallback = <String>[
+      'Microsoft YaHei UI',
+      'Microsoft YaHei',
+      'Segoe UI',
+    ];
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamilyFallback: fontFallback,
+    );
     final text = base.textTheme;
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: fontFallback,
       visualDensity: ref.read(appControllerProvider).customization.compact
           ? VisualDensity.compact
           : VisualDensity.standard,

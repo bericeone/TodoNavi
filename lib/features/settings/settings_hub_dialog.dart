@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/appearance.dart';
+import '../../l10n/app_locale.dart';
 import '../widget/native_widget_service.dart';
 import 'backups_cloud_page.dart';
 import 'settings_transfer_dialog.dart';
@@ -24,19 +25,30 @@ import 'widget_settings_page.dart';
 import '../../domain/widget_configuration.dart';
 
 enum _SettingsPage {
-  appearance('Appearance & Themes', Icons.palette_outlined),
-  hotkeys('Hotkeys', Icons.keyboard_outlined),
-  tasks('Task Preferences', Icons.task_alt_outlined),
-  navigation('Navigation & Calendar', Icons.calendar_month_outlined),
-  notifications('Notifications', Icons.notifications_outlined),
-  widget('Widget', Icons.widgets_outlined),
-  privacy('Privacy & Data', Icons.lock_outline),
-  backups('Backups & Cloud', Icons.backup_outlined),
-  updates('Software Updates', Icons.system_update_outlined);
+  appearance(Icons.palette_outlined),
+  hotkeys(Icons.keyboard_outlined),
+  tasks(Icons.task_alt_outlined),
+  navigation(Icons.calendar_month_outlined),
+  notifications(Icons.notifications_outlined),
+  widget(Icons.widgets_outlined),
+  privacy(Icons.lock_outline),
+  backups(Icons.backup_outlined),
+  updates(Icons.system_update_outlined);
 
-  const _SettingsPage(this.title, this.icon);
-  final String title;
+  const _SettingsPage(this.icon);
   final IconData icon;
+
+  String get label => switch (this) {
+    _SettingsPage.appearance => tr('Appearance & Themes', '外观与主题'),
+    _SettingsPage.hotkeys => tr('Hotkeys', '快捷键'),
+    _SettingsPage.tasks => tr('Task Preferences', '任务偏好'),
+    _SettingsPage.navigation => tr('Navigation & Calendar', '导航与日历'),
+    _SettingsPage.notifications => tr('Notifications', '通知提醒'),
+    _SettingsPage.widget => tr('Widget', '桌面小组件'),
+    _SettingsPage.privacy => tr('Privacy & Data', '隐私与数据'),
+    _SettingsPage.backups => tr('Backups & Cloud', '备份与云端'),
+    _SettingsPage.updates => tr('Software Updates', '软件更新'),
+  };
 }
 
 class SettingsHubDialog extends ConsumerStatefulWidget {
@@ -113,12 +125,12 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Settings',
+                      tr('Settings', '设置'),
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close Settings',
+                    tooltip: tr('Close Settings', '关闭设置'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -134,14 +146,14 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
                           padding: const EdgeInsets.all(12),
                           child: AnchoredSelectField<_SettingsPage>(
                             initialValue: page,
-                            decoration: const InputDecoration(
-                              labelText: 'Settings section',
+                            decoration: InputDecoration(
+                              labelText: tr('Settings section', '设置分类'),
                             ),
                             items: [
                               for (final item in _SettingsPage.values)
                                 DropdownMenuItem(
                                   value: item,
-                                  child: Text(item.title),
+                                  child: Text(item.label),
                                 ),
                             ],
                             onChanged: (value) {
@@ -170,7 +182,7 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
                                     borderRadius: BorderRadius.circular(9),
                                   ),
                                   leading: Icon(item.icon, size: 20),
-                                  title: Text(item.title),
+                                  title: Text(item.label),
                                   onTap: () => setState(() => page = item),
                                 ),
                             ],
@@ -190,25 +202,67 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
   Widget _content(AppController controller) => FadingListView(
     padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
     children: [
-      Text(page.title, style: Theme.of(context).textTheme.titleLarge),
+      Text(page.label, style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 10),
       switch (page) {
         _SettingsPage.appearance => Column(
           children: [
+            SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.language_outlined),
+                        const SizedBox(width: 16),
+                        Text(
+                          tr('Language / 界面语言', '界面语言 / Language'),
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      ],
+                    ),
+                    SegmentedButton<AppLanguage>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: AppLanguage.zh,
+                          label: Text('简体中文'),
+                        ),
+                        ButtonSegment(
+                          value: AppLanguage.en,
+                          label: Text('English'),
+                        ),
+                      ],
+                      selected: {controller.language},
+                      onSelectionChanged: (value) =>
+                          controller.setLanguage(value.first),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             SegmentedButton<ThemeModePreference>(
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: ThemeModePreference.system,
-                  label: Text('System'),
+                  label: Text(tr('System', '跟随系统')),
                 ),
                 ButtonSegment(
                   value: ThemeModePreference.light,
-                  label: Text('Light'),
+                  label: Text(tr('Light', '浅色')),
                 ),
                 ButtonSegment(
                   value: ThemeModePreference.dark,
-                  label: Text('Dark'),
+                  label: Text(tr('Dark', '深色')),
                 ),
               ],
               selected: {controller.theme},
@@ -216,29 +270,41 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
             ),
             const SizedBox(height: 12),
             _action(
-              'Customize Theme',
-              'Colors, presets, text scale, density, layout, and import/export',
+              tr('Customize Theme', '自定义主题'),
+              tr(
+                'Colors, presets, text scale, density, layout, and import/export',
+                '颜色、预设、文字缩放、界面密度、布局及导入导出',
+              ),
               Icons.tune,
               () => _open(const ThemeDialog()),
             ),
             const SizedBox(height: 12),
             _action(
-              'Share settings',
-              'Export or import selected personalization as JSON',
+              tr('Share settings', '分享与迁移设置'),
+              tr(
+                'Export or import selected personalization as JSON',
+                '将所选个性化设置导出或导入为 JSON 文件',
+              ),
               Icons.ios_share_outlined,
               () => _open(const SettingsTransferDialog()),
             ),
           ],
         ),
         _SettingsPage.hotkeys => _action(
-          'Edit hotkeys',
-          'Search, change bindings, resolve conflicts, and manage presets',
+          tr('Edit hotkeys', '编辑快捷键'),
+          tr(
+            'Search, change bindings, resolve conflicts, and manage presets',
+            '搜索、修改按键绑定、解决冲突及管理预设',
+          ),
           Icons.keyboard_outlined,
           () => _open(const HotkeysDialog()),
         ),
         _SettingsPage.tasks => _action(
-          'Task display and defaults',
-          'Default date, completed tasks, inline spelling, and checklist text',
+          tr('Task display and defaults', '任务显示与默认值'),
+          tr(
+            'Default date, completed tasks, inline spelling, and checklist text',
+            '默认日期、已完成任务显示、拼写检查及子任务文本',
+          ),
           Icons.task_alt_outlined,
           () => _open(const TaskViewSettingsDialog()),
         ),
@@ -246,8 +312,8 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _action(
-              'Sidebar order',
-              'Reorder the main navigation items',
+              tr('Sidebar order', '侧边栏顺序'),
+              tr('Reorder the main navigation items', '调整主导航栏项目的排列顺序'),
               Icons.reorder,
               () => _open(const SidebarOrderDialog()),
             ),
@@ -255,17 +321,17 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
             AnchoredSelectField<int>(
               key: ValueKey(controller.firstWeekday),
               initialValue: controller.firstWeekday,
-              decoration: const InputDecoration(
-                labelText: 'First day of the week',
+              decoration: InputDecoration(
+                labelText: tr('First day of the week', '每周起始日'),
               ),
-              items: const [
-                DropdownMenuItem(value: 7, child: Text('Sunday')),
-                DropdownMenuItem(value: 1, child: Text('Monday')),
-                DropdownMenuItem(value: 2, child: Text('Tuesday')),
-                DropdownMenuItem(value: 3, child: Text('Wednesday')),
-                DropdownMenuItem(value: 4, child: Text('Thursday')),
-                DropdownMenuItem(value: 5, child: Text('Friday')),
-                DropdownMenuItem(value: 6, child: Text('Saturday')),
+              items: [
+                DropdownMenuItem(value: 7, child: Text(tr('Sunday', '星期日'))),
+                DropdownMenuItem(value: 1, child: Text(tr('Monday', '星期一'))),
+                DropdownMenuItem(value: 2, child: Text(tr('Tuesday', '星期二'))),
+                DropdownMenuItem(value: 3, child: Text(tr('Wednesday', '星期三'))),
+                DropdownMenuItem(value: 4, child: Text(tr('Thursday', '星期四'))),
+                DropdownMenuItem(value: 5, child: Text(tr('Friday', '星期五'))),
+                DropdownMenuItem(value: 6, child: Text(tr('Saturday', '星期六'))),
               ],
               onChanged: (value) {
                 if (value != null) controller.setFirstWeekday(value);
@@ -274,8 +340,8 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
           ],
         ),
         _SettingsPage.notifications => _action(
-          'Reminder settings',
-          'Reminders and daily summary delivery',
+          tr('Reminder settings', '提醒设置'),
+          tr('Reminders and daily summary delivery', '到期提醒与每日摘要推送时间'),
           Icons.notifications_outlined,
           () => _open(const NotificationDialog()),
         ),
@@ -287,15 +353,15 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
         _SettingsPage.privacy => Column(
           children: [
             _action(
-              'Privacy and app lock',
-              'PIN and privacy controls',
+              tr('Privacy and app lock', '隐私与应用锁'),
+              tr('PIN and privacy controls', 'PIN 码锁定与隐私保护设置'),
               Icons.lock_outline,
               () => _open(const PrivacyDialog()),
             ),
             if (Platform.isWindows)
               _action(
-                'Data profile and location',
-                'See which local profile is active',
+                tr('Data profile and location', '数据配置与存储位置'),
+                tr('See which local profile is active', '查看当前使用的本地数据配置及路径'),
                 Icons.folder_outlined,
                 widget.showDataProfile,
               ),

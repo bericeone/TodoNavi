@@ -26,6 +26,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
 
   private bool tasksClosedForSession, calendarClosedForSession;
   private NativeDesktopWidgetHost? calendarHost;
+  private Action? refreshTrayMenuLabels;
   private readonly WidgetSettingsStore calendarSettingsStore = new(Path.Combine(AppDataPaths.ActiveDirectory, "calendar-widget-settings.json"));
   private WidgetSettings calendarSettings = new();
   private DateTime lastLocalDate = DateTime.Today;
@@ -70,11 +71,14 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       var updated = appearanceStore.Load();
       appearance.Theme = updated.Theme;
       appearance.Customization = updated.Customization;
+      refreshTrayMenuLabels?.Invoke();
       host?.SetPalette(ResolvePalette(appearance.Theme));
       calendarHost?.SetPalette(ResolvePalette(appearance.Theme));
-      calendarHost?.RefreshFromDatabase();
       var opacity = updated.WidgetOpacity ?? updated.Customization?.WidgetOpacity;
       if (!File.Exists(WidgetConfiguration.PathFor(false)) && opacity is >= 0 and <= 100) host?.SetBackgroundOpacity(opacity.Value);
+      host?.Present("language-changed");
+      calendarHost?.RefreshFromDatabase();
+      calendarHost?.Present("language-changed");
     };
     appearanceWatcher = new FileSystemWatcher(
       Path.GetDirectoryName(appearanceStore.Path)!,
@@ -115,22 +119,21 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
 
   private NotifyIcon BuildTrayIcon() {
     var menu = new ContextMenuStrip();
-    menu.Items.Add("Open Todorbit", null, (_, _) => OpenMainApp());
-    menu.Items.Add("Show / hide widget", null, (_, _) => ExecuteCommand("toggle"));
-    menu.Items.Add("Show / hide calendar widget", null, (_, _) => ExecuteCommand("calendar-toggle"));
-    var view = new ToolStripMenuItem("Task view");
-    view.DropDownItems.Add("Today", null, (_, _) => ExecuteCommand("view-today"));
-    view.DropDownItems.Add("Inbox", null, (_, _) => ExecuteCommand("view-inbox"));
-    view.DropDownItems.Add("All Tasks", null, (_, _) => ExecuteCommand("view-all"));
-    view.DropDownItems.Add("Upcoming", null, (_, _) => ExecuteCommand("view-upcoming"));
-    menu.Items.Add(view);
-    var theme = new ToolStripMenuItem("Appearance");
-    theme.DropDownItems.Add("System", null, (_, _) => ExecuteCommand("theme-system"));
-    theme.DropDownItems.Add("Light", null, (_, _) => ExecuteCommand("theme-light"));
-    theme.DropDownItems.Add("Dark", null, (_, _) => ExecuteCommand("theme-dark"));
-    menu.Items.Add(theme);
-    menu.Items.Add(new ToolStripSeparator());
-    var launch = new ToolStripMenuItem("Launch at Windows sign-in") {
+    var openItem = new ToolStripMenuItem("", null, (_, _) => OpenMainApp());
+    var toggleTasksItem = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("toggle"));
+    var toggleCalendarItem = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("calendar-toggle"));
+    var view = new ToolStripMenuItem();
+    var viewToday = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("view-today"));
+    var viewInbox = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("view-inbox"));
+    var viewAll = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("view-all"));
+    var viewUpcoming = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("view-upcoming"));
+    view.DropDownItems.AddRange([viewToday, viewInbox, viewAll, viewUpcoming]);
+    var theme = new ToolStripMenuItem();
+    var themeSystem = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("theme-system"));
+    var themeLight = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("theme-light"));
+    var themeDark = new ToolStripMenuItem("", null, (_, _) => ExecuteCommand("theme-dark"));
+    theme.DropDownItems.AddRange([themeSystem, themeLight, themeDark]);
+    var launch = new ToolStripMenuItem {
       Checked = StartupRegistration.IsEnabled(),
     };
     launch.Click += (_, _) => {
@@ -142,14 +145,48 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
         settingsStore.Save(settings);
       } catch (Exception error) {
         launch.Checked = StartupRegistration.IsEnabled();
-        MessageBox.Show(error.Message, "Todorbit widget",
+        MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
           MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     };
-    menu.Opening += (_, _) => launch.Checked = StartupRegistration.IsEnabled();
-    menu.Items.Add(launch);
-    menu.Items.Add("Exit widgets", null, (_, _) => ExitThread());
-    menu.Items.Add("Exit Todorbit completely", null, (_, _) => ExitCompletely());
+    var exitWidgets = new ToolStripMenuItem("", null, (_, _) => ExitThread());
+    var exitAll = new ToolStripMenuItem("", null, (_, _) => ExitCompletely());
+    menu.Items.AddRange([
+      openItem,
+      toggleTasksItem,
+      toggleCalendarItem,
+      view,
+      theme,
+      new ToolStripSeparator(),
+      launch,
+      exitWidgets,
+      exitAll,
+    ]);
+    refreshTrayMenuLabels = () => {
+      if (menu.Font.Name != WidgetLoc.FontFamily) {
+        menu.Font = new Font(WidgetLoc.FontFamily, 9f);
+      }
+      openItem.Text = WidgetLoc.Tr("Open Todorbit", "打开 Todorbit");
+      toggleTasksItem.Text = WidgetLoc.Tr("Show / hide widget", "显示 / 隐藏任务小组件");
+      toggleCalendarItem.Text = WidgetLoc.Tr("Show / hide calendar widget", "显示 / 隐藏日历小组件");
+      view.Text = WidgetLoc.Tr("Task view", "任务视图");
+      viewToday.Text = WidgetLoc.Tr("Today", "今天");
+      viewInbox.Text = WidgetLoc.Tr("Inbox", "收件箱");
+      viewAll.Text = WidgetLoc.Tr("All Tasks", "全部任务");
+      viewUpcoming.Text = WidgetLoc.Tr("Upcoming", "即将到来");
+      theme.Text = WidgetLoc.Tr("Appearance", "外观模式");
+      themeSystem.Text = WidgetLoc.Tr("System", "跟随系统");
+      themeLight.Text = WidgetLoc.Tr("Light", "浅色");
+      themeDark.Text = WidgetLoc.Tr("Dark", "深色");
+      launch.Text = WidgetLoc.Tr("Launch at Windows sign-in", "开机自动启动");
+      exitWidgets.Text = WidgetLoc.Tr("Exit widgets", "退出小组件");
+      exitAll.Text = WidgetLoc.Tr("Exit Todorbit completely", "完全退出 Todorbit");
+    };
+    refreshTrayMenuLabels();
+    menu.Opening += (_, _) => {
+      refreshTrayMenuLabels();
+      launch.Checked = StartupRegistration.IsEnabled();
+    };
     var icon = new NotifyIcon {
       Icon = ownedTrayIcon ?? SystemIcons.Application,
       Text = "Todorbit",
@@ -178,7 +215,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       if (messages.Count == 0) return;
       if (privacy.IsLocked() && privacy.SuppressLockedNotifications()) return;
       var body = privacy.IsLocked()
-        ? "Reminders are available. Open Todorbit to unlock."
+        ? WidgetLoc.Tr("Reminders are available. Open Todorbit to unlock.", "有新的待办提醒，请打开 Todorbit 解锁查看。")
         : string.Join("\n", messages);
       trayIcon.ShowBalloonTip(10000, "Todorbit", body,
         ToolTipIcon.Info);
@@ -223,6 +260,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       return;
     }
     if (command == "reload-configuration") {
+      refreshTrayMenuLabels?.Invoke();
       var taskConfig = WidgetConfiguration.Load(false, settings);
       host?.ReloadConfiguration();
       if (taskConfig.Enabled && !tasksClosedForSession) { EnsureHost(); host?.Show(); } else host?.Hide(persist: false);
@@ -379,7 +417,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     try {
       Process.Start(new ProcessStartInfo(ResolveMainApp()) { UseShellExecute = false });
     } catch (Exception error) {
-      MessageBox.Show(error.Message, "Todorbit widget",
+      MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
   }
@@ -390,12 +428,16 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     }
     var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
     if (File.Exists(sibling)) return sibling;
-    throw new FileNotFoundException("Todorbit is not beside the widget executable.");
+    throw new FileNotFoundException(WidgetLoc.Tr(
+      "Todorbit is not beside the widget executable.",
+      "未在小组件程序旁找到 Todorbit 主程序。"));
   }
 
   private void ExitCompletely() {
-    if (MessageBox.Show("Close the widget and all running Todorbit windows?",
-        "Exit Todorbit", MessageBoxButtons.YesNo,
+    if (MessageBox.Show(
+        WidgetLoc.Tr("Close the widget and all running Todorbit windows?",
+          "确定要关闭小组件及所有正在运行的 Todorbit 窗口吗？"),
+        WidgetLoc.Tr("Exit Todorbit", "退出 Todorbit"), MessageBoxButtons.YesNo,
         MessageBoxIcon.Question) != DialogResult.Yes) return;
     try {
       var expected = Path.GetFullPath(ResolveMainApp());
@@ -478,7 +520,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
   private HitTarget pressedTarget = HitTarget.None;
   private int pressedIndex = -1;
   private int hoverTask = -1;
-  private string statusText = "Loading...";
+  private string statusText = WidgetLoc.Tr("Loading...", "加载中...");
   private bool disposed;
   private bool dragging;
   private bool pointerInside;
@@ -514,7 +556,9 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     scale = ScaleForScreen(screen);
     var logicalSize = WidgetGeometry.LogicalSize(Math.Max(MinimumSize.Width,settings.Width),Math.Max(MinimumSize.Height,settings.Height));
     var parameters = new CreateParams {
-      Caption = calendar ? "Todorbit Calendar Widget" : "Todorbit Tasks Widget",
+      Caption = calendar
+        ? WidgetLoc.Tr("Todorbit Calendar Widget", "Todorbit 日历小组件")
+        : WidgetLoc.Tr("Todorbit Tasks Widget", "Todorbit 任务小组件"),
       Parent = parent,
       X = position.X,
       Y = position.Y,
@@ -669,25 +713,25 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
   private void DrawWidget(Graphics graphics) {
     var logicalWidth = LogicalClientWidth;
     var logicalHeight = LogicalClientHeight;
-    using var titleFont = new Font("Segoe UI Semibold", 20 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
-    using var bodyFont = new Font("Segoe UI", 13 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
-    using var smallFont = new Font("Segoe UI", 11 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
-    using var taskFont = new Font("Segoe UI", 13 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
+    using var titleFont = new Font(WidgetLoc.SemiboldFontFamily, 20 * configuration.TextScale, WidgetLoc.IsZh ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+    using var bodyFont = new Font(WidgetLoc.FontFamily, 13 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
+    using var smallFont = new Font(WidgetLoc.FontFamily, 11 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
+    using var taskFont = new Font(WidgetLoc.FontFamily, 13 * configuration.TextScale, FontStyle.Regular, GraphicsUnit.Pixel);
     using var foreground = new SolidBrush(SurfaceText("header"));
     using var muted = new SolidBrush(SurfaceText("content",true));
 
     if (configuration.HasHeader) PaintSurface(graphics, "header", new RectangleF(16, 8, logicalWidth - 32, ContentTop-14), palette.Background);
-    if (configuration.ShowTitle) DrawText(graphics,calendar ? "Calendar" : "Todorbit", titleFont, foreground,
+    if (configuration.ShowTitle) DrawText(graphics, calendar ? WidgetLoc.Tr("Calendar", "日历") : "Todorbit", titleFont, foreground,
       new RectangleF(16, 16, Math.Max(80, logicalWidth - (configuration.ShowOpenButton ? 78 : 32)), Math.Max(28,20*configuration.TextScale+4)),surface:"header");
     if (configuration.ShowOpenButton) DrawIconButton(graphics, OpenRect, HeaderIcon.Open, hoverTarget == HitTarget.Open);
     if (privacy.IsLocked()) {
       using var format = CenterFormat();
-      DrawText(graphics,"Todorbit is locked.\nOpen the main app to unlock.",
+      DrawText(graphics, WidgetLoc.Tr("Todorbit is locked.\nOpen the main app to unlock.", "Todorbit 已锁定。\n请打开主程序解锁。"),
         bodyFont, muted, new RectangleF(18, 65,
           logicalWidth - 36, logicalHeight - 155), format);
       using var button = new SolidBrush(palette.Panel);
       FillRoundedRectangle(graphics, button, AddRect, 7);
-      DrawText(graphics,"Open Todorbit", bodyFont, foreground,
+      DrawText(graphics, WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), bodyFont, foreground,
         AddRect, format);
       return;
     }
@@ -698,11 +742,11 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     if (tasks.Count == 0) {
       using var emptyFormat = CenterFormat();
       var emptyText = settings.View switch {
-        WidgetTaskView.Today => "Nothing planned for today.",
-        WidgetTaskView.Inbox => "Your Inbox is clear.",
-        WidgetTaskView.All => "No tasks yet. Add one below.",
-        WidgetTaskView.Upcoming => "Nothing coming up.",
-        _ => "No tasks to show.",
+        WidgetTaskView.Today => WidgetLoc.Tr("Nothing planned for today.", "今天暂无计划任务。"),
+        WidgetTaskView.Inbox => WidgetLoc.Tr("Your Inbox is clear.", "收件箱已清空。"),
+        WidgetTaskView.All => WidgetLoc.Tr("No tasks yet. Add one below.", "暂无任务，可在下方快速添加。"),
+        WidgetTaskView.Upcoming => WidgetLoc.Tr("Nothing coming up.", "近期暂无待办任务。"),
+        _ => WidgetLoc.Tr("No tasks to show.", "暂无可显示的任务。"),
       };
       var emptyBounds = TaskArea;
       if (TaskArea.Height >= 100) {
@@ -729,12 +773,12 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       using var hover = new SolidBrush(Color.FromArgb(18, palette.Accent));
       FillRoundedRectangle(graphics, hover, AddRect, 7);
     }
-    using var plusFont = new Font("Segoe UI", 20, FontStyle.Regular, GraphicsUnit.Pixel);
+    using var plusFont = new Font(WidgetLoc.FontFamily, 20, FontStyle.Regular, GraphicsUnit.Pixel);
     using var accentBrush = new SolidBrush(palette.Accent);
     DrawText(graphics,"+", plusFont, accentBrush,
       new RectangleF(AddRect.X + 8, AddRect.Y + 4, 24, AddRect.Height - 6),surface:"input");
     using var placeholder = new SolidBrush(SurfaceText("input",true));
-    DrawText(graphics,"Add a task...", bodyFont, placeholder,
+    DrawText(graphics, WidgetLoc.Tr("Add a task...", "添加任务..."), bodyFont, placeholder,
       new RectangleF(AddRect.X + 38, AddRect.Y + 10,
         AddRect.Width - 130, AddRect.Height - 12),surface:"input");
     using var destinationFormat = new StringFormat {
@@ -871,15 +915,18 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     contextMenu.Show(new Point(point.X, point.Y));
   }
 
-  private ContextMenuStrip CreateContextMenu() {
+  internal ContextMenuStrip CreateContextMenu() {
     var menu = new ContextMenuStrip();
     var committed = WidgetConfiguration.Load(calendar, settings);
-    menu.Items.Add("Open Todorbit", null, (_, _) => OpenMainApp());
-    menu.Items.Add("Edit This Widget", null, (_, _) => OpenWidgetSettings());
-    menu.Items.Add("Refresh", null, (_, _) => RefreshTasks());
+    menu.Items.Add(WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), null, (_, _) => OpenMainApp());
+    menu.Items.Add(WidgetLoc.Tr("Edit This Widget", "编辑此小组件"), null, (_, _) => OpenWidgetSettings());
+    menu.Items.Add(WidgetLoc.Tr("Refresh", "刷新"), null, (_, _) => RefreshTasks());
     menu.Items.Add(new ToolStripSeparator());
     foreach (var element in new[] { "Title", "Open App Button" }) {
-      var show = new ToolStripMenuItem("Show " + element) { Checked = element == "Title" ? committed.ShowTitle : committed.ShowOpenButton };
+      var label = element == "Title"
+        ? WidgetLoc.Tr("Show Title", "显示标题")
+        : WidgetLoc.Tr("Show Open App Button", "显示打开主程序按钮");
+      var show = new ToolStripMenuItem(label) { Checked = element == "Title" ? committed.ShowTitle : committed.ShowOpenButton };
       show.Click += (_, _) => RunAction(() => {
         // Never save the renderer's transient preview as a side effect of a
         // context-menu toggle. Merge only this setting into the saved file.
@@ -891,17 +938,17 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       menu.Items.Add(show);
     }
     if (!calendar) {
-      var views = new ToolStripMenuItem("Task view");
+      var views = new ToolStripMenuItem(WidgetLoc.Tr("Task view", "任务视图"));
       foreach (var view in Enum.GetValues<WidgetTaskView>()) {
         var item = new ToolStripMenuItem(ViewLabel(view)) { Checked = settings.View == view };
         item.Click += (_, _) => SetView(view); views.DropDownItems.Add(item);
       }
       menu.Items.Add(views);
     }
-    menu.Items.Add("Move widget to center", null, (_, _) => { var area = Screen.FromHandle(Handle).WorkingArea; settings.X = area.Left + area.Width/2 - Pixel(settings.Width)/2; settings.Y = area.Top + area.Height/2 - Pixel(settings.Height)/2; Reposition(); Present("center"); }).Enabled = !configuration.LayoutLocked;
-    var appearance = new ToolStripMenuItem("Appearance / Widget Settings");
+    menu.Items.Add(WidgetLoc.Tr("Move widget to center", "移至屏幕中央"), null, (_, _) => { var area = Screen.FromHandle(Handle).WorkingArea; settings.X = area.Left + area.Width/2 - Pixel(settings.Width)/2; settings.Y = area.Top + area.Height/2 - Pixel(settings.Height)/2; Reposition(); Present("center"); }).Enabled = !configuration.LayoutLocked;
+    var appearance = new ToolStripMenuItem(WidgetLoc.Tr("Appearance / Widget Settings", "外观 / 小组件设置"));
     foreach (var opacity in new[] { 100, 70, 30, 0 }) {
-      var choice = new ToolStripMenuItem($"Background opacity: {opacity}%") {
+      var choice = new ToolStripMenuItem(WidgetLoc.Tr($"Background opacity: {opacity}%", $"背景不透明度：{opacity}%")) {
         Checked = committed.Surface("shell").Opacity == opacity,
       };
       choice.Click += (_, _) => {
@@ -911,15 +958,15 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       appearance.DropDownItems.Add(choice);
     }
     appearance.DropDownItems.Add(new ToolStripSeparator());
-    appearance.DropDownItems.Add("Customize theme in Todorbit", null,
+    appearance.DropDownItems.Add(WidgetLoc.Tr("Customize theme in Todorbit", "在 Todorbit 中自定义主题"), null,
       (_, _) => OpenMainApp(appearanceSettings: true));
     menu.Items.Add(appearance);
     menu.Items.Add(new ToolStripSeparator());
-    var layoutLock = new ToolStripMenuItem("Lock Layout") { Checked = committed.LayoutLocked };
+    var layoutLock = new ToolStripMenuItem(WidgetLoc.Tr("Lock Layout", "锁定布局")) { Checked = committed.LayoutLocked };
     layoutLock.Click += (_, _) => RunAction(() => SetLayoutLocked(!WidgetConfiguration.Load(calendar, settings).LayoutLocked));
     menu.Items.Add(layoutLock);
     menu.Items.Add(new ToolStripSeparator());
-    menu.Items.Add("Close Widget", null, (_, _) => RunAction(exit));
+    menu.Items.Add(WidgetLoc.Tr("Close Widget", "关闭小组件"), null, (_, _) => RunAction(exit));
     WidgetMenuStyle.Apply(menu, palette);
     return menu;
   }
@@ -1084,7 +1131,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     hoverTarget = target;
     hoverTask = task;
     if (target == HitTarget.Open) {
-      openTooltip.Show("Open Todorbit", this,
+      openTooltip.Show(WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), this,
         new Point(Pixel((int)OpenRect.X), Pixel((int)OpenRect.Bottom + 8)), 3000);
     }
     if (calendar && !privacy.IsLocked()) ShowCalendarTooltip(target,task);
@@ -1096,12 +1143,14 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       var r=ViewRect(view); openTooltip.Show(ViewLabel(view),this,new Point(Pixel((int)r.X),Pixel((int)r.Bottom+4)),3000);
     }
     statusText = target switch {
-      HitTarget.Refresh => "Refresh tasks",
-      HitTarget.Open => "Open Todorbit",
-      HitTarget.Close => "Close widget",
-      HitTarget.TaskCheckbox => "Complete task",
-      HitTarget.TaskRow => "Edit task",
-      _ => $"Updated {DateTime.Now:h:mm tt}",
+      HitTarget.Refresh => WidgetLoc.Tr("Refresh tasks", "刷新任务"),
+      HitTarget.Open => WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"),
+      HitTarget.Close => WidgetLoc.Tr("Close widget", "关闭小组件"),
+      HitTarget.TaskCheckbox => WidgetLoc.Tr("Complete task", "完成任务"),
+      HitTarget.TaskRow => WidgetLoc.Tr("Edit task", "编辑任务"),
+      _ => WidgetLoc.Tr(
+        $"Updated {DateTime.Now.ToString("h:mm tt", WidgetLoc.Culture)}",
+        $"更新于 {DateTime.Now.ToString("HH:mm", WidgetLoc.Culture)}"),
     };
     Present("hover-changed", updateNow: false);
   }
@@ -1131,7 +1180,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       calendarItems = [];
       openTooltip.Hide(this);
       quickAdd?.Close();
-      statusText = "Locked";
+      statusText = WidgetLoc.Tr("Locked", "已锁定");
       Present("privacy-locked");
     } else {
       RefreshTasks();
@@ -1197,7 +1246,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     if (privacy.IsLocked()) {
       tasks = [];
       wasLocked = true;
-      statusText = "Locked";
+      statusText = WidgetLoc.Tr("Locked", "已锁定");
       Present("privacy-locked");
       return;
     }
@@ -1206,7 +1255,9 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       else tasks = repository.LoadTasks(DateTime.Now, settings.View);
       scrollOffset = Math.Min(scrollOffset,
         Math.Max(0, tasks.Count - VisibleTaskRows));
-      statusText = $"Updated {DateTime.Now:h:mm tt}";
+      statusText = WidgetLoc.Tr(
+        $"Updated {DateTime.Now.ToString("h:mm tt", WidgetLoc.Culture)}",
+        $"更新于 {DateTime.Now.ToString("HH:mm", WidgetLoc.Culture)}");
     });
     Present("tasks-refreshed");
   }
@@ -1229,7 +1280,9 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       quickAdd = null;
       RefreshTasks();
       if (saved) {
-        statusText = $"Added to {ViewLabel(settings.View)}";
+        statusText = WidgetLoc.Tr(
+          $"Added to {ViewLabel(settings.View)}",
+          $"已添加到{ViewLabel(settings.View)}");
         Present("quick-add-saved");
       }
     };
@@ -1262,7 +1315,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       }
       if (appearanceSettings) start.ArgumentList.Add("--appearance");
       Process.Start(start);
-      statusText = "Main app opened";
+      statusText = WidgetLoc.Tr("Main app opened", "已打开主程序");
     });
     Present("main-app-opened");
   }
@@ -1273,21 +1326,22 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     }
     var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
     if (File.Exists(sibling)) return sibling;
-    throw new FileNotFoundException(
-      "Pass --app-exe PATH when the main executable is not beside the widget.");
+    throw new FileNotFoundException(WidgetLoc.Tr(
+      "Pass --app-exe PATH when the main executable is not beside the widget.",
+      "当主程序不在小组件同级目录时，请通过 --app-exe PATH 指定路径。"));
   }
 
   private void RunAction(Action action) {
     try {
       action();
     } catch (Exception error) {
-      statusText = "Action failed";
-      MessageBox.Show(error.Message, "Todorbit widget",
+      statusText = WidgetLoc.Tr("Action failed", "操作失败");
+      MessageBox.Show(error.Message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
   }
 
-  private void Present(string reason, bool updateNow = true) {
+  internal void Present(string reason, bool updateNow = true) {
     if (Handle == 0) return;
     RenderLayer();
     diagnostics.Snapshot(Handle, reason);
@@ -1507,11 +1561,11 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     _ => target == HitTarget.None ? Cursors.SizeAll : Cursors.Hand,
   };
 
-  private static string ViewLabel(WidgetTaskView view) => view switch {
-    WidgetTaskView.Today => "Today",
-    WidgetTaskView.Inbox => "Inbox",
-    WidgetTaskView.All => "All Tasks",
-    WidgetTaskView.Upcoming => "Upcoming",
+  internal static string ViewLabel(WidgetTaskView view) => view switch {
+    WidgetTaskView.Today => WidgetLoc.Tr("Today", "今天"),
+    WidgetTaskView.Inbox => WidgetLoc.Tr("Inbox", "收件箱"),
+    WidgetTaskView.All => WidgetLoc.Tr("All Tasks", "全部任务"),
+    WidgetTaskView.Upcoming => WidgetLoc.Tr("Upcoming", "即将到来"),
     _ => view.ToString(),
   };
 

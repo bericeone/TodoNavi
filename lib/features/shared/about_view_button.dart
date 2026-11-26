@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
+
 class AboutViewButton extends StatelessWidget {
   const AboutViewButton({super.key, required this.description});
 
@@ -23,7 +25,7 @@ class AboutViewButton extends StatelessWidget {
     ],
     builder: (context, menu, child) => IconButton(
       key: const ValueKey('view-info-button'),
-      tooltip: 'About this view',
+      tooltip: tr('About this view', '关于此视图'),
       style: IconButton.styleFrom(
         overlayColor: Theme.of(context).colorScheme.primary
             .withValues(alpha: 0.08),

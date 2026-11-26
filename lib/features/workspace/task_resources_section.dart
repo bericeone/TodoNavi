@@ -7,6 +7,7 @@ import 'package:path/path.dart' as path;
 import '../../data/app_database.dart';
 import '../../data/life_repository.dart';
 import '../../domain/task_resources.dart';
+import '../../l10n/app_locale.dart';
 import 'windows_resource_dialog.dart';
 
 class TaskResourcesSection extends StatefulWidget {
@@ -101,7 +102,10 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
         if (await FileSystemEntity.type(file, followLinks: false) !=
             FileSystemEntityType.file) {
           throw StateError(
-            'Dropped file is missing, inaccessible, or unsupported: $file',
+            tr(
+              'Dropped file is missing, inaccessible, or unsupported: $file',
+              '拖入的文件缺失、无法访问或不受支持：$file',
+            ),
           );
         }
       }
@@ -114,23 +118,29 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          'Add ${unique.length} file${unique.length == 1 ? '' : 's'}?',
+          tr(
+            'Add ${unique.length} file${unique.length == 1 ? '' : 's'}?',
+            '添加 ${unique.length} 个文件？',
+          ),
         ),
-        content: const Text(
-          'Attach stores portable copies in the task database. Link keeps files at their original location on this computer.',
+        content: Text(
+          tr(
+            'Attach stores portable copies in the task database. Link keeps files at their original location on this computer.',
+            '“添加附件副本”会将文件副本存入任务数据库以便迁移；“链接原文件”则保留文件在当前电脑的原位置。',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           OutlinedButton(
             onPressed: () => Navigator.pop(context, 'link'),
-            child: const Text('Link originals'),
+            child: Text(tr('Link originals', '链接原文件')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, 'attach'),
-            child: const Text('Attach copies'),
+            child: Text(tr('Attach copies', '添加附件副本')),
           ),
         ],
       ),
@@ -227,11 +237,11 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, value),
-            child: const Text('Save'),
+            child: Text(tr('Save', '保存')),
           ),
         ],
       ),
@@ -240,9 +250,9 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
 
   Future<void> _addUrl() async {
     final entered = await _textDialog(
-      'Add URL',
+      tr('Add URL', '添加链接'),
       '',
-      'Website or application link',
+      tr('Website or application link', '网页或应用链接'),
     );
     if (entered == null) return;
     await _run(() async {
@@ -262,11 +272,16 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
             .toLowerCase();
         if (extension.isNotEmpty &&
             !RegExp(r'^\.[a-z0-9]{1,10}$').hasMatch(extension)) {
-          throw StateError('Attachment type cannot be opened here');
+          throw StateError(
+            tr('Attachment type cannot be opened here', '无法在此打开该附件类型'),
+          );
         }
         if (_unsafeExtension(extension)) {
           throw StateError(
-            'Executable or shortcut attachments cannot be opened here',
+            tr(
+              'Executable or shortcut attachments cannot be opened here',
+              '出于安全限制，无法在此打开可执行文件或快捷方式附件',
+            ),
           );
         }
         final bytes = await widget.repository.managedAttachmentBytes(resource);
@@ -297,16 +312,16 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
           final approved = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Open application link?'),
+              title: Text(tr('Open application link?', '打开应用链接？')),
               content: Text(target),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel', '取消')),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Open link'),
+                  child: Text(tr('Open link', '打开链接')),
                 ),
               ],
             ),
@@ -319,12 +334,15 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
             ? FileSystemEntityType.file
             : FileSystemEntityType.directory;
         if (kind != expected) {
-          throw StateError('External resource is unavailable');
+          throw StateError(tr('External resource is unavailable', '外部资源不可用'));
         }
         if (resource.kind == TaskResourceKind.externalFile &&
             _unsafeExtension(path.extension(target).toLowerCase())) {
           throw StateError(
-            'Executable or shortcut files cannot be opened here',
+            tr(
+              'Executable or shortcut files cannot be opened here',
+              '出于安全限制，无法在此打开可执行文件或快捷方式',
+            ),
           );
         }
       }
@@ -336,20 +354,26 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove task resource?'),
+        title: Text(tr('Remove task resource?', '移除任务资源？')),
         content: Text(
           resource.kind == TaskResourceKind.managed
-              ? 'The stored copy of ${resource.label} will be removed from this task.'
-              : 'The link to ${resource.label} will be removed. The external file or folder will not be changed.',
+              ? tr(
+                  'The stored copy of ${resource.label} will be removed from this task.',
+                  '将从此任务中移除“${resource.label}”的已存储副本。',
+                )
+              : tr(
+                  'The link to ${resource.label} will be removed. The external file or folder will not be changed.',
+                  '将移除指向“${resource.label}”的链接，外部文件或文件夹本身不会被修改。',
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel', '取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
+            child: Text(tr('Remove', '移除')),
           ),
         ],
       ),
@@ -374,11 +398,14 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Resources', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          tr('Resources', '关联资源'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         if (dropAvailable && dropHover)
           Text(
-            'Release to add files',
+            tr('Release to add files', '松开以添加文件'),
             style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         Wrap(
@@ -386,7 +413,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
           runSpacing: 8,
           children: [
             IconButton.outlined(
-              tooltip: 'Attach a copy of a file',
+              tooltip: tr('Attach a copy of a file', '添加文件副本作为附件'),
               onPressed: busy
                   ? null
                   : () => _run(() async {
@@ -401,7 +428,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
               icon: const Icon(Icons.attach_file, size: 18),
             ),
             IconButton.outlined(
-              tooltip: 'Link an existing file',
+              tooltip: tr('Link an existing file', '链接现有文件'),
               onPressed: busy
                   ? null
                   : () => _run(() async {
@@ -417,7 +444,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
               icon: const Icon(Icons.insert_drive_file_outlined, size: 18),
             ),
             IconButton.outlined(
-              tooltip: 'Link an existing folder',
+              tooltip: tr('Link an existing folder', '链接现有文件夹'),
               onPressed: busy
                   ? null
                   : () => _run(() async {
@@ -433,7 +460,7 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
               icon: const Icon(Icons.folder_outlined, size: 18),
             ),
             IconButton.outlined(
-              tooltip: 'Add a URL',
+              tooltip: tr('Add a URL', '添加链接 (URL)'),
               onPressed: busy ? null : _addUrl,
               icon: const Icon(Icons.link, size: 18),
             ),
@@ -454,20 +481,23 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
               '${resource.byteSize == null
                   ? ''
                   : resource.kind == TaskResourceKind.managed
-                  ? ' · ${resource.byteSize} bytes'
-                  : ' · ${resource.byteSize} bytes when linked'}',
+                  ? tr(' · ${resource.byteSize} bytes', ' · ${resource.byteSize} 字节')
+                  : tr(' · ${resource.byteSize} bytes when linked', ' · 链接时 ${resource.byteSize} 字节')}',
             ),
             trailing: PopupMenuButton<String>(
-              tooltip: 'Resource actions for ${resource.label}',
+              tooltip: tr(
+                'Resource actions for ${resource.label}',
+                '“${resource.label}”的资源操作',
+              ),
               enabled: !busy,
               onSelected: (action) async {
                 if (action == 'open') await _open(resource);
                 if (action == 'remove') await _remove(resource);
                 if (action == 'rename') {
                   final label = await _textDialog(
-                    'Rename resource',
+                    tr('Rename resource', '重命名资源'),
                     resource.label,
-                    'Label',
+                    tr('Label', '显示名称'),
                   );
                   if (label != null) {
                     await _run(
@@ -478,9 +508,9 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
                 }
                 if (action == 'edit') {
                   final target = await _textDialog(
-                    'Edit URL',
+                    tr('Edit URL', '编辑链接'),
                     resource.target!,
-                    'URL',
+                    tr('URL', '链接地址 (URL)'),
                   );
                   if (target != null) {
                     await _run(
@@ -490,14 +520,17 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
                 }
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'open', child: Text('Open')),
-                const PopupMenuItem(
+                PopupMenuItem(value: 'open', child: Text(tr('Open', '打开'))),
+                PopupMenuItem(
                   value: 'rename',
-                  child: Text('Rename label'),
+                  child: Text(tr('Rename label', '重命名标签')),
                 ),
                 if (resource.kind == TaskResourceKind.url)
-                  const PopupMenuItem(value: 'edit', child: Text('Edit URL')),
-                const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Text(tr('Edit URL', '编辑链接')),
+                  ),
+                PopupMenuItem(value: 'remove', child: Text(tr('Remove', '移除'))),
               ],
             ),
           ),
@@ -506,20 +539,23 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
   );
 
   String _resourceStatus(TaskResource resource) => switch (resource.kind) {
-    TaskResourceKind.managed => 'Stored',
-    TaskResourceKind.url => 'Availability checked when opened',
+    TaskResourceKind.managed => tr('Stored', '已存储副本'),
+    TaskResourceKind.url => tr(
+      'Availability checked when opened',
+      '打开时检查可用性',
+    ),
     _ =>
       availability[resource.id] == true
-          ? 'Available'
-          : 'Unavailable or inaccessible',
+          ? tr('Available', '可用')
+          : tr('Unavailable or inaccessible', '不可用或无法访问'),
   };
 }
 
 String _kindLabel(TaskResourceKind kind) => switch (kind) {
-  TaskResourceKind.managed => 'Attachment',
-  TaskResourceKind.externalFile => 'External file',
-  TaskResourceKind.externalFolder => 'External folder',
-  TaskResourceKind.url => 'URL',
+  TaskResourceKind.managed => tr('Attachment', '附件'),
+  TaskResourceKind.externalFile => tr('External file', '外部文件'),
+  TaskResourceKind.externalFolder => tr('External folder', '外部文件夹'),
+  TaskResourceKind.url => tr('URL', '链接'),
 };
 
 bool _unsafeExtension(String extension) => const {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_locale.dart';
 import '../shared/inline_spelling_controller.dart';
 
 Future<String?> editChecklistItem(
@@ -69,7 +70,9 @@ class _ChecklistItemEditorDialogState
                 maxLines: 4,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => Navigator.pop(context, field.text.trim()),
-                decoration: const InputDecoration(labelText: 'Activity'),
+                decoration: InputDecoration(
+                  labelText: tr('Activity', '检查项内容'),
+                ),
               ),
               const SizedBox(height: 20),
               Row(
@@ -77,12 +80,12 @@ class _ChecklistItemEditorDialogState
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text(tr('Cancel', '取消')),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () => Navigator.pop(context, field.text.trim()),
-                    child: const Text('Save'),
+                    child: Text(tr('Save', '保存')),
                   ),
                 ],
               ),
