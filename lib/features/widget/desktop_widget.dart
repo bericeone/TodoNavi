@@ -33,7 +33,7 @@ class DesktopWidgetApp extends StatelessWidget {
     final ot = OnetakeTheme.fromPalette(Brightness.light, palette);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: tr('Todorbit Widget', 'Todorbit 小组件'),
+      title: tr('TodoNavi Widget', 'TodoNavi 小组件'),
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Inter',
@@ -173,7 +173,7 @@ class _DesktopWidgetHomeState extends ConsumerState<_DesktopWidgetHome>
                 children: [
                   const Expanded(
                     child: Text(
-                      'Todorbit',
+                      'TodoNavi',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,

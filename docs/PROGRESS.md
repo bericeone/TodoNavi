@@ -1,5 +1,190 @@
 # Progress
 
+## Unified Persistent Navi Choreography & Release Package (2026-11-26)
+
+- Unified all Navi appearances across the workspace into a single persistent
+  living fairy (`lib/features/ai/navi_stage.dart`, `NaviStageHost` /
+  `NaviStageController` / `NaviHomePerch` / `NaviBehindComposerLayer`):
+  - Gently sways left-right with small displacement in the top-left `TodoNavi`
+    brand perch while outside the AI page.
+  - Takes off with a curved pastel fairy-dust trail into 3D orbit (with real
+    behind-composer Z occlusion and crisp zero-squish turnarounds) when opening
+    AI Assistant.
+  - Swoops to the left of the latest AI reply and dances while streaming/speaking,
+    replacing older assistant reply avatars with minimal starlight dots.
+  - Automatically returns to the top-left perch upon leaving AI Assistant.
+- Packaged verified Windows x64 Release directory & ZIP archive under
+  `E:\todosomething\TodoNavi-1.0.18-win-x64-release(.zip)` (zero secrets or
+  personal data included).
+
+## 3D Depth-Sorted Orbiting Navi Flight Around Chat Composer (2026-11-26)
+
+- Added `NaviOrbitStage` in `lib/features/ai/navi_avatar.dart` wrapping both
+  the welcome-hero floating composer and bottom active-chat composer in
+  `lib/features/ai/ai_chat_panel.dart`:
+  - Randomized organic 3D elliptical/figure-8 flight path (`x, y, z`) around
+    the chat box on page open, with smooth left/right horizontal mirroring
+    (`scaleX` turnaround) and banking tilt following flight velocity.
+  - Real Z-depth occlusion: renders Navi and her sparkling pastel fairy-dust
+    trail behind the composer when `z < 0` (occluded by the chat box!) and in
+    front when `z >= 0` with perspective scaling, fully `IgnorePointer` so input
+    and buttons are never obstructed.
+- Verified with `dart format`, `flutter analyze --no-pub --no-fatal-infos`,
+  `git diff --check`, and isolated `test/ai/ai_chat_panel_test.dart` (3/3 passed).
+
+## TodoNavi Rebrand & Lifelike 3D-Sway Navi Avatar (2026-11-26)
+
+- Rebranded user-facing application name to **TodoNavi** across Windows window
+  title (`windows/runner/main.cpp`), Win32 product metadata (`Runner.rc`),
+  export dialogs (`flutter_window.cpp`), `lib/main.dart`, top-left sidebar &
+  dialogs (`workspace.dart`), `BrandMark`, `desktop_widget.dart`,
+  `privacy_dialog.dart`, AI settings/chat panel, and bilingual AI system prompt
+  (while keeping Fork Option A profile folder, schema 22, IPC/mutex names, and
+  executable filename compatible).
+- Upgraded `lib/features/ai/navi_avatar.dart` and `tools/ai-dev/generate-navi-icons.ps1`
+  to match *Ocarina of Time* Navi references: radiant pure-white pearl light
+  orb with feathered periwinkle-cyan bloom (no hard outline), tall slender
+  iridescent gossamer upper wings + dainty lower wings, figure-8 Lissajous
+  sway, playful body tilt, 3D wing-yaw foreshortening flutter, trailing fairy
+  dust, and interactive hover/tap excitement.
+
+## Animated Navi AI Avatar & Synced Navi App/Brand Icons (2026-11-26)
+
+- Added animated Ocarina-of-Time-inspired `NaviAvatar` (`lib/features/ai/navi_avatar.dart`)
+  with luminous cyan-blue core, four fluttering gossamer wings, gentle hover
+  bobbing, twinkling fairy-dust sparkles, and faster excited flutter when AI is
+  thinking/streaming (respects `disableAnimations` and stays static under
+  `FLUTTER_TEST` for deterministic widget tests).
+- Wired `NaviAvatar` into `AiChatPanel` header, welcome hero, and AI reply
+  avatars; added `tools/ai-dev/generate-navi-icons.ps1` to regenerate synced
+  Navi icons (`windows/runner/resources/app_icon.ico`,
+  `windows/runner/resources/window_icon.ico`, `assets/app_icon.png`, and
+  `assets/todorbit_brand_mark.png`) and updated `lib/features/branding/brand_mark.dart`.
+- Verified with `dart format`, `flutter analyze --no-pub --no-fatal-infos`,
+  `git diff --check`, and isolated tests (`test/ai/ai_chat_panel_test.dart`,
+  `test/workspace_test.dart` — 10/10 passed).
+
+## AI Chat Borderless Floating Composer & Aurora Glow (2026-11-26)
+
+- Redesigned `lib/features/ai/ai_chat_panel.dart` to remove the bottom boxed
+  panel and horizontal dividers in favor of a Gemini-inspired borderless
+  floating capsule composer (`borderRadius: 26`, transparent inner `TextField`,
+  model pill, circular send/stop action button) over a layered radial aurora
+  glow backdrop (`_AuroraAmbientBackdrop`) adapted for both Light and Dark
+  themes, with centered welcome hero when empty and feathered bottom floating
+  overlay during active chats.
+- Verified with `dart format`, `flutter analyze --no-pub --no-fatal-infos`,
+  `git diff --check`, and isolated `test/ai/ai_chat_panel_test.dart` (3/3 passed).
+
+## Calendar Multi-Day Spanning Task Bars (2026-11-26)
+
+- Updated `lib/features/calendar/calendar_view.dart` so tasks with
+  `scheduledDate < deadlineDate` render as unified horizontal spanning bars
+  with automatic greedy lane-packing across both Week view (top spanning band
+  below weekday headers, with compact `MM/DD → MM/DD` range badge and clip
+  chevrons across week boundaries) and Month view (overlay tracks per week row),
+  removing duplicate split `Plan ·` / `Deadline ·` pills in those views while
+  preserving Day view and day preview dialogs.
+- Verified with `dart format`, `flutter analyze --no-pub --no-fatal-infos`,
+  `git diff --check`, and isolated calendar tests (`test/calendar_test.dart`,
+  `test/calendar_improvements_test.dart`, `test/round3_calendar_test.dart` —
+  19/19 passed).
+
+## Phase 2A Draft-Confirm Write Tools, Undo & Chat Input Backspace Fix (2026-11-26)
+
+- Fixed Backspace not deleting text in `lib/features/ai/ai_chat_panel.dart`:
+  removed the extra focusable `Focus` wrapper around `TextField`, bound Enter
+  directly on `_inputFocusNode.onKeyEvent` (with `!composing.isValid` for CJK
+  IME safety), and switched `enabled: !chat.isRunning` to `readOnly: chat.isRunning`
+  so the Windows `TextInputConnection` / focus tree stays intact across turns.
+- Added `lib/ai/changes/change_draft.dart` (`ChangeDraft`, `ChangeItem`, SHA-256
+  `contentHash` bound to selected item IDs, `ChangeDraftBuilder`),
+  `lib/ai/storage/ai_operation_log.dart` (profile-scoped atomic JSON log,
+  separate from SQLite schema 22, idempotency guard),
+  `lib/ai/tools/draft_tools.dart` (`draft_create_task`, `draft_create_event`,
+  `draft_update_task`, `draft_set_task_complete`, `draft_move_to_trash`),
+  `lib/ai/changes/apply_service.dart` (hash verification, idempotency,
+  `updatedAt` staleness check, sequential execution via `AppController`), and
+  `lib/ai/changes/undo_service.dart` (Trash restore, soft-delete created items,
+  and `updatedAt`-guarded snapshot reversion).
+- Added program-rendered preview card `lib/features/ai/ai_change_preview.dart`
+  (per-item checkboxes, date + weekday diff, high-risk red warning + secondary
+  confirm dialog for Trash, Reject All, Confirm, and Undo) and wired it into
+  `AgentLoop`, `AiChatController`, and `AiChatPanel`.
+- Verified with `dart format`, `flutter analyze --no-pub --no-fatal-infos`
+  (0 errors/warnings), `git diff --check`, isolated tests (`test/ai` — 34/34
+  passed, including Backspace regression & real SQLite persistence/undo/staleness
+  tests), and Windows Release build (`tools/build-windows-release.ps1` → exit 0).
+
+## Phase 1 Card 1.5 AI Chat Panel UI — Phase 1 Milestone (2026-11-26)
+
+- Added `lib/features/ai/ai_chat_controller.dart` (Riverpod in-memory session
+  controller wired to `AiSettingsStore`, `AiSecretStore`, `AppController`,
+  `PrivacyManager`, and `AgentLoop`; clears visible messages and cancels active
+  runs immediately when `PrivacyManager.locked` becomes true).
+- Added `lib/features/ai/ai_chat_panel.dart` (styled with `OnetakeTheme`,
+  `flutter_markdown_plus` Markdown rendering, streaming text + collapsible
+  DeepSeek `reasoning_content`, tool execution trace badges, stop button, clear
+  session, token/CNY usage badge, local "Inspect sent payload" dialog, and
+  setup guide when AI is disabled or missing key).
+- Mounted `WorkspaceView.ai` minimally in `lib/app/app_controller.dart`,
+  `lib/features/shared/sidebar_items.dart`, `lib/features/workspace/workspace.dart`,
+  and added `openAi` shortcut in `lib/features/settings/settings_hub_dialog.dart`
+  (all registered in `docs/AI_FORK_PATCHES.md`).
+- Verified with `dart format`, repo-wide `flutter analyze --no-pub --no-fatal-infos`
+  (0 errors/warnings), `git diff --check`, isolated tests (`test/ai`,
+  `test/settings_transfer_test.dart`, `test/workspace_test.dart` — 40/40
+  passed), and Windows Release build (`tools/build-windows-release.ps1` →
+  `build/windows/x64/runner/Release/Todorbit.exe`, exit 0).
+
+## Phase 1 Card 1.4 Harness Core & Read-Only Tools (2026-11-26)
+
+- Added Harness core in `lib/ai/core/`: `permission_policy.dart` (enforces
+  default-off AI, `PrivacyManager.locked`, and read-only gating),
+  `tool_registry.dart`, `tool_executor.dart` (lightweight JSON Schema subset
+  validation, 50-item / 8000-char payload cap, secret redaction),
+  `usage_meter.dart`, `agent_run_state.dart`, and `agent_loop.dart` (max 10
+  turns, 120s total timeout, cooperative cancellation, live lock checks).
+- Added strictly read-only data boundary `AiReadDataSource` + 6 read tools in
+  `lib/ai/tools/read_tools.dart` (`get_current_context`, `list_tasks`,
+  `get_task`, `list_calendar`, `list_projects_categories`, `get_availability`)
+  and `tool_result_codec.dart` (`untrusted_user_content` wrapping, local
+  offset timestamps, `sendNotes` default-off enforcement).
+- Added bilingual runtime system prompt & `ContextBuilder` in
+  `lib/ai/context/system_prompt.dart` and `context_builder.dart`.
+- Verified with `dart format`, strict `flutter analyze --no-pub` (0 issues),
+  `git diff --check`, and isolated profile tests (`test/ai` — 28/28 passed,
+  including zero-write-path static & runtime assertions).
+
+## Phase 1 Card 1.3 AI Settings & Secure Key Storage (2026-11-26)
+
+- Added `lib/ai/storage/ai_settings_store.dart` (profile-scoped atomic JSON
+  store with DeepSeek default preset, disabled-by-default & `sendNotes: false`,
+  malformed/future-version preservation), `lib/ai/storage/ai_secret_store.dart`
+  (`flutter_secure_storage` keyed by profile path SHA-256),
+  `lib/ai/providers/proxy_http_client.dart`, and
+  `lib/features/ai/ai_settings_page.dart` (bilingual UI, first-run data-egress
+  disclosure dialog with required checkbox, provider presets, obscured key
+  save/clear, HTTP proxy, daily token cap, connection test).
+- Mounted `_SettingsPage.ai` in `lib/features/settings/settings_hub_dialog.dart`
+  and registered the mount point in `docs/AI_FORK_PATCHES.md`.
+- Verified with `dart format`, `flutter analyze --no-pub --no-fatal-infos`
+  (0 errors/warnings; only 3 Flutter 3.47+ `material.dart` infos), `git diff --check`,
+  and isolated profile tests (`sse_parser_test.dart`,
+  `openai_compatible_provider_test.dart`, `ai_settings_test.dart`,
+  `settings_transfer_test.dart` — 19/19 passed).
+
+## Phase 1 Cards 1.1–1.2 AI Model Provider & SSE Streaming (2026-11-26)
+
+- Added `lib/ai/providers/model_provider.dart`, `sse_parser.dart`,
+  `openai_compatible_provider.dart` (DeepSeek `deepseek-chat` /
+  `deepseek-reasoner` `reasoning_content` & prompt cache usage support, HTTPS /
+  localhost guard, key redaction, single retry on retryable read errors,
+  cancellation, and non-stream tool fallback), and `fake_model_provider.dart`.
+- Verified with `flutter analyze --no-pub lib/ai test/ai` (0 issues) and
+  isolated unit tests (`test/ai/sse_parser_test.dart`,
+  `test/ai/openai_compatible_provider_test.dart` — 13/13 passed).
+
 ## Phase 0 AI Fork Baseline & Groundwork (2026-11-26)
 
 - Selected Fork Option A (schema 22 frozen, profile preserved, automatic

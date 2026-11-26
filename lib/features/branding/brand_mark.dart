@@ -4,7 +4,7 @@ import '../../l10n/app_locale.dart';
 
 /// The outlined orbit used for in-app Todorbit branding.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 24});
+  const BrandMark({super.key, this.size = 28});
 
   static const asset = 'assets/todorbit_brand_mark.png';
 
@@ -15,7 +15,7 @@ class BrandMark extends StatelessWidget {
     asset,
     width: size,
     height: size,
-    filterQuality: FilterQuality.medium,
-    semanticLabel: tr('Todorbit orbit logo', 'Todorbit 轨道标志'),
+    filterQuality: FilterQuality.high,
+    semanticLabel: tr('TodoNavi logo', 'TodoNavi 标志'),
   );
 }

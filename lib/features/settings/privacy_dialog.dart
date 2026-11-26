@@ -79,7 +79,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               const Icon(Icons.lock_outline, size: 42),
               const SizedBox(height: 16),
               Text(
-                tr('Todorbit is locked', 'Todorbit 已锁定'),
+                tr('TodoNavi is locked', 'TodoNavi 已锁定'),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),

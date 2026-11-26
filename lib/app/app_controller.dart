@@ -46,6 +46,7 @@ enum WorkspaceView {
   goals,
   reports,
   contributors,
+  ai,
   saved,
   category,
   project,
@@ -120,6 +121,7 @@ class AppController extends ChangeNotifier {
     WorkspaceView.calendar,
     WorkspaceView.habits,
     WorkspaceView.goals,
+    WorkspaceView.ai,
     WorkspaceView.upcoming,
     WorkspaceView.overdue,
     WorkspaceView.waiting,
@@ -483,6 +485,7 @@ class AppController extends ChangeNotifier {
         case WorkspaceView.goals:
         case WorkspaceView.reports:
         case WorkspaceView.contributors:
+        case WorkspaceView.ai:
           return false;
         case WorkspaceView.saved:
           return savedIds.contains(task.id);

@@ -67,8 +67,8 @@ Future<void> _startApplication(
           body: Center(
             child: Text(
               tr(
-                'Privacy settings could not be read. Restore the settings from a trusted backup before opening Todorbit.',
-                '无法读取隐私设置。请在打开 Todorbit 前从受信任的备份恢复设置。',
+                'Privacy settings could not be read. Restore the settings from a trusted backup before opening TodoNavi.',
+                '无法读取隐私设置。请在打开 TodoNavi 前从受信任的备份恢复设置。',
               ),
             ),
           ),
@@ -119,8 +119,8 @@ Future<void> _startApplication(
         arguments: args,
         failure: failureMessage(
           failure,
-          'Could not prepare the Todorbit database.',
-          '无法准备 Todorbit 数据库。',
+          'Could not prepare the TodoNavi database.',
+          '无法准备 TodoNavi 数据库。',
         ),
       ),
     );
@@ -589,7 +589,7 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      title: 'Todorbit',
+      title: 'TodoNavi',
       debugShowCheckedModeBanner: false,
       themeMode: mode,
       themeAnimationDuration: OnetakeMotion.themeMorph,

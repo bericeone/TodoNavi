@@ -74,6 +74,7 @@ flutter:
     - assets/contributors.json
     - assets/app_icon.png
     - assets/todorbit_brand_mark.png
+    - assets/navi_fairy.png
     - assets/fonts/OFL_LICENSES.txt
     - tools/update-helper.ps1
 

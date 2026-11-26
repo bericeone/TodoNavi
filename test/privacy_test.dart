@@ -152,7 +152,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Private task title'), findsNothing);
-      expect(find.text('Todorbit is locked'), findsOneWidget);
+      expect(find.text('TodoNavi is locked'), findsOneWidget);
     } finally {
       // Provider disposal is synchronous; drain session I/O before unmounting.
       await tester.runAsync(manager.shutdown);

@@ -21,7 +21,8 @@ import '../../domain/saved_views.dart';
 import '../../domain/hotkeys.dart';
 import '../../l10n/app_locale.dart';
 import '../../l10n/failure_message.dart';
-import '../branding/brand_mark.dart';
+import '../ai/ai_chat_panel.dart';
+import '../ai/navi_stage.dart';
 import '../calendar/calendar_view.dart';
 import '../habits/habits_view.dart';
 import '../goals/goals_view.dart';
@@ -103,10 +104,7 @@ String _viewDescription(WorkspaceView view) => switch (view) {
     'Tasks assigned to this category.',
     '归属于此分类的任务。',
   ),
-  WorkspaceView.project => tr(
-    'Tasks assigned to this project.',
-    '归属于此项目的任务。',
-  ),
+  WorkspaceView.project => tr('Tasks assigned to this project.', '归属于此项目的任务。'),
   WorkspaceView.saved => tr(
     'Tasks matching this saved search and its filters.',
     '符合此已保存视图筛选条件的任务。',
@@ -193,9 +191,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            tr('Cannot open widget item: $e', '无法打开小组件条目：$e'),
-          ),
+          content: Text(tr('Cannot open widget item: $e', '无法打开小组件条目：$e')),
         ),
       );
     }
@@ -228,7 +224,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       if (!mounted || deferIfEditing(request)) return;
       if (request.kind == 'task') {
         if (!controller.tasks.any((t) => t.id == request.id)) {
-          throw UserFacingStateError(tr('Task is no longer available', '该任务已不可用'));
+          throw UserFacingStateError(
+            tr('Task is no longer available', '该任务已不可用'),
+          );
         }
         controller.navigate(WorkspaceView.all);
         controller.select(request.id);
@@ -292,9 +290,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              tr('Cannot open widget item: $e', '无法打开小组件条目：$e'),
-            ),
+            content: Text(tr('Cannot open widget item: $e', '无法打开小组件条目：$e')),
           ),
         );
       }
@@ -451,16 +447,16 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         title: Text(tr('Data profile', '数据配置档案')),
         content: SelectableText(
           tr(
-            'Todorbit stores this Windows user’s tasks and settings in the '
-            'per-user data folder. Updating or reinstalling the app keeps this '
-            'profile. A different Windows user starts with an empty profile.\n\n'
-            'Database: ${file.path}\n\n'
-            'To move data to another computer, use Settings > Backups & Cloud and Export. '
-            'This screen does not change any records.',
-            'Todorbit 将当前 Windows 用户的任务和设置保存在用户专属数据文件夹中。'
-            '更新或重新安装应用都会保留此配置档案；其他 Windows 用户登录时将使用独立的空白配置。\n\n'
-            '数据库路径：${file.path}\n\n'
-            '如需将数据迁移到另一台电脑，请前往“设置 > 备份与云同步”并导出备份。此窗口不会修改任何记录。',
+            'TodoNavi stores this Windows user’s tasks and settings in the '
+                'per-user data folder. Updating or reinstalling the app keeps this '
+                'profile. A different Windows user starts with an empty profile.\n\n'
+                'Database: ${file.path}\n\n'
+                'To move data to another computer, use Settings > Backups & Cloud and Export. '
+                'This screen does not change any records.',
+            'TodoNavi 将当前 Windows 用户的任务和设置保存在用户专属数据文件夹中。'
+                '更新或重新安装应用都会保留此配置档案；其他 Windows 用户登录时将使用独立的空白配置。\n\n'
+                '数据库路径：${file.path}\n\n'
+                '如需将数据迁移到另一台电脑，请前往“设置 > 备份与云同步”并导出备份。此窗口不会修改任何记录。',
           ),
         ),
         actions: [
@@ -534,7 +530,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(failureMessage(error, 'Action failed.', '操作失败。'))),
+          SnackBar(
+            content: Text(failureMessage(error, 'Action failed.', '操作失败。')),
+          ),
         );
       }
     }
@@ -809,15 +807,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         ),
                         TextButton(
                           onPressed: () => deliverNavigation(),
-                          child: Text(
-                            tr('Open requested item', '打开请求的条目'),
-                          ),
+                          child: Text(tr('Open requested item', '打开请求的条目')),
                         ),
                         IconButton(
-                          tooltip: tr(
-                            'Dismiss navigation request',
-                            '忽略打开请求',
-                          ),
+                          tooltip: tr('Dismiss navigation request', '忽略打开请求'),
                           onPressed: () =>
                               setState(() => pendingNavigation = null),
                           icon: const Icon(Icons.close),
@@ -826,75 +819,78 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     ),
                   ),
                 ),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 1050;
-              final editor = creating || controller.selectedTask != null;
-              return Row(
-                children: [
-                  SizedBox(
-                    width: constraints.maxWidth < 760
-                        ? 190
-                        : controller.customization.sidebarWidth.toDouble(),
-                    child: _sidebar(controller),
-                  ),
-                  VerticalDivider(
-                    width: 1,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  Expanded(
-                    child: OnetakeViewTransition(
-                      child: KeyedSubtree(
-                        key: ValueKey(
-                          '${controller.view.name}:${controller.scopeId ?? ''}',
+          body: NaviStageHost(
+            inAiView: controller.view == WorkspaceView.ai,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 1050;
+                final editor = creating || controller.selectedTask != null;
+                return Row(
+                  children: [
+                    SizedBox(
+                      width: constraints.maxWidth < 760
+                          ? 190
+                          : controller.customization.sidebarWidth.toDouble(),
+                      child: _sidebar(controller),
+                    ),
+                    VerticalDivider(
+                      width: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    Expanded(
+                      child: OnetakeViewTransition(
+                        child: KeyedSubtree(
+                          key: ValueKey(
+                            '${controller.view.name}:${controller.scopeId ?? ''}',
+                          ),
+                          child: _mainPanel(controller, wide),
                         ),
-                        child: _mainPanel(controller, wide),
                       ),
                     ),
-                  ),
-                  OnetakeInspectorReveal(
-                    visible: wide && editor,
-                    width: (constraints.maxWidth >= 1200 ? 440 : 370) + 1,
-                    child: (wide && editor)
-                        ? Row(
-                            children: [
-                              VerticalDivider(
-                                width: 1,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.outlineVariant,
-                              ),
-                              Expanded(
-                                child: Material(
-                                  color: OnetakeTheme.of(context).deepSurface,
-                                  child: OnetakeViewTransition(
-                                    slideOffset: const Offset(0.03, 0),
-                                    beginScale: 0.985,
-                                    child: TaskEditor(
-                                      key: ValueKey(
-                                        creating
-                                            ? 'new'
-                                            : controller.selectedTask!.id,
+                    OnetakeInspectorReveal(
+                      visible: wide && editor,
+                      width: (constraints.maxWidth >= 1200 ? 440 : 370) + 1,
+                      child: (wide && editor)
+                          ? Row(
+                              children: [
+                                VerticalDivider(
+                                  width: 1,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
+                                Expanded(
+                                  child: Material(
+                                    color: OnetakeTheme.of(context).deepSurface,
+                                    child: OnetakeViewTransition(
+                                      slideOffset: const Offset(0.03, 0),
+                                      beginScale: 0.985,
+                                      child: TaskEditor(
+                                        key: ValueKey(
+                                          creating
+                                              ? 'new'
+                                              : controller.selectedTask!.id,
+                                        ),
+                                        task: creating
+                                            ? null
+                                            : controller.selectedTask,
+                                        initialScheduled: creating
+                                            ? newTaskInitialDate
+                                            : null,
+                                        onSaved: _closeEditor,
+                                        onCancel: _closeEditor,
                                       ),
-                                      task: creating
-                                          ? null
-                                          : controller.selectedTask,
-                                      initialScheduled: creating
-                                          ? newTaskInitialDate
-                                          : null,
-                                      onSaved: _closeEditor,
-                                      onCancel: _closeEditor,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              );
-            },
+                              ],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -904,23 +900,26 @@ class _WorkspaceState extends ConsumerState<Workspace> {
   int? _sidebarCount(AppController controller, WorkspaceView view) {
     final today = localDate(DateTime.now());
     return switch (view) {
-      WorkspaceView.today => controller.tasks
-          .where((t) => t.isOpen && t.scheduledDate == today)
-          .length,
+      WorkspaceView.today =>
+        controller.tasks
+            .where((t) => t.isOpen && t.scheduledDate == today)
+            .length,
       WorkspaceView.all => controller.tasks.where((t) => t.isOpen).length,
-      WorkspaceView.inbox => controller.tasks
-          .where(
-            (t) => t.isOpen && t.categoryId == null && t.projectId == null,
-          )
-          .length,
-      WorkspaceView.overdue => controller.tasks
-          .where(
-            (t) =>
-                t.isOpen &&
-                t.deadlineDate != null &&
-                t.deadlineDate!.compareTo(today) < 0,
-          )
-          .length,
+      WorkspaceView.inbox =>
+        controller.tasks
+            .where(
+              (t) => t.isOpen && t.categoryId == null && t.projectId == null,
+            )
+            .length,
+      WorkspaceView.overdue =>
+        controller.tasks
+            .where(
+              (t) =>
+                  t.isOpen &&
+                  t.deadlineDate != null &&
+                  t.deadlineDate!.compareTo(today) < 0,
+            )
+            .length,
       _ => null,
     };
   }
@@ -1049,11 +1048,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             padding: const EdgeInsets.fromLTRB(16, 18, 8, 12),
             child: Row(
               children: [
-                const BrandMark(),
+                const NaviHomePerch(size: 30),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Todorbit',
+                    'TodoNavi',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 16.5,
@@ -1181,10 +1180,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 2, 8, 10),
                     child: Text(
-                      tr(
-                        'Organize tasks with categories',
-                        '使用分类整理你的任务',
-                      ),
+                      tr('Organize tasks with categories', '使用分类整理你的任务'),
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -1211,9 +1207,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         ),
                         PopupMenuItem(
                           value: 'event-color',
-                          child: Text(
-                            tr('Default event color', '默认日程颜色'),
-                          ),
+                          child: Text(tr('Default event color', '默认日程颜色')),
                         ),
                         PopupMenuItem(
                           value: 'icon',
@@ -1624,6 +1618,18 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     if (controller.view == WorkspaceView.contributors) {
       return const ContributorsView();
     }
+    if (controller.view == WorkspaceView.ai) {
+      return AiChatPanel(
+        onOpenSettings: () => showOnetakeDialog<void>(
+          context: context,
+          builder: (_) => SettingsHubDialog(
+            nativeWidget: nativeWidget,
+            showDataProfile: _showDataProfile,
+            openAi: true,
+          ),
+        ),
+      );
+    }
     if (controller.view == WorkspaceView.calendar) {
       return CalendarView(
         key: ValueKey(navigationDay),
@@ -1700,6 +1706,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       WorkspaceView.goals => tr('Goals', '目标'),
       WorkspaceView.reports => tr('Reports', '统计报表'),
       WorkspaceView.contributors => tr('Contributors', '社区贡献'),
+      WorkspaceView.ai => tr('AI Assistant', 'AI 助手'),
       WorkspaceView.saved =>
         controller.savedViews
                 .where((item) => item.id == controller.scopeId)
@@ -1916,9 +1923,8 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               color: OnetakeTheme.of(context).accentSoft,
                               borderRadius: BorderRadius.circular(13),
                               border: Border.all(
-                                color: OnetakeTheme.of(
-                                  context,
-                                ).accent.withValues(alpha: 0.25),
+                                color: OnetakeTheme.of(context).accent
+                                    .withValues(alpha: 0.25),
                               ),
                             ),
                             child: Icon(
@@ -2311,7 +2317,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       icon: done
                           ? Icons.replay_outlined
                           : Icons.check_circle_outline,
-                      label: done ? tr('Reopen', '重新打开') : tr('Complete', '标记完成'),
+                      label: done
+                          ? tr('Reopen', '重新打开')
+                          : tr('Complete', '标记完成'),
                     ),
                   ),
                   if (task.isOpen)

@@ -1,4 +1,5 @@
 import 'package:life_manager/features/shared/anchored_select_field.dart';
+
 import 'test_privacy.dart';
 
 import 'package:drift/native.dart';
@@ -163,4 +164,63 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     }
   });
+
+  testWidgets(
+    'multi-day task renders as a single spanning bar in week and month views',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 820));
+      final database = AppDatabase(NativeDatabase.memory());
+      final repository = LifeRepository(database);
+      final now = DateTime.now();
+      // Pick a Monday-to-Wednesday span inside the current week so it always fits cleanly.
+      final start = DateTime(now.year, now.month, now.day);
+      final end = start.add(const Duration(days: 1));
+      final created = await repository.addTask(
+        TaskDraft(
+          title: 'Multi-day UI Polish',
+          scheduledDate: localDate(start),
+          deadlineDate: localDate(end),
+        ),
+      );
+      final controller = AppController(repository);
+      await controller.setLanguage(AppLanguage.en);
+      await controller.refresh();
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appControllerProvider.overrideWith((ref) => controller),
+              privacyOverride,
+            ],
+            child: const LifeManagerApp(),
+          ),
+        );
+        await tester.tap(find.widgetWithText(ListTile, 'Calendar'));
+        await tester.pumpAndSettle();
+
+        // Default Week view shows one unified spanning bar (no split Plan/Deadline pills).
+        final spanFinder = find.byKey(
+          ValueKey('calendar-spanning-task-${created.id}'),
+        );
+        expect(spanFinder, findsOneWidget);
+        expect(
+          find.textContaining('Deadline · Multi-day UI Polish'),
+          findsNothing,
+        );
+
+        // Month view also renders the spanning bar cleanly.
+        await tester.tap(find.text('Month'));
+        await tester.pumpAndSettle();
+        expect(spanFinder, findsAtLeastNWidgets(1));
+        expect(
+          find.textContaining('Deadline · Multi-day UI Polish'),
+          findsNothing,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await database.close();
+        await tester.binding.setSurfaceSize(null);
+      }
+    },
+  );
 }

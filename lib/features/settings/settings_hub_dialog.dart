@@ -14,6 +14,7 @@ import '../../theme/onetake_theme.dart';
 import '../shared/onetake_controls.dart';
 import '../shared/onetake_motion.dart';
 import '../../l10n/app_locale.dart';
+import '../ai/ai_settings_page.dart';
 import '../widget/native_widget_service.dart';
 import 'backups_cloud_page.dart';
 import 'settings_transfer_dialog.dart';
@@ -29,6 +30,7 @@ import '../../domain/widget_configuration.dart';
 
 enum _SettingsPage {
   appearance(Icons.palette_outlined),
+  ai(Icons.auto_awesome_outlined),
   hotkeys(Icons.keyboard_outlined),
   tasks(Icons.task_alt_outlined),
   navigation(Icons.calendar_month_outlined),
@@ -43,6 +45,7 @@ enum _SettingsPage {
 
   String get label => switch (this) {
     _SettingsPage.appearance => tr('Appearance & Themes', '外观与主题'),
+    _SettingsPage.ai => tr('AI Assistant', 'AI 助手'),
     _SettingsPage.hotkeys => tr('Hotkeys', '快捷键'),
     _SettingsPage.tasks => tr('Task Preferences', '任务偏好'),
     _SettingsPage.navigation => tr('Navigation & Calendar', '导航与日历'),
@@ -60,12 +63,14 @@ class SettingsHubDialog extends ConsumerStatefulWidget {
     required this.nativeWidget,
     required this.showDataProfile,
     this.openBackups = false,
+    this.openAi = false,
     this.editWidget,
     this.widgetController,
   });
   final NativeWidgetService nativeWidget;
   final VoidCallback showDataProfile;
   final bool openBackups;
+  final bool openAi;
   final DesktopWidgetKind? editWidget;
   final WidgetSettingsController? widgetController;
 
@@ -97,6 +102,7 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
   void initState() {
     super.initState();
     if (widget.openBackups) page = _SettingsPage.backups;
+    if (widget.openAi) page = _SettingsPage.ai;
     if (widget.editWidget != null) page = _SettingsPage.widget;
     widget.widgetController?.addListener(_widgetRequest);
   }
@@ -321,6 +327,7 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
             ),
           ],
         ),
+        _SettingsPage.ai => const AiSettingsPage(),
         _SettingsPage.hotkeys => _action(
           tr('Edit hotkeys', '编辑快捷键'),
           tr(

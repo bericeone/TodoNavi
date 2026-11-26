@@ -91,12 +91,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Hussam Alkhatib" "\0"
-            VALUE "FileDescription", "Todorbit" "\0"
+            VALUE "FileDescription", "TodoNavi" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "Todorbit" "\0"
+            VALUE "InternalName", "TodoNavi" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Hussam Alkhatib." "\0"
             VALUE "OriginalFilename", "Todorbit.exe" "\0"
-            VALUE "ProductName", "Todorbit" "\0"
+            VALUE "ProductName", "TodoNavi" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

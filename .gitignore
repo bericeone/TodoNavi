@@ -48,6 +48,8 @@ migrate_working_dir/
 .env.*
 client_secret*.json
 *.desktop-oauth.json
+ai-settings.json
+ai-operation-log.json
 **/backups/
 
 # Symbolication related

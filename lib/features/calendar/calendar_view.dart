@@ -145,10 +145,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 : tr('Add Event at this time', '在此时间添加日程事件'),
           ),
         ),
-        PopupMenuItem(
-          value: 'task',
-          child: Text(tr('Add Task', '添加任务')),
-        ),
+        PopupMenuItem(value: 'task', child: Text(tr('Add Task', '添加任务'))),
       ],
     );
     if (!mounted) return;
@@ -194,8 +191,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   ),
                   subtitle: entry.event?.cancelled == true
                       ? Text(tr('Cancelled', '已取消'))
-                      : entry.event != null &&
-                            entry.event!.details.isNotEmpty
+                      : entry.event != null && entry.event!.details.isNotEmpty
                       ? Text(
                           entry.event!.details
                               .map(
@@ -536,116 +532,416 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
           }),
         );
       }
-      return Row(
+      final spanningBars = _spanningTaskBars(controller, weekStart);
+      final spanningIds = {for (final bar in spanningBars) bar.task.id};
+      final ot = OnetakeTheme.of(context);
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: List.generate(7, (index) {
-          final date = DateTime(
-            weekStart.year,
-            weekStart.month,
-            weekStart.day + index,
-          );
-          final entries = _entries(controller, date);
-          return Expanded(
-            child: GestureDetector(
-              onSecondaryTapDown: (details) =>
-                  _showCreateMenu(date, details.globalPosition),
-              onTap: () => _showDayPreview(date),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border(
-                    right: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
+        children: [
+          Row(
+            children: List.generate(7, (index) {
+              final date = DateTime(
+                weekStart.year,
+                weekStart.month,
+                weekStart.day + index,
+              );
+              return Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      right: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                   ),
+                  child: _weekDayHeader(date, ot),
                 ),
-                child: Column(
-                  children: [
-                    Builder(
-                      builder: (context) {
-                        final ot = OnetakeTheme.of(context);
-                        final isToday =
-                            localDate(date) == localDate(DateTime.now());
-                        return InkWell(
-                          onTap: () => _showDayPreview(date),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isToday ? ot.cardSurface : null,
-                              border: Border(
-                                top: BorderSide(
-                                  color: isToday
-                                      ? ot.accent
-                                      : Colors.transparent,
-                                  width: 2,
-                                ),
-                                bottom: BorderSide(color: ot.hairline),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  weekdayShortLabel(date.weekday),
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: isToday
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: isToday ? ot.accent : ot.mute,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: isToday ? 7 : 2,
-                                    vertical: 1.5,
-                                  ),
-                                  decoration: isToday
-                                      ? BoxDecoration(
-                                          color: ot.accent,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                        )
-                                      : null,
-                                  child: Text(
-                                    '${date.day}',
-                                    style: ot.monoStyle.copyWith(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: isToday
-                                          ? OnetakeTheme.readableOn(ot.accent)
-                                          : ot.ink,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+              );
+            }),
+          ),
+          if (spanningBars.isNotEmpty)
+            _weekSpanningBand(spanningBars, bounds.maxWidth, ot),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: List.generate(7, (index) {
+                final date = DateTime(
+                  weekStart.year,
+                  weekStart.month,
+                  weekStart.day + index,
+                );
+                final entries = _entries(
+                  controller,
+                  date,
+                  excludeTaskIds: spanningIds,
+                );
+                return Expanded(
+                  child: GestureDetector(
+                    onSecondaryTapDown: (details) =>
+                        _showCreateMenu(date, details.globalPosition),
+                    onTap: () => _showDayPreview(date),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          right: BorderSide(
+                            color: Theme.of(context).colorScheme.outlineVariant,
                           ),
-                        );
-                      },
-                    ),
-                    Expanded(
+                        ),
+                      ),
                       child: ListView(
                         children: entries
                             .map((entry) => _entryTile(entry, compact: true))
                             .toList(),
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              }),
             ),
-          );
-        }),
+          ),
+        ],
       );
     },
   );
+
+  Widget _weekDayHeader(DateTime date, OnetakeTheme ot) {
+    final isToday = localDate(date) == localDate(DateTime.now());
+    return GestureDetector(
+      onSecondaryTapDown: (details) =>
+          _showCreateMenu(date, details.globalPosition),
+      child: InkWell(
+        onTap: () => _showDayPreview(date),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(
+            color: isToday ? ot.cardSurface : null,
+            border: Border(
+              top: BorderSide(
+                color: isToday ? ot.accent : Colors.transparent,
+                width: 2,
+              ),
+              bottom: BorderSide(color: ot.hairline),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                weekdayShortLabel(date.weekday),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
+                  color: isToday ? ot.accent : ot.mute,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isToday ? 7 : 2,
+                  vertical: 1.5,
+                ),
+                decoration: isToday
+                    ? BoxDecoration(
+                        color: ot.accent,
+                        borderRadius: BorderRadius.circular(999),
+                      )
+                    : null,
+                child: Text(
+                  '${date.day}',
+                  style: ot.monoStyle.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isToday
+                        ? OnetakeTheme.readableOn(ot.accent)
+                        : ot.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _weekSpanningBand(
+    List<_SpanningTaskBar> bars,
+    double totalWidth,
+    OnetakeTheme ot,
+  ) {
+    final laneCount = bars.fold<int>(
+      0,
+      (maxLane, bar) => bar.lane + 1 > maxLane ? bar.lane + 1 : maxLane,
+    );
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final laneHeight = (28.0 * textScale).clamp(28.0, 42.0);
+    const laneGap = 4.0;
+    const verticalPadding = 6.0;
+    final contentHeight =
+        verticalPadding * 2 +
+        laneCount * laneHeight +
+        (laneCount > 1 ? (laneCount - 1) * laneGap : 0);
+    final colWidth = totalWidth / 7;
+
+    final stack = SizedBox(
+      height: contentHeight,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Row(
+              children: List.generate(
+                7,
+                (_) => Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        right: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          for (final bar in bars)
+            Positioned(
+              left: bar.startCol * colWidth + (bar.clippedLeft ? 0 : 4),
+              width:
+                  (bar.endCol - bar.startCol + 1) * colWidth -
+                  (bar.clippedLeft ? 0 : 4) -
+                  (bar.clippedRight ? 0 : 5),
+              top: verticalPadding + bar.lane * (laneHeight + laneGap),
+              height: laneHeight,
+              child: _spanningBarWidget(bar, ot, compact: false),
+            ),
+        ],
+      ),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: ot.deepSurface.withValues(alpha: 0.45),
+        border: Border(bottom: BorderSide(color: ot.hairline)),
+      ),
+      child: contentHeight > 148
+          ? SizedBox(height: 148, child: SingleChildScrollView(child: stack))
+          : stack,
+    );
+  }
+
+  Widget _spanningBarWidget(
+    _SpanningTaskBar bar,
+    OnetakeTheme ot, {
+    required bool compact,
+  }) {
+    final task = bar.task;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final completed = task.status == TaskStatus.completed;
+    final fillColor = completed
+        ? ot.cardSurface
+        : Color.lerp(ot.cardSurface, ot.accent, isDark ? 0.20 : 0.12)!;
+    final borderColor = completed
+        ? ot.hairline
+        : ot.accent.withValues(alpha: isDark ? 0.45 : 0.35);
+    final radius = BorderRadius.horizontal(
+      left: bar.clippedLeft ? Radius.zero : Radius.circular(compact ? 5 : 8),
+      right: bar.clippedRight ? Radius.zero : Radius.circular(compact ? 5 : 8),
+    );
+    final rangeLabel = _shortDateRange(task.scheduledDate!, task.deadlineDate!);
+    final displayTitle = bar.parentTitle == null
+        ? task.title
+        : '${bar.parentTitle} · ${task.title}';
+    final tooltipText =
+        '$displayTitle\n${tr('Plan', '计划')}: ${task.scheduledDate} → ${tr('Deadline', '截止')}: ${task.deadlineDate}';
+
+    return Tooltip(
+      message: tooltipText,
+      child: Material(
+        color: fillColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('calendar-spanning-task-${task.id}'),
+          onTap: () => widget.onTaskTap(task),
+          child: Row(
+            children: [
+              if (!bar.clippedLeft)
+                Container(
+                  width: compact ? 2.5 : 3.5,
+                  color: completed ? ot.mute : ot.accent,
+                ),
+              SizedBox(width: compact ? 4 : 7),
+              if (bar.clippedLeft) ...[
+                Icon(
+                  Icons.chevron_left_rounded,
+                  size: compact ? 12 : 14,
+                  color: ot.mute,
+                ),
+                const SizedBox(width: 2),
+              ],
+              Icon(
+                completed ? Icons.check_circle : Icons.check_circle_outline,
+                size: compact ? 11.5 : 14,
+                color: completed ? ot.mute : ot.accent,
+              ),
+              SizedBox(width: compact ? 4 : 6),
+              Expanded(
+                child: Text(
+                  displayTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: compact ? 10.5 : 12,
+                    fontWeight: FontWeight.w600,
+                    color: completed ? ot.mute : ot.ink,
+                    decoration: completed ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ),
+              if (!compact) ...[
+                const SizedBox(width: 6),
+                Text(
+                  rangeLabel,
+                  style: ot.monoStyle.copyWith(
+                    fontSize: 10.5,
+                    color: completed
+                        ? ot.mute.withValues(alpha: 0.7)
+                        : ot.accent,
+                  ),
+                ),
+              ],
+              if (bar.clippedRight) ...[
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: compact ? 12 : 14,
+                  color: ot.mute,
+                ),
+              ],
+              SizedBox(width: compact ? 4 : 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _shortDateRange(String startYmd, String endYmd) {
+    final s = startYmd.length >= 10 ? startYmd.substring(5) : startYmd;
+    final e = endYmd.length >= 10 ? endYmd.substring(5) : endYmd;
+    return '${s.replaceAll('-', '/')} → ${e.replaceAll('-', '/')}';
+  }
+
+  static DateTime _parseUtcDate(String ymd) {
+    final parts = ymd.split('-');
+    return DateTime.utc(
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+      int.parse(parts[2]),
+    );
+  }
+
+  List<_SpanningTaskBar> _spanningTaskBars(
+    AppController controller,
+    DateTime rowStartDate,
+  ) {
+    if (controller.calendarContent == CalendarContent.eventsOnly) {
+      return const [];
+    }
+    final rowStartUtc = DateTime.utc(
+      rowStartDate.year,
+      rowStartDate.month,
+      rowStartDate.day,
+    );
+    final rowStartKey = localDate(rowStartDate);
+    final rowEndKey = localDate(
+      DateTime(rowStartDate.year, rowStartDate.month, rowStartDate.day + 6),
+    );
+
+    final raw =
+        <
+          ({
+            LifeTask task,
+            int startCol,
+            int endCol,
+            bool clippedLeft,
+            bool clippedRight,
+            String? parentTitle,
+          })
+        >[];
+
+    for (final task in controller.tasks) {
+      final sd = task.scheduledDate;
+      final dd = task.deadlineDate;
+      if (sd == null || dd == null || dd.compareTo(sd) <= 0) continue;
+      if (sd.compareTo(rowEndKey) > 0 || dd.compareTo(rowStartKey) < 0) {
+        continue;
+      }
+      final rawStart = _parseUtcDate(sd).difference(rowStartUtc).inDays;
+      final rawEnd = _parseUtcDate(dd).difference(rowStartUtc).inDays;
+      final parentId = controller.taskParents[task.id];
+      final parentTitle = parentId == null
+          ? null
+          : controller.tasks
+                .where((item) => item.id == parentId)
+                .firstOrNull
+                ?.title;
+      raw.add((
+        task: task,
+        startCol: rawStart.clamp(0, 6),
+        endCol: rawEnd.clamp(0, 6),
+        clippedLeft: rawStart < 0,
+        clippedRight: rawEnd > 6,
+        parentTitle: parentTitle,
+      ));
+    }
+
+    raw.sort((a, b) {
+      final startCmp = a.startCol.compareTo(b.startCol);
+      if (startCmp != 0) return startCmp;
+      final spanCmp = (b.endCol - b.startCol).compareTo(a.endCol - a.startCol);
+      if (spanCmp != 0) return spanCmp;
+      final prioCmp = b.task.priority.compareTo(a.task.priority);
+      if (prioCmp != 0) return prioCmp;
+      return a.task.title.compareTo(b.task.title);
+    });
+
+    final laneEnds = <int>[];
+    final result = <_SpanningTaskBar>[];
+    for (final item in raw) {
+      var assigned = -1;
+      for (var lane = 0; lane < laneEnds.length; lane++) {
+        if (laneEnds[lane] < item.startCol) {
+          assigned = lane;
+          laneEnds[lane] = item.endCol;
+          break;
+        }
+      }
+      if (assigned == -1) {
+        assigned = laneEnds.length;
+        laneEnds.add(item.endCol);
+      }
+      result.add(
+        _SpanningTaskBar(
+          task: item.task,
+          startCol: item.startCol,
+          endCol: item.endCol,
+          lane: assigned,
+          clippedLeft: item.clippedLeft,
+          clippedRight: item.clippedRight,
+          parentTitle: item.parentTitle,
+        ),
+      );
+    }
+    return result;
+  }
 
   Widget _monthGrid(AppController controller) {
     final first = DateTime(day.year, day.month);
@@ -681,98 +977,185 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
               ),
             ),
             Expanded(
-              child: GridView.builder(
+              child: ListView.builder(
                 padding: const EdgeInsets.all(12),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 7,
-                  mainAxisExtent: cellHeight.clamp(90.0, double.infinity),
-                ),
-                itemCount: cellCount,
-                itemBuilder: (context, index) {
-                  final date = DateTime(
+                itemCount: rows,
+                itemBuilder: (context, rowIndex) {
+                  final rowStart = DateTime(
                     first.year,
                     first.month,
-                    first.day + index - offset,
+                    first.day + rowIndex * 7 - offset,
                   );
-                  final inMonth = date.month == day.month;
-                  final entries = _entries(controller, date);
                   final ot = OnetakeTheme.of(context);
-                  final isToday = localDate(date) == localDate(DateTime.now());
-                  final isSelected =
-                      date.year == selected.year &&
-                      date.month == selected.month &&
-                      date.day == selected.day;
-                  return GestureDetector(
-                    onSecondaryTapDown: (details) =>
-                        _showCreateMenu(date, details.globalPosition),
-                    child: InkWell(
-                      onTap: () => _showDayPreview(date),
-                      child: Container(
-                        margin: const EdgeInsets.all(2),
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: inMonth ? ot.cardSurface : ot.deepSurface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected || isToday
-                                ? ot.accent
-                                : ot.hairline,
-                            width: isSelected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: isToday ? 6 : 1,
-                                vertical: isToday ? 1 : 0,
-                              ),
-                              decoration: isToday
-                                  ? BoxDecoration(
-                                      color: ot.accent,
-                                      borderRadius: BorderRadius.circular(999),
-                                    )
-                                  : null,
-                              child: Text(
-                                '${date.day}',
-                                style: ot.monoStyle.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: isToday
-                                      ? OnetakeTheme.readableOn(ot.accent)
-                                      : inMonth
-                                      ? ot.ink
-                                      : ot.mute.withValues(alpha: 0.65),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            for (final entry in entries.take(
-                              entries.length > previewCount
-                                  ? (previewCount - 1).clamp(0, 30)
-                                  : previewCount,
-                            ))
-                              _monthEntry(entry),
-                            if (entries.length > previewCount)
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(0, 22),
-                                  alignment: Alignment.centerLeft,
-                                ),
-                                onPressed: () => _showDayPreview(date),
-                                child: Text(
-                                  tr(
-                                    '+${entries.length - (previewCount - 1).clamp(0, 30)} more',
-                                    '还有 ${entries.length - (previewCount - 1).clamp(0, 30)} 项',
+                  final rowHeight = cellHeight.clamp(90.0, double.infinity);
+                  final textScale = MediaQuery.textScalerOf(context).scale(1);
+                  final barHeight = (20.0 * textScale).clamp(20.0, 30.0);
+                  const barGap = 2.0;
+                  final allRowBars = _spanningTaskBars(controller, rowStart);
+                  final maxSpanLanes = previewCount <= 0
+                      ? 0
+                      : (previewCount - 1).clamp(1, 3);
+                  final visibleBars = allRowBars
+                      .where((b) => b.lane < maxSpanLanes)
+                      .toList();
+                  final usedLanes = visibleBars.fold<int>(
+                    0,
+                    (m, b) => b.lane + 1 > m ? b.lane + 1 : m,
+                  );
+                  final spannedTaskIds = {
+                    for (final b in visibleBars) b.task.id,
+                  };
+                  final remainingSlots = (previewCount - usedLanes).clamp(
+                    0,
+                    30,
+                  );
+                  final spanTopOffset = (28.0 * textScale).clamp(26.0, 40.0);
+                  final rowWidth = (bounds.maxWidth - 24).clamp(
+                    70.0,
+                    double.infinity,
+                  );
+                  final colWidth = rowWidth / 7;
+
+                  return SizedBox(
+                    height: rowHeight,
+                    child: Stack(
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: List.generate(7, (colIndex) {
+                            final date = DateTime(
+                              rowStart.year,
+                              rowStart.month,
+                              rowStart.day + colIndex,
+                            );
+                            final inMonth = date.month == day.month;
+                            final entries = _entries(
+                              controller,
+                              date,
+                              excludeTaskIds: spannedTaskIds,
+                            );
+                            final isToday =
+                                localDate(date) == localDate(DateTime.now());
+                            final isSelected =
+                                date.year == selected.year &&
+                                date.month == selected.month &&
+                                date.day == selected.day;
+                            return Expanded(
+                              child: GestureDetector(
+                                onSecondaryTapDown: (details) =>
+                                    _showCreateMenu(
+                                      date,
+                                      details.globalPosition,
+                                    ),
+                                child: InkWell(
+                                  onTap: () => _showDayPreview(date),
+                                  child: Container(
+                                    margin: const EdgeInsets.all(2),
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: inMonth
+                                          ? ot.cardSurface
+                                          : ot.deepSurface,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: isSelected || isToday
+                                            ? ot.accent
+                                            : ot.hairline,
+                                        width: isSelected ? 1.5 : 1,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: isToday ? 6 : 1,
+                                            vertical: isToday ? 1 : 0,
+                                          ),
+                                          decoration: isToday
+                                              ? BoxDecoration(
+                                                  color: ot.accent,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                )
+                                              : null,
+                                          child: Text(
+                                            '${date.day}',
+                                            style: ot.monoStyle.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: isToday
+                                                  ? OnetakeTheme.readableOn(
+                                                      ot.accent,
+                                                    )
+                                                  : inMonth
+                                                  ? ot.ink
+                                                  : ot.mute.withValues(
+                                                      alpha: 0.65,
+                                                    ),
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          height:
+                                              3 +
+                                              usedLanes * (barHeight + barGap),
+                                        ),
+                                        for (final entry in entries.take(
+                                          entries.length > remainingSlots
+                                              ? (remainingSlots - 1).clamp(
+                                                  0,
+                                                  30,
+                                                )
+                                              : remainingSlots,
+                                        ))
+                                          _monthEntry(entry),
+                                        if (entries.length > remainingSlots)
+                                          TextButton(
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                              minimumSize: const Size(0, 22),
+                                              alignment: Alignment.centerLeft,
+                                            ),
+                                            onPressed: () =>
+                                                _showDayPreview(date),
+                                            child: Text(
+                                              tr(
+                                                '+${entries.length - (remainingSlots - 1).clamp(0, 30)} more',
+                                                '还有 ${entries.length - (remainingSlots - 1).clamp(0, 30)} 项',
+                                              ),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                                  style: const TextStyle(fontSize: 11),
                                 ),
                               ),
-                          ],
+                            );
+                          }),
                         ),
-                      ),
+                        for (final bar in visibleBars)
+                          Positioned(
+                            left:
+                                bar.startCol * colWidth +
+                                (bar.clippedLeft ? 2 : 7),
+                            width:
+                                ((bar.endCol - bar.startCol + 1) * colWidth -
+                                        (bar.clippedLeft ? 2 : 7) -
+                                        (bar.clippedRight ? 2 : 7))
+                                    .clamp(24.0, double.infinity),
+                            top:
+                                spanTopOffset + bar.lane * (barHeight + barGap),
+                            height: barHeight,
+                            child: _spanningBarWidget(bar, ot, compact: true),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -784,7 +1167,11 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     );
   }
 
-  List<_CalendarEntry> _entries(AppController controller, DateTime date) {
+  List<_CalendarEntry> _entries(
+    AppController controller,
+    DateTime date, {
+    Set<String> excludeTaskIds = const {},
+  }) {
     final key = localDate(date);
     final list = <_CalendarEntry>[];
     if (controller.calendarContent != CalendarContent.tasksOnly) {
@@ -810,6 +1197,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     }
     if (controller.calendarContent != CalendarContent.eventsOnly) {
       for (final task in controller.tasks) {
+        if (excludeTaskIds.contains(task.id)) continue;
         final parentId = controller.taskParents[task.id];
         final parent = controller.tasks
             .where((item) => item.id == parentId)
@@ -1144,6 +1532,26 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         .length;
     return otherEvents + sessions;
   }
+}
+
+class _SpanningTaskBar {
+  const _SpanningTaskBar({
+    required this.task,
+    required this.startCol,
+    required this.endCol,
+    required this.lane,
+    required this.clippedLeft,
+    required this.clippedRight,
+    this.parentTitle,
+  });
+
+  final LifeTask task;
+  final int startCol;
+  final int endCol;
+  final int lane;
+  final bool clippedLeft;
+  final bool clippedRight;
+  final String? parentTitle;
 }
 
 class _CalendarEntry {
