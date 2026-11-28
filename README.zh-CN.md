@@ -8,9 +8,23 @@
 
 [English](README.md) · **简体中文**
 
+<br />
+
+<img src="docs/screenshots/todonavi-today-dark-zh.png" alt="TodoNavi 今日视图 — 暗色暖案炭黑磨砂背景与 Liquid Glass 界面" width="100%" />
+
 </div>
 
 > **非官方二次开发声明**：**TodoNavi** 基于开源项目 [2HIK4/Todorbit](https://github.com/2HIK4/Todorbit)（原作者：[Hussam Alkhatib](https://2hik4.github.io/)，MIT 协议）进行个人二次开发。本项目保持**离线优先**，完整兼容 SQLite **Schema 22** 与原生 Windows 桌面小组件；AI 助手**默认关闭、按需启用**，且已禁用上游自动更新。
+
+---
+
+## 实机界面预览
+
+### ✨ Navi AI 助手 — 磨砂玻璃变更草案卡片与精灵伴飞
+<img src="docs/screenshots/todonavi-navi-ai-dark-zh.png" alt="TodoNavi Navi AI 助手与磨砂草案确认卡片" width="100%" />
+
+### 🗓️ 暖案浅主题 — 日历多天跨天横条与液态玻璃控件
+<img src="docs/screenshots/todonavi-calendar-light-zh.png" alt="TodoNavi 浅色日历月视图" width="100%" />
 
 ---
 

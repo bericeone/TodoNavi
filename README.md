@@ -8,9 +8,23 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+<br />
+
+<img src="docs/screenshots/todonavi-today-dark.png" alt="TodoNavi Today View — Dark Liquid Glass & Frosted Workspace" width="100%" />
+
 </div>
 
 > **Unofficial Fork Notice**: **TodoNavi** is a personal secondary-development fork of [2HIK4/Todorbit](https://github.com/2HIK4/Todorbit) (original creator: [Hussam Alkhatib](https://2hik4.github.io/), MIT License). It stays **offline-first** with full SQLite **Schema 22** compatibility for the native Windows desktop widget, keeps the AI assistant **optional and disabled by default**, and disables automatic upstream self-updates.
+
+---
+
+## Screenshots
+
+### ✨ Navi AI Assistant — Frosted Change Drafts & Persistent Fairy Choreography
+<img src="docs/screenshots/todonavi-navi-ai-dark.png" alt="TodoNavi Navi AI Assistant with Frosted Change Draft Card" width="100%" />
+
+### 🗓️ Warm Tabletop Light — Calendar Multi-Day Spanning Bars & Liquid Glass Controls
+<img src="docs/screenshots/todonavi-calendar-light.png" alt="TodoNavi Calendar Month View in Warm Tabletop Light" width="100%" />
 
 ---
 
