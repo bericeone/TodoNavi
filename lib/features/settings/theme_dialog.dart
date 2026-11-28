@@ -8,6 +8,7 @@ import 'package:life_manager/features/shared/anchored_select_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shared/color_picker_dialog.dart';
+import '../shared/liquid_glass_menu.dart';
 import '../shared/text_prompt_dialog.dart';
 
 import '../../app/app_controller.dart';
@@ -347,7 +348,10 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                       ListTile(
                         title: Text(entry.key),
                         onTap: () => update(entry.value),
-                        trailing: PopupMenuButton<String>(
+                        trailing: LiquidGlassMenuButton<String>(
+                          bareIcon: true,
+                          iconButtonSize: 32,
+                          preferRightAlign: true,
                           onSelected: (action) async {
                             if (action == 'delete') {
                               setState(() {
@@ -382,17 +386,21 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
                             }
                           },
                           itemBuilder: (_) => [
-                            PopupMenuItem(
+                            LiquidGlassMenuItem(
                               value: 'duplicate',
-                              child: Text(tr('Duplicate', '复制')),
+                              icon: Icons.copy_outlined,
+                              label: tr('Duplicate', '复制'),
                             ),
-                            PopupMenuItem(
+                            LiquidGlassMenuItem(
                               value: 'rename',
-                              child: Text(tr('Rename', '重命名')),
+                              icon: Icons.drive_file_rename_outline,
+                              label: tr('Rename', '重命名'),
                             ),
-                            PopupMenuItem(
+                            LiquidGlassMenuItem(
                               value: 'delete',
-                              child: Text(tr('Delete', '删除')),
+                              icon: Icons.delete_outline,
+                              label: tr('Delete', '删除'),
+                              danger: true,
                             ),
                           ],
                         ),

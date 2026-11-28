@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
 import '../shared/date_labels.dart';
 import '../shared/about_view_button.dart';
+import '../shared/liquid_glass.dart';
 import 'goal_dialogs.dart';
 
 class GoalsView extends ConsumerStatefulWidget {
@@ -402,10 +403,11 @@ class _GoalsViewState extends ConsumerState<GoalsView> {
                   '规划带有里程碑与截止日期的长期目标。可追踪进度、完成里程碑，并在不再活跃时归档目标。',
                 ),
               ),
-              FilledButton.icon(
+              LiquidGlassButton(
+                tone: LiquidGlassTone.primary,
                 onPressed: () => _edit(null),
-                icon: const Icon(Icons.add),
-                label: Text(tr('New goal', '新建目标')),
+                icon: Icons.add,
+                label: tr('New goal', '新建目标'),
               ),
               FilterChip(
                 label: Text(tr('Archived', '已归档')),

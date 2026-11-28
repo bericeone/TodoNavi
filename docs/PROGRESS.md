@@ -1,5 +1,76 @@
 # Progress
 
+## Navi planning and confirmation (2026-11-29)
+
+- Navi uses a bilingual persona and drafts clear requests without a separate
+  approval in chat. One explicit action on the draft card confirms writes,
+  including batches with items marked for Trash.
+- Navi can find slots in configured availability and draft work sessions for
+  existing tasks. Confirmed additions can be undone through the operation log.
+
+## Workspace navigation (2026-11-28)
+
+- Removed the Contributors page from the TodoNavi sidebar. The original
+  project copyright and MIT license remain in `LICENSE`.
+
+## Routine interaction sounds (2026-11-28)
+
+- Shared buttons, menus, navigation, and routine creation no longer trigger
+  incidental sounds. AI chat plays result sounds for execution, undo, and
+  errors. Task completion, timers, and direct Navi interaction retain their
+  sound cues, and Settings retains its explicit sound preview.
+
+## Navi change-draft materials (2026-11-28)
+
+- The change preview uses a translucent frosted panel with a soft rim and
+  tinted detail rows across draft states. Only the latest non-streaming
+  reply samples the backdrop. High contrast uses solid surfaces. Ordinary
+  confirmations use clear glass and high-risk confirmations use the danger
+  treatment.
+- A successful draft replaces the confirm action with a green result badge
+  that draws its checkmark once. Reduced motion shows the finished mark
+  immediately. Undo remains available beside the badge.
+- Checked light and dark narrow layouts and the draft rejection, high-risk
+  confirmation, and undo paths.
+
+## Integrated Windows window controls (2026-11-28)
+
+- The Windows preview extends the workspace into the title area and displays
+  the three window controls over the page. The sidebar retains its brand mark.
+  The top content strip and window edges provide native drag and resize hits.
+- Verified custom frame hit regions at 96 DPI, maximize and restore within the
+  monitor work area, minimize and close, and light and dark workspace renders.
+
+## Frosted workspace background experiment (2026-11-28)
+
+- `design/frosted-background` explores a static, diffuse theme tint for the
+  workspace content pane. Light and dark palettes use separate tint strengths.
+  High-contrast mode uses the solid theme background.
+- The second prototype rasterizes two blurred light sources and a matte veil
+  into a 320 × 200 texture. The texture follows the selected theme palette
+  and is reused across page transitions and resizes. Light and dark renders
+  from both prototypes were compared in the workspace.
+
+## Sidebar glass selection (2026-11-28)
+
+- The sidebar keeps its matte theme surface under a single glass indicator.
+  The indicator glides between rows, retargets in place on fast navigation,
+  and tracks layout changes at compact widths and larger text sizes.
+- The highlight measures the stable row bounds outside the press-scale
+  animation. A workspace regression test reproduces a held mouse click
+  followed by pointer movement and checks the full glide frame by frame.
+
+## Navi flight rendering (2026-11-28)
+
+- Flight position, wing sprite transforms, glow and trails now update during
+  paint. The rear layer reuses the host-to-composer transform for its particles.
+- The animation regression test checks movement with no widget rebuilds, rear
+  particle placement and fading, and the visible sprite's accessibility label.
+  Four isolated pose comparisons matched the previous rendering to within
+  one 8-bit channel level at 1× and 2×. Two Windows Profile benchmark runs
+  lowered the isolated animation's UI-thread P95 from 0.356/0.374 ms to
+  0.285/0.294 ms. Neither version exceeded the 60 Hz frame budget in this test.
+
 ## Unified Persistent Navi Choreography & Release Package (2026-11-26)
 
 - Unified all Navi appearances across the workspace into a single persistent

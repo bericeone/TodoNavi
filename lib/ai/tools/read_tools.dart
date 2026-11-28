@@ -1,7 +1,7 @@
 import '../../app/app_controller.dart';
 import '../../data/life_repository.dart';
 import '../../domain/models.dart';
-import '../../domain/scheduling_models.dart';
+import '../../domain/scheduling_engine.dart';
 import '../../domain/task_composition.dart';
 import '../../l10n/app_locale.dart';
 import '../core/permission_policy.dart';
@@ -80,6 +80,84 @@ void registerReadTools(ToolRegistry registry, AiReadDataSource dataSource) {
   registry.register(_buildListCalendarTool(dataSource));
   registry.register(_buildListProjectsCategoriesTool(dataSource));
   registry.register(_buildGetAvailabilityTool(dataSource));
+  registry.register(_buildFindFreeSlotsTool(dataSource));
+}
+
+RegisteredTool _buildFindFreeSlotsTool(
+  AiReadDataSource dataSource,
+) => RegisteredTool(
+  permission: ToolPermission.read,
+  definition: const ToolDefinition(
+    name: 'find_free_slots',
+    description: 'Finds upcoming free time within configured availability, excluding fixed events and booked work sessions. Supply local dates and the desired block length. Returns up to six non-overlapping choices.',
+    parametersSchema: {
+      'type': 'object',
+      'required': ['from', 'through', 'duration_minutes'],
+      'properties': {
+        'from': {'type': 'string', 'format': 'date'},
+        'through': {'type': 'string', 'format': 'date'},
+        'duration_minutes': {'type': 'integer', 'minimum': 1, 'maximum': 1440},
+      },
+      'additionalProperties': false,
+    },
+  ),
+  handler: (args, ctx) async {
+    final from = args['from'] as String;
+    final through = args['through'] as String;
+    final startDay = ToolResultCodec.parseLocalDate(from);
+    final endDay = ToolResultCodec.parseLocalDate(through);
+    if (endDay.isBefore(startDay) ||
+        endDay.isAfter(
+          DateTime(startDay.year, startDay.month, startDay.day + 30),
+        )) {
+      return const ToolHandlerOutput.error(
+        code: 'invalid_date_range',
+        message: 'Choose an ordered calendar range of at most 31 days.',
+      );
+    }
+    final availability = dataSource.availability;
+    if (availability.isEmpty) {
+      return const ToolHandlerOutput.ok({
+        'status': 'availability_not_configured',
+        'slots': [],
+      });
+    }
+    final now = ctx.now.toLocal();
+    final effectiveFrom = now.isAfter(startDay)
+        ? _ceilToFiveMinutes(now)
+        : startDay;
+    final slots = const SchedulingEngine().findFreeSlots(
+      availability: availability,
+      events: await dataSource.eventOccurrences(from, through),
+      sessions: dataSource.sessions,
+      from: effectiveFrom,
+      through: endDay,
+      duration: Duration(minutes: args['duration_minutes'] as int),
+      limit: 6,
+    );
+    return ToolHandlerOutput.ok({
+      'status': slots.isEmpty ? 'no_free_slots' : 'available',
+      'slots': [
+        for (final slot in slots)
+          {
+            'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+              slot.start,
+            ),
+            'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(slot.end),
+          },
+      ],
+    });
+  },
+);
+
+DateTime _ceilToFiveMinutes(DateTime dt) {
+  final truncated = DateTime(dt.year, dt.month, dt.day, dt.hour, dt.minute);
+  final hasSubMinute =
+      dt.second != 0 || dt.millisecond != 0 || dt.microsecond != 0;
+  final remainder = truncated.minute % 5;
+  if (remainder == 0 && !hasSubMinute) return truncated;
+  final addMinutes = remainder == 0 ? 5 : 5 - remainder;
+  return truncated.add(Duration(minutes: addMinutes));
 }
 
 RegisteredTool _buildGetCurrentContextTool(AiReadDataSource dataSource) =>

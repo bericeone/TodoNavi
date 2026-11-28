@@ -3,8 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A form select whose menu is anchored below the field instead of centering
-/// the selected item over it, as [DropdownButtonFormField] does.
+import 'liquid_glass.dart';
+import 'liquid_glass_menu.dart';
+
+/// A form select whose menu exudes as an Apple Liquid Glass water droplet
+/// anchored below (or above when near the viewport edge) the field instead of
+/// centering the selected item over it, as [DropdownButtonFormField] does.
 class AnchoredSelectField<T> extends FormField<T> {
   AnchoredSelectField({
     super.key,
@@ -48,6 +52,7 @@ class _AnchoredSelectBody<T> extends StatefulWidget {
 }
 
 class _AnchoredSelectBodyState<T> extends State<_AnchoredSelectBody<T>> {
+  final LiquidGlassPopoverController _popover = LiquidGlassPopoverController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _triggerFocusNode = FocusNode();
   bool _triggerFocused = false;
@@ -78,6 +83,17 @@ class _AnchoredSelectBodyState<T> extends State<_AnchoredSelectBody<T>> {
     super.dispose();
   }
 
+  void _focusFirstEnabledItem() {
+    final first = widget.items.indexWhere((item) => item.enabled);
+    if (first >= 0 && first < _itemFocusNodes.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _popover.isOpen) {
+          _itemFocusNodes[first].requestFocus();
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -86,61 +102,62 @@ class _AnchoredSelectBodyState<T> extends State<_AnchoredSelectBody<T>> {
         .where((item) => item.value == widget.field.value)
         .firstOrNull;
     final visible = selected?.child ?? const SizedBox.shrink();
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewport = MediaQuery.sizeOf(context);
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : math.min(viewport.width - 32, 320.0);
-        return MenuAnchor(
-          childFocusNode: _triggerFocusNode,
-          style: MenuStyle(
-            minimumSize: WidgetStatePropertyAll(Size(width, 0)),
-            maximumSize: WidgetStatePropertyAll(
-              Size(width, math.min(320, viewport.height - 32)),
+
+        return LiquidGlassPopoverButton(
+          controller: _popover,
+          minWidth: width,
+          maxWidth: width,
+          onClosed: () {
+            if (mounted && _triggerFocusNode.canRequestFocus) {
+              _triggerFocusNode.requestFocus();
+            }
+          },
+          popoverBuilder: (popoverContext) => ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.min(312, viewport.height - 40),
+              minWidth: width,
+              maxWidth: width,
             ),
-            backgroundColor: WidgetStatePropertyAll(
-              theme.colorScheme.surfaceContainerHigh,
-            ),
-          ),
-          menuChildren: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: math.min(312, viewport.height - 40),
-                minWidth: width,
-                maxWidth: width,
-              ),
-              child: Focus(
-                onKeyEvent: (node, event) {
-                  if (event is! KeyDownEvent || _itemFocusNodes.isEmpty) {
-                    return KeyEventResult.ignored;
+            child: Focus(
+              onKeyEvent: (node, event) {
+                if (event is! KeyDownEvent || _itemFocusNodes.isEmpty) {
+                  return KeyEventResult.ignored;
+                }
+                final direction = switch (event.logicalKey) {
+                  LogicalKeyboardKey.arrowDown => 1,
+                  LogicalKeyboardKey.arrowUp => -1,
+                  _ => 0,
+                };
+                if (direction == 0) return KeyEventResult.ignored;
+                final current = _itemFocusNodes.indexWhere(
+                  (item) => item.hasFocus,
+                );
+                var next = current + direction;
+                while (next >= 0 && next < widget.items.length) {
+                  if (widget.items[next].enabled) {
+                    final target = _itemFocusNodes[next];
+                    target.requestFocus();
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      final targetContext = target.context;
+                      if (mounted && targetContext != null) {
+                        Scrollable.ensureVisible(targetContext);
+                      }
+                    });
+                    break;
                   }
-                  final direction = switch (event.logicalKey) {
-                    LogicalKeyboardKey.arrowDown => 1,
-                    LogicalKeyboardKey.arrowUp => -1,
-                    _ => 0,
-                  };
-                  if (direction == 0) return KeyEventResult.ignored;
-                  final current = _itemFocusNodes.indexWhere(
-                    (item) => item.hasFocus,
-                  );
-                  var next = current + direction;
-                  while (next >= 0 && next < widget.items.length) {
-                    if (widget.items[next].enabled) {
-                      final target = _itemFocusNodes[next];
-                      target.requestFocus();
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        final targetContext = target.context;
-                        if (mounted && targetContext != null) {
-                          Scrollable.ensureVisible(targetContext);
-                        }
-                      });
-                      break;
-                    }
-                    next += direction;
-                  }
-                  return KeyEventResult.handled;
-                },
+                  next += direction;
+                }
+                return KeyEventResult.handled;
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Scrollbar(
                   controller: _scrollController,
                   thumbVisibility: widget.items.length > 6,
@@ -159,14 +176,19 @@ class _AnchoredSelectBodyState<T> extends State<_AnchoredSelectBody<T>> {
                             autofocus:
                                 index ==
                                 widget.items.indexWhere((item) => item.enabled),
+                            style: ButtonStyle(
+                              shape: WidgetStatePropertyAll(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
                             onPressed: enabled && widget.items[index].enabled
                                 ? () {
-                                    widget.field.didChange(
-                                      widget.items[index].value,
-                                    );
-                                    widget.onChanged!(
-                                      widget.items[index].value,
-                                    );
+                                    final value = widget.items[index].value;
+                                    _popover.close();
+                                    widget.field.didChange(value);
+                                    widget.onChanged!(value);
                                   }
                                 : null,
                             leadingIcon:
@@ -177,11 +199,18 @@ class _AnchoredSelectBodyState<T> extends State<_AnchoredSelectBody<T>> {
                                     color: theme.colorScheme.primary,
                                   )
                                 : const SizedBox(width: 18),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: DefaultTextStyle.merge(
-                                overflow: TextOverflow.ellipsis,
-                                child: widget.items[index].child,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: math.max(0.0, width - 58.0),
+                              ),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: 1.0,
+                                child: DefaultTextStyle.merge(
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  child: widget.items[index].child,
+                                ),
                               ),
                             ),
                           ),
@@ -191,30 +220,40 @@ class _AnchoredSelectBodyState<T> extends State<_AnchoredSelectBody<T>> {
                 ),
               ),
             ),
-          ],
-          builder: (context, controller, child) {
+          ),
+          triggerBuilder: (context, isOpen, toggle) {
+            void handleActivate() {
+              if (!enabled) return;
+              final opening = !isOpen;
+              toggle();
+              if (opening) _focusFirstEnabledItem();
+            }
+
             final trigger = Semantics(
               button: true,
-              expanded: controller.isOpen,
+              expanded: isOpen,
               enabled: enabled,
               child: InkWell(
                 focusNode: _triggerFocusNode,
                 onFocusChange: (focused) =>
                     setState(() => _triggerFocused = focused),
-                onTap: enabled
-                    ? () => controller.isOpen
-                          ? controller.close()
-                          : controller.open()
-                    : null,
-                borderRadius: BorderRadius.circular(10),
+                onTap: enabled ? handleActivate : null,
+                borderRadius: BorderRadius.circular(12),
                 child: InputDecorator(
                   isEmpty: false,
-                  isFocused: enabled && (_triggerFocused || controller.isOpen),
+                  isFocused: enabled && (_triggerFocused || isOpen),
                   decoration: widget.decoration.copyWith(
                     enabled: enabled,
                     errorText: widget.field.errorText,
                     floatingLabelBehavior: FloatingLabelBehavior.always,
-                    suffixIcon: const Icon(Icons.arrow_drop_down),
+                    suffixIcon: AnimatedRotation(
+                      turns: isOpen ? 0.5 : 0.0,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      curve: LiquidSpringCurve.buttonRebound,
+                      child: const Icon(Icons.arrow_drop_down),
+                    ),
                   ),
                   child: SizedBox(
                     width: widget.isExpanded ? double.infinity : null,

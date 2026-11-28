@@ -8,6 +8,7 @@ import '../../domain/recurrence.dart';
 import '../../l10n/app_locale.dart';
 import '../shared/date_labels.dart';
 import '../shared/about_view_button.dart';
+import '../shared/liquid_glass.dart';
 import 'habit_editor.dart';
 import 'habit_error_message.dart';
 
@@ -224,10 +225,11 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
                   '按日追踪日常习惯。可记录目标完成进度、标记不计入中断的休息日，以及归档不再继续的习惯。',
                 ),
               ),
-              FilledButton.icon(
+              LiquidGlassButton(
+                tone: LiquidGlassTone.primary,
                 onPressed: () => _edit(null),
-                icon: const Icon(Icons.add),
-                label: Text(tr('New habit', '新建习惯')),
+                icon: Icons.add,
+                label: tr('New habit', '新建习惯'),
               ),
               FilterChip(
                 label: Text(tr('Archived', '已归档')),
@@ -243,18 +245,21 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
             spacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              IconButton(
+              LiquidGlassIconButton(
+                size: 36,
                 tooltip: tr('Previous day', '前一天'),
                 onPressed: () =>
                     setState(() => day = RecurrenceRule.shiftDate(day, -1)),
                 icon: const Icon(Icons.chevron_left),
               ),
-              OutlinedButton.icon(
+              LiquidGlassButton(
+                tone: LiquidGlassTone.clear,
                 onPressed: _pickDay,
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(localDayLabel(context, day)),
+                icon: Icons.calendar_today_outlined,
+                label: localDayLabel(context, day),
               ),
-              IconButton(
+              LiquidGlassIconButton(
+                size: 36,
                 tooltip: tr('Next day', '后一天'),
                 onPressed: day.compareTo(today) >= 0
                     ? null

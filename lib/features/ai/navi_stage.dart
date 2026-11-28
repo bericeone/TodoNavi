@@ -2,8 +2,12 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart'
+    show MatrixUtils, PipelineOwner, RenderFlow, RenderObjectVisitor;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 
+import '../../app/sound_service.dart';
 import '../branding/brand_mark.dart';
 import 'navi_avatar.dart';
 
@@ -147,6 +151,7 @@ class NaviStageController extends ChangeNotifier {
 
   void triggerSparkle() {
     _sparkleUntil = elapsed + 0.95;
+    SoundService.instance.playNaviPoke();
   }
 
   Rect? _rectInHost(GlobalKey? key) {
@@ -222,8 +227,18 @@ class NaviStageController extends ChangeNotifier {
     }
 
     if (nextMode != mode) {
+      final previousMode = mode;
       mode = nextMode;
       _isFlyingTransit = true;
+      if (initialized) {
+        if (previousMode == NaviStageMode.perched &&
+            nextMode != NaviStageMode.perched) {
+          SoundService.instance.play(AppSound.naviFlyIn);
+        } else if (previousMode != NaviStageMode.perched &&
+            nextMode == NaviStageMode.perched) {
+          SoundService.instance.play(AppSound.naviFlyOut);
+        }
+      }
     }
 
     final orbitSpeed = (_aiInputFocused || _aiIsRunning) ? 1.38 : 0.92;
@@ -527,11 +542,13 @@ class _NaviStageHostState extends State<NaviStageHost>
         key: _controller.hostKey,
         clipBehavior: Clip.none,
         children: [
-          widget.child,
+          RepaintBoundary(child: widget.child),
           if (!staticMode)
             Positioned.fill(
               child: IgnorePointer(
-                child: _NaviFrontOverlay(controller: _controller),
+                child: RepaintBoundary(
+                  child: _NaviFlightLayer(controller: _controller),
+                ),
               ),
             ),
         ],
@@ -630,168 +647,7 @@ class NaviHomePerch extends StatelessWidget {
   }
 }
 
-/// Shared visual renderer for the single living HD Navi sprite (zero flat squish).
-class NaviFairySprite extends StatelessWidget {
-  const NaviFairySprite({
-    super.key,
-    required this.size,
-    required this.facingSign,
-    required this.tilt,
-    required this.breath,
-    required this.shimmer,
-    required this.turnFlash,
-    required this.excited,
-    required this.dancing,
-    required this.opacity,
-    required this.isDark,
-  });
-
-  final double size;
-  final double facingSign;
-  final double tilt;
-  final double breath;
-  final double shimmer;
-  final double turnFlash;
-  final bool excited;
-  final bool dancing;
-  final double opacity;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final glowScale = dancing ? 1.62 : 1.48;
-    final boxSize = size * glowScale;
-    final finalBreath = breath + turnFlash * 0.04;
-    final primaryAlpha =
-        ((dancing
-                        ? 0.52
-                        : excited
-                        ? 0.42
-                        : 0.28) *
-                    (0.84 + 0.16 * shimmer) +
-                turnFlash * 0.22)
-            .clamp(0.0, 0.80);
-
-    return Opacity(
-      opacity: opacity.clamp(0.0, 1.0),
-      child: SizedBox(
-        width: boxSize,
-        height: boxSize,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: isDark
-                        ? [
-                            const Color(0xFFF0ABFC)
-                                .withValues(alpha: primaryAlpha),
-                            const Color(0xFF818CF8)
-                                .withValues(alpha: excited ? 0.24 : 0.15),
-                            const Color(0xFF38BDF8)
-                                .withValues(alpha: dancing ? 0.14 : 0.06),
-                            Colors.transparent,
-                          ]
-                        : [
-                            const Color(0xFF4F46E5).withValues(
-                              alpha: (primaryAlpha * 0.85).clamp(0.0, 0.65),
-                            ),
-                            const Color(0xFFC084FC)
-                                .withValues(alpha: excited ? 0.24 : 0.16),
-                            const Color(0xFF60A5FA).withValues(alpha: 0.08),
-                            Colors.transparent,
-                          ],
-                    stops: const [0.0, 0.44, 0.72, 1.0],
-                  ),
-                ),
-              ),
-            ),
-            Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..rotateZ(tilt)
-                ..scaleByDouble(
-                  facingSign * finalBreath,
-                  finalBreath,
-                  1.0,
-                  1.0,
-                ),
-              child: Image.asset(
-                NaviAvatar.asset,
-                width: size,
-                height: size,
-                filterQuality: FilterQuality.high,
-                semanticLabel: 'Navi',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NaviFrontOverlay extends StatelessWidget {
-  const _NaviFrontOverlay({required this.controller});
-
-  final NaviStageController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        if (!controller.initialized) return const SizedBox.shrink();
-        final frontMotes = [
-          for (final m in controller.trail)
-            if (!m.behindComposer) m,
-        ];
-        final showSprite = !controller.renderBehindComposer;
-        final boxSize = controller.size * (controller.dancing ? 1.62 : 1.48);
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (frontMotes.isNotEmpty)
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: NaviTrailPainter(
-                    motes: frontMotes,
-                    now: controller.elapsed,
-                    isDark: isDark,
-                  ),
-                ),
-              ),
-            if (showSprite)
-              Positioned(
-                left: controller.x - boxSize / 2,
-                top: controller.y - boxSize / 2,
-                child: NaviFairySprite(
-                  size: controller.size,
-                  facingSign: controller.facingSign,
-                  tilt: controller.tilt,
-                  breath: controller.breath,
-                  shimmer: controller.shimmer,
-                  turnFlash: controller.turnFlash,
-                  excited: controller.excited,
-                  dancing: controller.dancing,
-                  opacity: controller.opacity,
-                  isDark: isDark,
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// Paints Navi behind the floating AI composer during the `z < 0` half of her
-/// 3D orbit, converting host coordinates seamlessly into local stage space.
+/// Paints Navi between the chat background and the floating composer.
 class NaviBehindComposerLayer extends StatelessWidget {
   const NaviBehindComposerLayer({
     super.key,
@@ -802,130 +658,319 @@ class NaviBehindComposerLayer extends StatelessWidget {
   final NaviStageController controller;
   final GlobalKey stageKey;
 
-  Offset? _hostToStageOffset(double hx, double hy) {
-    final hostObj = controller.hostKey.currentContext?.findRenderObject();
-    final stageObj = stageKey.currentContext?.findRenderObject();
-    if (hostObj is! RenderBox ||
-        stageObj is! RenderBox ||
-        !hostObj.hasSize ||
-        !stageObj.hasSize ||
-        !hostObj.attached ||
-        !stageObj.attached) {
-      return null;
-    }
-    final global = hostObj.localToGlobal(Offset(hx, hy));
-    return stageObj.globalToLocal(global);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        if (!controller.initialized) return const SizedBox.shrink();
-        final backMotes = <NaviTrailMote>[];
-        for (final m in controller.trail) {
-          if (!m.behindComposer) continue;
-          final local = _hostToStageOffset(m.x, m.y);
-          if (local != null) {
-            backMotes.add(
-              NaviTrailMote(
-                x: local.dx,
-                y: local.dy,
-                bornAt: m.bornAt,
-                size: m.size,
-                pink: m.pink,
-                behindComposer: true,
-              ),
-            );
-          }
-        }
-
-        final showSprite = controller.renderBehindComposer;
-        final localPos = showSprite
-            ? _hostToStageOffset(controller.x, controller.y)
-            : null;
-        if (backMotes.isEmpty && localPos == null) {
-          return const SizedBox.shrink();
-        }
-
-        final boxSize = controller.size * (controller.dancing ? 1.62 : 1.48);
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (backMotes.isNotEmpty)
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: NaviTrailPainter(
-                    motes: backMotes,
-                    now: controller.elapsed,
-                    isDark: isDark,
-                  ),
-                ),
-              ),
-            if (localPos != null)
-              Positioned(
-                left: localPos.dx - boxSize / 2,
-                top: localPos.dy - boxSize / 2,
-                child: NaviFairySprite(
-                  size: controller.size,
-                  facingSign: controller.facingSign,
-                  tilt: controller.tilt,
-                  breath: controller.breath,
-                  shimmer: controller.shimmer,
-                  turnFlash: controller.turnFlash,
-                  excited: controller.excited,
-                  dancing: controller.dancing,
-                  opacity: controller.opacity,
-                  isDark: isDark,
-                ),
-              ),
-          ],
-        );
-      },
+    return RepaintBoundary(
+      child: _NaviFlightLayer(controller: controller, stageKey: stageKey),
     );
   }
 }
 
-/// Paints fading pastel fairy-dust motes in local coordinate space.
-class NaviTrailPainter extends CustomPainter {
-  const NaviTrailPainter({
-    required this.motes,
-    required this.now,
-    required this.isDark,
-  });
+class _NaviFlightLayer extends StatelessWidget {
+  const _NaviFlightLayer({required this.controller, this.stageKey});
 
-  final List<NaviTrailMote> motes;
-  final double now;
+  final NaviStageController controller;
+
+  // Null for the front layer, which already uses the host's coordinates.
+  final GlobalKey? stageKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        CustomPaint(
+          painter: _NaviTrailPainter(
+            controller: controller,
+            stageKey: stageKey,
+            isDark: isDark,
+          ),
+        ),
+        _NaviSpriteFlow(
+          motion: _NaviFlightMotion(controller, stageKey),
+          child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              CustomPaint(painter: _NaviGlowPainter(controller, isDark)),
+              Flow(
+                clipBehavior: Clip.none,
+                delegate: _NaviSpriteMotion(controller),
+                children: [
+                  Image.asset(
+                    NaviAvatar.asset,
+                    width: _spriteSize,
+                    height: _spriteSize,
+                    filterQuality: FilterQuality.high,
+                    semanticLabel: 'Navi',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Keep layout fixed. The flight transform scales this reference to Navi's
+// current size, including the glow, and applies opacity to both together.
+const _spriteSize = 44.0;
+const _spriteBounds = _spriteSize * 1.62;
+
+Matrix4? _hostToComposerTransform(
+  NaviStageController controller,
+  GlobalKey stageKey,
+) {
+  final host = controller.hostKey.currentContext?.findRenderObject();
+  final stage = stageKey.currentContext?.findRenderObject();
+  if (host is! RenderBox ||
+      stage is! RenderBox ||
+      !host.hasSize ||
+      !stage.hasSize ||
+      !host.attached ||
+      !stage.attached) {
+    return null;
+  }
+  return Matrix4.tryInvert(stage.getTransformTo(host));
+}
+
+class _NaviSpriteFlow extends Flow {
+  _NaviSpriteFlow({required _NaviFlightMotion motion, required Widget child})
+    : super(delegate: motion, clipBehavior: Clip.none, children: [child]);
+
+  @override
+  RenderFlow createRenderObject(BuildContext context) =>
+      _RenderNaviSpriteFlow(delegate as _NaviFlightMotion);
+}
+
+class _RenderNaviSpriteFlow extends RenderFlow {
+  _RenderNaviSpriteFlow(_NaviFlightMotion motion)
+    : super(delegate: motion, clipBehavior: Clip.none);
+
+  _NaviFlightMotion get _motion => super.delegate as _NaviFlightMotion;
+
+  @override
+  set delegate(FlowDelegate value) {
+    final oldController = _motion.controller;
+    super.delegate = value;
+    if (attached && oldController != _motion.controller) {
+      oldController.removeListener(_updateSemantics);
+      _motion.controller.addListener(_updateSemantics);
+    }
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _motion.controller.addListener(_updateSemantics);
+  }
+
+  @override
+  void detach() {
+    _motion.controller.removeListener(_updateSemantics);
+    super.detach();
+  }
+
+  void _updateSemantics() {
+    if (SemanticsBinding.instance.semanticsEnabled) markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    // Flow retains both copies for painting, but only the visible sprite
+    // belongs in the accessibility tree.
+    if (_motion.spriteCenter != null) super.visitChildrenForSemantics(visitor);
+  }
+}
+
+class _NaviFlightMotion extends FlowDelegate {
+  _NaviFlightMotion(this.controller, this.stageKey)
+    : super(repaint: controller);
+
+  final NaviStageController controller;
+  final GlobalKey? stageKey;
+
+  Offset? get spriteCenter {
+    final key = stageKey;
+    if (!controller.initialized ||
+        controller.renderBehindComposer != (key != null) ||
+        (controller.opacity * 255).round() <= 0) {
+      return null;
+    }
+    final center = Offset(controller.x, controller.y);
+    if (key == null) return center;
+    final transform = _hostToComposerTransform(controller, key);
+    if (transform == null) return null;
+    return MatrixUtils.transformPoint(transform, center);
+  }
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      const BoxConstraints.tightFor(
+        width: _spriteBounds,
+        height: _spriteBounds,
+      );
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final center = spriteCenter;
+    if (center == null) return;
+    final scale = controller.size / _spriteSize;
+    context.paintChild(
+      0,
+      transform: Matrix4.identity()
+        ..translateByDouble(center.dx, center.dy, 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(-_spriteBounds / 2, -_spriteBounds / 2, 0, 1),
+      opacity: controller.opacity.clamp(0.0, 1.0),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NaviFlightMotion oldDelegate) =>
+      oldDelegate.controller != controller || oldDelegate.stageKey != stageKey;
+}
+
+class _NaviSpriteMotion extends FlowDelegate {
+  _NaviSpriteMotion(this.controller) : super(repaint: controller);
+
+  final NaviStageController controller;
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      const BoxConstraints.tightFor(width: _spriteSize, height: _spriteSize);
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final center = context.size.center(Offset.zero);
+    final breath = controller.breath + controller.turnFlash * 0.04;
+    context.paintChild(
+      0,
+      transform: Matrix4.identity()
+        ..translateByDouble(center.dx, center.dy, 0, 1)
+        ..rotateZ(controller.tilt)
+        ..scaleByDouble(controller.facingSign * breath, breath, 1, 1)
+        ..translateByDouble(-_spriteSize / 2, -_spriteSize / 2, 0, 1),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NaviSpriteMotion oldDelegate) =>
+      oldDelegate.controller != controller;
+}
+
+class _NaviGlowPainter extends CustomPainter {
+  _NaviGlowPainter(this.controller, this.isDark) : super(repaint: controller);
+
+  final NaviStageController controller;
   final bool isDark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final mote in motes) {
-      final age = (now - mote.bornAt).clamp(0.0, 0.90);
+    final dancing = controller.dancing;
+    final excited = controller.excited;
+    final alpha =
+        ((dancing
+                        ? 0.52
+                        : excited
+                        ? 0.42
+                        : 0.28) *
+                    (0.84 + 0.16 * controller.shimmer) +
+                controller.turnFlash * 0.22)
+            .clamp(0.0, 0.80);
+    final center = size.center(Offset.zero);
+    final radius = _spriteSize * (dancing ? 1.62 : 1.48) / 2;
+    final gradient = RadialGradient(
+      colors: isDark
+          ? [
+              const Color(0xFFF0ABFC).withValues(alpha: alpha),
+              const Color(0xFF818CF8).withValues(alpha: excited ? 0.24 : 0.15),
+              const Color(0xFF38BDF8).withValues(alpha: dancing ? 0.14 : 0.06),
+              Colors.transparent,
+            ]
+          : [
+              const Color(0xFF4F46E5)
+                  .withValues(alpha: (alpha * 0.85).clamp(0.0, 0.65)),
+              const Color(0xFFC084FC).withValues(alpha: excited ? 0.24 : 0.16),
+              const Color(0xFF60A5FA).withValues(alpha: 0.08),
+              Colors.transparent,
+            ],
+      stops: const [0.0, 0.44, 0.72, 1.0],
+    );
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = gradient.createShader(
+          Rect.fromCircle(center: center, radius: radius),
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NaviGlowPainter oldDelegate) =>
+      oldDelegate.controller != controller || oldDelegate.isDark != isDark;
+}
+
+class _NaviTrailPainter extends CustomPainter {
+  _NaviTrailPainter({
+    required this.controller,
+    required this.stageKey,
+    required this.isDark,
+  }) : super(repaint: controller);
+
+  final NaviStageController controller;
+  final GlobalKey? stageKey;
+  final bool isDark;
+  final Paint _glow = Paint();
+  final Paint _core = Paint();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!controller.initialized || controller.trail.isEmpty) return;
+    final key = stageKey;
+    final transform = key == null
+        ? null
+        : _hostToComposerTransform(controller, key);
+    if (key != null && transform == null) return;
+
+    for (final mote in controller.trail) {
+      if (mote.behindComposer != (key != null)) continue;
+      final age = (controller.elapsed - mote.bornAt).clamp(0.0, 0.90);
       final life = (1.0 - age / 0.90).clamp(0.0, 1.0);
       if (life <= 0.02) continue;
-      final center = Offset(mote.x, mote.y + age * 10);
+      final hostPoint = Offset(mote.x, mote.y);
+      final origin = transform == null
+          ? hostPoint
+          : MatrixUtils.transformPoint(transform, hostPoint);
+      final center = origin.translate(0, age * 10);
       final color = mote.pink
           ? (isDark ? const Color(0xFFF5D0FE) : const Color(0xFFA855F7))
           : (isDark ? const Color(0xFFBAE6FD) : const Color(0xFF3B82F6));
-      final r = mote.size * (0.4 + 0.6 * life);
+      final radius = mote.size * (0.4 + 0.6 * life);
       canvas.drawCircle(
         center,
-        r * 1.4,
-        Paint()
+        radius * 1.4,
+        _glow
           ..color = color.withValues(alpha: life * 0.42)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r),
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius),
       );
       canvas.drawCircle(
         center,
-        r * 0.55,
-        Paint()..color = color.withValues(alpha: life * 0.85),
+        radius * 0.55,
+        _core..color = color.withValues(alpha: life * 0.85),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant NaviTrailPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _NaviTrailPainter oldDelegate) =>
+      oldDelegate.controller != controller ||
+      oldDelegate.stageKey != stageKey ||
+      oldDelegate.isDark != isDark;
 }

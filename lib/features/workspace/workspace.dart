@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
+import '../../app/sound_service.dart';
 import '../../data/app_database.dart';
 import '../../data/life_repository.dart';
 import '../../domain/appearance.dart';
@@ -28,7 +29,6 @@ import '../habits/habits_view.dart';
 import '../goals/goals_view.dart';
 import '../reports/reports_view.dart';
 import '../shared/about_view_button.dart';
-import '../contributors/contributors_view.dart';
 import '../time_tracking/time_tracking_dialog.dart';
 import '../templates/templates_dialog.dart';
 import '../search/advanced_search_dialog.dart';
@@ -40,14 +40,19 @@ import '../scheduling/smart_reschedule.dart';
 import '../shared/icon_picker.dart';
 import '../shared/event_color_picker.dart';
 import '../shared/sidebar_items.dart';
+import '../shared/liquid_glass.dart';
+import '../shared/liquid_glass_menu.dart';
+import '../shared/liquid_glass_nav.dart';
 import '../shared/onetake_controls.dart';
 import '../shared/onetake_motion.dart';
+import '../shared/windows_window_chrome.dart';
 import '../../theme/onetake_theme.dart';
 import '../widget/native_widget_service.dart';
 import 'task_editor.dart';
 import 'sequence_dialog.dart';
 import 'quick_search.dart';
 import 'trash_dialog.dart';
+import 'workspace_frosted_background.dart';
 
 class Workspace extends ConsumerStatefulWidget {
   const Workspace({
@@ -62,6 +67,9 @@ class Workspace extends ConsumerStatefulWidget {
   final String? initialNavigation;
   final DesktopWidgetKind? editWidget;
   final File? legacyImportFile;
+
+  static double sidebarWidthFor(double windowWidth, int preferredWidth) =>
+      windowWidth < 760 ? 190 : preferredWidth.toDouble();
 
   @override
   ConsumerState<Workspace> createState() => _WorkspaceState();
@@ -181,6 +189,39 @@ class _WorkspaceState extends ConsumerState<Workspace> {
   NavigationRequest? pendingNavigation;
   DateTime? navigationDay;
   bool navigating = false;
+  int _navDirection = 1;
+
+  int _sidebarRank(
+    AppController controller,
+    WorkspaceView view,
+    String? scopeId,
+  ) {
+    final mainIndex = controller.sidebarOrder.indexOf(view);
+    if (mainIndex >= 0) return mainIndex;
+    var offset = controller.sidebarOrder.length;
+    for (final category in controller.categories) {
+      if (view == WorkspaceView.category && scopeId == category.id) {
+        return offset;
+      }
+      offset++;
+      for (final project in controller.projects.where(
+        (p) => p.categoryId == category.id,
+      )) {
+        if (view == WorkspaceView.project && scopeId == project.id) {
+          return offset;
+        }
+        offset++;
+      }
+    }
+    for (final savedView in controller.savedViews) {
+      if (view == WorkspaceView.saved && scopeId == savedView.id) {
+        return offset;
+      }
+      offset++;
+    }
+    if (view == WorkspaceView.reports) return offset;
+    return offset + 1;
+  }
   void receiveNavigation(String payload) {
     try {
       final request = NavigationRequest.decode(payload);
@@ -573,6 +614,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     String message, {
     String? confirmLabel,
   }) async {
+    SoundService.instance.play(AppSound.naviWatchOut);
     final effectiveConfirmLabel = confirmLabel ?? tr('Delete', '删除');
     return await showOnetakeDialog<bool>(
           context: context,
@@ -825,12 +867,20 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               builder: (context, constraints) {
                 final wide = constraints.maxWidth >= 1050;
                 final editor = creating || controller.selectedTask != null;
+                final topInset = WindowsWindowChrome.topInsetOf(context);
+                final backgroundBrightness = switch (controller.theme) {
+                  ThemeModePreference.light => Brightness.light,
+                  ThemeModePreference.dark => Brightness.dark,
+                  ThemeModePreference.system =>
+                    MediaQuery.platformBrightnessOf(context),
+                };
                 return Row(
                   children: [
                     SizedBox(
-                      width: constraints.maxWidth < 760
-                          ? 190
-                          : controller.customization.sidebarWidth.toDouble(),
+                      width: Workspace.sidebarWidthFor(
+                        constraints.maxWidth,
+                        controller.customization.sidebarWidth,
+                      ),
                       child: _sidebar(controller),
                     ),
                     VerticalDivider(
@@ -838,12 +888,22 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                     Expanded(
-                      child: OnetakeViewTransition(
-                        child: KeyedSubtree(
-                          key: ValueKey(
-                            '${controller.view.name}:${controller.scopeId ?? ''}',
+                      child: WorkspaceFrostedBackground(
+                        palette: backgroundBrightness == Brightness.dark
+                            ? controller.customization.dark
+                            : controller.customization.light,
+                        brightness: backgroundBrightness,
+                        child: Padding(
+                          padding: EdgeInsets.only(top: topInset),
+                          child: OnetakeViewTransition(
+                            direction: _navDirection,
+                            child: KeyedSubtree(
+                              key: ValueKey(
+                                '${controller.view.name}:${controller.scopeId ?? ''}',
+                              ),
+                              child: _mainPanel(controller, wide),
+                            ),
                           ),
-                          child: _mainPanel(controller, wide),
                         ),
                       ),
                     ),
@@ -862,23 +922,26 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                                 Expanded(
                                   child: Material(
                                     color: OnetakeTheme.of(context).deepSurface,
-                                    child: OnetakeViewTransition(
-                                      slideOffset: const Offset(0.03, 0),
-                                      beginScale: 0.985,
-                                      child: TaskEditor(
-                                        key: ValueKey(
-                                          creating
-                                              ? 'new'
-                                              : controller.selectedTask!.id,
+                                    child: Padding(
+                                      padding: EdgeInsets.only(top: topInset),
+                                      child: OnetakeViewTransition(
+                                        slideOffset: const Offset(0.03, 0),
+                                        beginScale: 0.985,
+                                        child: TaskEditor(
+                                          key: ValueKey(
+                                            creating
+                                                ? 'new'
+                                                : controller.selectedTask!.id,
+                                          ),
+                                          task: creating
+                                              ? null
+                                              : controller.selectedTask,
+                                          initialScheduled: creating
+                                              ? newTaskInitialDate
+                                              : null,
+                                          onSaved: _closeEditor,
+                                          onCancel: _closeEditor,
                                         ),
-                                        task: creating
-                                            ? null
-                                            : controller.selectedTask,
-                                        initialScheduled: creating
-                                            ? newTaskInitialDate
-                                            : null,
-                                        onSaved: _closeEditor,
-                                        onCancel: _closeEditor,
                                       ),
                                     ),
                                   ),
@@ -940,12 +1003,16 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 border: Border.all(color: ot.hairline),
                 boxShadow: ot.cardShadows,
               ),
-              child: ListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 2,
-                ),
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 2,
+                  ),
                 leading: run.needsReview(DateTime.now())
                     ? Icon(Icons.warning_amber_rounded, color: ot.warning)
                     : Container(
@@ -963,7 +1030,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           ],
                         ),
                       ),
-                title: Row(
+                title: Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       formatWorkClock(
@@ -976,29 +1046,28 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               : DateTime.now(),
                         ),
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: ot.monoStyle.copyWith(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: ot.ink,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        run.needsReview(DateTime.now())
-                            ? tr('Review', '待确认')
-                            : run.state == TimerState.running
-                            ? tr('Running', '计时中')
-                            : tr('Paused', '已暂停'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: run.needsReview(DateTime.now())
-                              ? ot.warning
-                              : ot.accent,
-                        ),
+                    Text(
+                      run.needsReview(DateTime.now())
+                          ? tr('Review', '待确认')
+                          : run.state == TimerState.running
+                          ? tr('Running', '计时中')
+                          : tr('Paused', '已暂停'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: run.needsReview(DateTime.now())
+                            ? ot.warning
+                            : ot.accent,
                       ),
                     ),
                   ],
@@ -1018,8 +1087,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     : () => _showActiveTimer(run.taskId!),
                 trailing: run.needsReview(DateTime.now())
                     ? null
-                    : PopupMenuButton<String>(
+                    : LiquidGlassMenuButton<String>(
                         tooltip: tr('Timer controls', '计时器控制'),
+                        bareIcon: true,
+                        iconButtonSize: 32,
                         onSelected: (value) => _run(
                           () => value == 'stop'
                               ? controller.stopTimer()
@@ -1028,24 +1099,28 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                               : controller.resumeTimer(),
                         ),
                         itemBuilder: (_) => [
-                          PopupMenuItem(
+                          LiquidGlassMenuItem(
                             value: 'toggle',
-                            child: Text(
-                              run.state == TimerState.running
-                                  ? tr('Pause', '暂停')
-                                  : tr('Resume', '继续'),
-                            ),
+                            icon: run.state == TimerState.running
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            label: run.state == TimerState.running
+                                ? tr('Pause', '暂停')
+                                : tr('Resume', '继续'),
                           ),
-                          PopupMenuItem(
+                          LiquidGlassMenuItem(
                             value: 'stop',
-                            child: Text(tr('Stop', '停止')),
+                            icon: Icons.stop_rounded,
+                            label: tr('Stop', '停止'),
+                            danger: true,
                           ),
                         ],
                       ),
+                ),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 8, 12),
+            padding: const EdgeInsets.fromLTRB(16, 18, 10, 12),
             child: Row(
               children: [
                 const NaviHomePerch(size: 30),
@@ -1061,74 +1136,64 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     ),
                   ),
                 ),
-                OnetakePressScale(
-                  scaleDown: 0.93,
-                  hoverScale: 1.04,
-                  child: IconButton(
-                    tooltip: Theme.of(context).brightness == Brightness.dark
-                        ? tr('Switch to Light Mode', '切换至浅色模式（暖案浅）')
-                        : tr('Switch to Dark Mode', '切换至深色模式（暖案炭黑）'),
-                    onPressed: () {
-                      final isDark =
-                          Theme.of(context).brightness == Brightness.dark;
-                      _run(
-                        () => controller.setTheme(
-                          isDark
-                              ? ThemeModePreference.light
-                              : ThemeModePreference.dark,
+                LiquidGlassIconButton(
+                  size: 34,
+                  tooltip: Theme.of(context).brightness == Brightness.dark
+                      ? tr('Switch to Light Mode', '切换至浅色模式（暖案浅）')
+                      : tr('Switch to Dark Mode', '切换至深色模式（暖案炭黑）'),
+                  onPressed: () {
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    _run(
+                      () => controller.setTheme(
+                        isDark
+                            ? ThemeModePreference.light
+                            : ThemeModePreference.dark,
+                      ),
+                    );
+                  },
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    transitionBuilder: (child, animation) {
+                      final spring = CurvedAnimation(
+                        parent: animation,
+                        curve: OnetakeSpringCurve.snappyBounce,
+                      );
+                      return RotationTransition(
+                        turns: Tween<double>(
+                          begin: 0.85,
+                          end: 1.0,
+                        ).animate(spring),
+                        child: ScaleTransition(
+                          scale: Tween<double>(
+                            begin: 0.78,
+                            end: 1.0,
+                          ).animate(spring),
+                          child: FadeTransition(
+                            opacity: CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            ),
+                            child: child,
+                          ),
                         ),
                       );
                     },
-                    icon: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 240),
-                      transitionBuilder: (child, animation) {
-                        final spring = CurvedAnimation(
-                          parent: animation,
-                          curve: OnetakeSpringCurve.snappyBounce,
-                        );
-                        return RotationTransition(
-                          turns: Tween<double>(
-                            begin: 0.85,
-                            end: 1.0,
-                          ).animate(spring),
-                          child: ScaleTransition(
-                            scale: Tween<double>(
-                              begin: 0.78,
-                              end: 1.0,
-                            ).animate(spring),
-                            child: FadeTransition(
-                              opacity: CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeOutCubic,
-                              ),
-                              child: child,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Icon(
-                        Theme.of(context).brightness == Brightness.dark
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        key: ValueKey(Theme.of(context).brightness),
-                        size: 19,
-                        color: ot.mute,
-                      ),
+                    child: Icon(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      key: ValueKey(Theme.of(context).brightness),
+                      size: 18,
                     ),
                   ),
                 ),
-                OnetakePressScale(
-                  scaleDown: 0.93,
-                  hoverScale: 1.04,
-                  child: IconButton(
-                    tooltip: tr('Archive and Trash', '归档与回收站'),
-                    onPressed: _showArchiveTrash,
-                    icon: Icon(
-                      Icons.archive_outlined,
-                      size: 19,
-                      color: ot.mute,
-                    ),
-                  ),
+                const SizedBox(width: 6),
+                LiquidGlassIconButton(
+                  size: 34,
+                  tooltip: tr('Archive and Trash', '归档与回收站'),
+                  onPressed: _showArchiveTrash,
+                  icon: const Icon(Icons.archive_outlined, size: 18),
                 ),
               ],
             ),
@@ -1137,14 +1202,18 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               children: [
-                for (final view in controller.sidebarOrder)
-                  _nav(
-                    controller,
-                    view,
-                    sidebarName(view),
-                    sidebarIcon(view),
-                    count: _sidebarCount(controller, view),
-                  ),
+                LiquidGlassNavTrack(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final view in controller.sidebarOrder)
+                        _nav(
+                          controller,
+                          view,
+                          sidebarName(view),
+                          sidebarIcon(view),
+                          count: _sidebarCount(controller, view),
+                        ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -1162,9 +1231,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         ),
                       ),
                     ),
-                    IconButton(
+                    LiquidGlassIconButton(
+                      size: 30,
+                      bare: true,
                       tooltip: tr('Add category', '添加分类'),
-                      icon: Icon(Icons.add, size: 18, color: ot.mute),
+                      icon: const Icon(Icons.add, size: 17),
                       onPressed: () async {
                         final name = await _nameDialog(
                           tr('New category', '新建分类'),
@@ -1194,28 +1265,37 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       Icons.folder_outlined,
                     ),
                     id: category.id,
-                    trailing: PopupMenuButton<String>(
+                    trailing: LiquidGlassMenuButton<String>(
                       tooltip: tr('Category actions', '分类操作'),
+                      bareIcon: true,
+                      iconButtonSize: 30,
                       itemBuilder: (_) => [
-                        PopupMenuItem(
+                        LiquidGlassMenuItem(
                           value: 'project',
-                          child: Text(tr('Add project', '添加项目')),
+                          icon: Icons.create_new_folder_outlined,
+                          label: tr('Add project', '添加项目'),
                         ),
-                        PopupMenuItem(
+                        LiquidGlassMenuItem(
                           value: 'rename',
-                          child: Text(tr('Rename', '重命名')),
+                          icon: Icons.drive_file_rename_outline,
+                          label: tr('Rename', '重命名'),
                         ),
-                        PopupMenuItem(
+                        LiquidGlassMenuItem(
                           value: 'event-color',
-                          child: Text(tr('Default event color', '默认日程颜色')),
+                          icon: Icons.palette_outlined,
+                          label: tr('Default event color', '默认日程颜色'),
                         ),
-                        PopupMenuItem(
+                        LiquidGlassMenuItem(
                           value: 'icon',
-                          child: Text(tr('Change icon', '更换图标')),
+                          icon: Icons.emoji_symbols_outlined,
+                          label: tr('Change icon', '更换图标'),
                         ),
-                        PopupMenuItem(
+                        const LiquidGlassMenuDivider(),
+                        LiquidGlassMenuItem(
                           value: 'delete',
-                          child: Text(tr('Delete', '删除')),
+                          icon: Icons.delete_outline,
+                          label: tr('Delete', '删除'),
+                          danger: true,
                         ),
                       ],
                       onSelected: (action) async {
@@ -1269,24 +1349,32 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           Icons.segment_outlined,
                         ),
                         id: project.id,
-                        trailing: PopupMenuButton<String>(
+                        trailing: LiquidGlassMenuButton<String>(
                           tooltip: tr('Project actions', '项目操作'),
+                          bareIcon: true,
+                          iconButtonSize: 30,
                           itemBuilder: (_) => [
-                            PopupMenuItem(
+                            LiquidGlassMenuItem(
                               value: 'template',
-                              child: Text(tr('Save as template', '保存为模板')),
+                              icon: Icons.copy_all_outlined,
+                              label: tr('Save as template', '保存为模板'),
                             ),
-                            PopupMenuItem(
+                            LiquidGlassMenuItem(
                               value: 'rename',
-                              child: Text(tr('Rename', '重命名')),
+                              icon: Icons.drive_file_rename_outline,
+                              label: tr('Rename', '重命名'),
                             ),
-                            PopupMenuItem(
+                            LiquidGlassMenuItem(
                               value: 'icon',
-                              child: Text(tr('Change icon', '更换图标')),
+                              icon: Icons.emoji_symbols_outlined,
+                              label: tr('Change icon', '更换图标'),
                             ),
-                            PopupMenuItem(
+                            const LiquidGlassMenuDivider(),
+                            LiquidGlassMenuItem(
                               value: 'delete',
-                              child: Text(tr('Delete', '删除')),
+                              icon: Icons.delete_outline,
+                              label: tr('Delete', '删除'),
+                              danger: true,
                             ),
                           ],
                           onSelected: (action) async {
@@ -1345,14 +1433,16 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                         ),
                       ),
                     ),
-                    IconButton(
+                    LiquidGlassIconButton(
+                      size: 30,
+                      bare: true,
                       tooltip: tr('Create saved view', '新建已保存视图'),
                       onPressed: () => showDialog<void>(
                         context: context,
                         builder: (_) =>
                             const AdvancedSearchDialog(creatingSavedView: true),
                       ),
-                      icon: Icon(Icons.add, size: 18, color: ot.mute),
+                      icon: const Icon(Icons.add, size: 17),
                     ),
                   ],
                 ),
@@ -1363,16 +1453,21 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                     savedView.name,
                     Icons.bookmark_outline,
                     id: savedView.id,
-                    trailing: PopupMenuButton<String>(
+                    trailing: LiquidGlassMenuButton<String>(
                       tooltip: tr('Saved view actions', '已保存视图操作'),
+                      bareIcon: true,
+                      iconButtonSize: 30,
                       itemBuilder: (_) => [
-                        PopupMenuItem(
+                        LiquidGlassMenuItem(
                           value: 'edit',
-                          child: Text(tr('Edit filters', '编辑筛选条件')),
+                          icon: Icons.tune_outlined,
+                          label: tr('Edit filters', '编辑筛选条件'),
                         ),
-                        PopupMenuItem(
+                        LiquidGlassMenuItem(
                           value: 'delete',
-                          child: Text(tr('Delete view', '删除视图')),
+                          icon: Icons.delete_outline,
+                          label: tr('Delete view', '删除视图'),
+                          danger: true,
                         ),
                       ],
                       onSelected: (action) => action == 'edit'
@@ -1386,89 +1481,66 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   tr('Reports', '统计报表'),
                   Icons.bar_chart_outlined,
                 ),
-                _nav(
-                  controller,
-                  WorkspaceView.contributors,
-                  tr('Contributors', '社区贡献'),
-                  Icons.groups_outlined,
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          Container(
-            margin: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            decoration: BoxDecoration(
-              color: ot.ground,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: ot.hairline),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    constraints: const BoxConstraints.tightFor(
-                      width: 38,
-                      height: 36,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+            child: LiquidGlassDock(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LiquidGlassIconButton(
+                      size: 36,
+                      bare: true,
+                      tooltip: tr(
+                        'Quick Search (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                        '快速搜索 (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                      ),
+                      onPressed: _showSearch,
+                      icon: const Icon(Icons.search_outlined, size: 19),
                     ),
-                    tooltip: tr(
-                      'Quick Search (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
-                      '快速搜索 (${controller.hotkeys.bindings[HotkeyAction.quickSearch]!.display})',
+                    const SizedBox(width: 4),
+                    LiquidGlassIconButton(
+                      size: 36,
+                      bare: true,
+                      tooltip: tr('Advanced search', '高级搜索'),
+                      onPressed: () => _showAdvancedSearch(),
+                      icon: const Icon(Icons.manage_search_outlined, size: 19),
                     ),
-                    onPressed: _showSearch,
-                    icon: Icon(Icons.search_outlined, size: 19, color: ot.mute),
-                  ),
-                  IconButton(
-                    constraints: const BoxConstraints.tightFor(
-                      width: 38,
-                      height: 36,
+                    const SizedBox(width: 4),
+                    LiquidGlassIconButton(
+                      size: 36,
+                      bare: true,
+                      tooltip: tr('Task sequences', '任务序列'),
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const SequenceDialog(),
+                      ),
+                      icon: const Icon(Icons.format_list_numbered, size: 19),
                     ),
-                    tooltip: tr('Advanced search', '高级搜索'),
-                    onPressed: () => _showAdvancedSearch(),
-                    icon: Icon(
-                      Icons.manage_search_outlined,
-                      size: 19,
-                      color: ot.mute,
+                    const SizedBox(width: 4),
+                    LiquidGlassIconButton(
+                      size: 36,
+                      bare: true,
+                      tooltip: tr('Templates', '模板'),
+                      onPressed: _showTemplates,
+                      icon: const Icon(Icons.copy_all_outlined, size: 19),
                     ),
-                  ),
-                  IconButton(
-                    constraints: const BoxConstraints.tightFor(
-                      width: 38,
-                      height: 36,
-                    ),
-                    tooltip: tr('Task sequences', '任务序列'),
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => const SequenceDialog(),
-                    ),
-                    icon: Icon(
-                      Icons.format_list_numbered,
-                      size: 19,
-                      color: ot.mute,
-                    ),
-                  ),
-                  IconButton(
-                    constraints: const BoxConstraints.tightFor(
-                      width: 38,
-                      height: 36,
-                    ),
-                    tooltip: tr('Templates', '模板'),
-                    onPressed: _showTemplates,
-                    icon: Icon(
-                      Icons.copy_all_outlined,
-                      size: 19,
-                      color: ot.mute,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: PopupMenuButton<String>(
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+            child: LiquidGlassMenuButton<String>(
               tooltip: nativeWidget.isAvailable
                   ? tr('Native Windows widget', 'Windows 原生小组件')
                   : tr(
@@ -1476,6 +1548,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                       '当前构建版本未包含原生小组件配套程序',
                     ),
               enabled: nativeWidget.isAvailable,
+              minWidth: 210,
               onSelected: (action) => _run(() async {
                 switch (action) {
                   case 'show':
@@ -1502,65 +1575,73 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 }
               }),
               itemBuilder: (_) => [
-                PopupMenuItem(
+                LiquidGlassMenuItem(
                   value: 'show',
-                  child: Text(tr('Show widget', '显示小组件')),
+                  icon: Icons.visibility_outlined,
+                  label: tr('Show widget', '显示小组件'),
                 ),
-                PopupMenuItem(
+                LiquidGlassMenuItem(
                   value: 'hide',
-                  child: Text(tr('Hide widget', '隐藏小组件')),
+                  icon: Icons.visibility_off_outlined,
+                  label: tr('Hide widget', '隐藏小组件'),
                 ),
-                const PopupMenuDivider(),
-                PopupMenuItem(
+                const LiquidGlassMenuDivider(),
+                LiquidGlassMenuItem(
                   value: 'today',
-                  child: Text(tr('Show Today', '显示“今天”')),
+                  icon: Icons.today_outlined,
+                  label: tr('Show Today', '显示“今天”'),
                 ),
-                PopupMenuItem(
+                LiquidGlassMenuItem(
                   value: 'inbox',
-                  child: Text(tr('Show Inbox', '显示“收件箱”')),
+                  icon: Icons.inbox_outlined,
+                  label: tr('Show Inbox', '显示“收件箱”'),
                 ),
-                PopupMenuItem(
+                LiquidGlassMenuItem(
                   value: 'all',
-                  child: Text(tr('Show All Tasks', '显示“全部任务”')),
+                  icon: Icons.checklist_outlined,
+                  label: tr('Show All Tasks', '显示“全部任务”'),
                 ),
-                PopupMenuItem(
+                LiquidGlassMenuItem(
                   value: 'upcoming',
-                  child: Text(tr('Show Upcoming', '显示“即将到来”')),
+                  icon: Icons.upcoming_outlined,
+                  label: tr('Show Upcoming', '显示“即将到来”'),
                 ),
-                const PopupMenuDivider(),
-                PopupMenuItem(
+                const LiquidGlassMenuDivider(),
+                LiquidGlassMenuItem(
                   value: 'close',
-                  child: Text(tr('Close widget', '关闭小组件')),
+                  icon: Icons.power_settings_new_rounded,
+                  label: tr('Close widget', '关闭小组件'),
+                  danger: true,
                 ),
               ],
-              child: ListTile(
-                dense: true,
+              triggerBuilder: (context, open, openMenu) => LiquidGlassRowButton(
                 enabled: nativeWidget.isAvailable,
+                active: open,
+                onTap: nativeWidget.isAvailable ? openMenu : null,
                 leading: const Icon(Icons.widgets_outlined),
                 title: Text(tr('Windows widget', 'Windows 小组件')),
-                trailing: const Icon(Icons.expand_more),
+                trailing: AnimatedRotation(
+                  turns: open ? 0.5 : 0.0,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: LiquidSpringCurve.buttonRebound,
+                  child: const Icon(Icons.expand_more),
+                ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(8),
-            child: OnetakePressScale(
-              scaleDown: 0.96,
-              hoverScale: 1.0,
-              child: ListTile(
-                dense: true,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                leading: const Icon(Icons.settings_outlined),
-                title: Text(tr('Settings', '设置')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showOnetakeDialog<void>(
-                  context: context,
-                  builder: (_) => SettingsHubDialog(
-                    nativeWidget: nativeWidget,
-                    showDataProfile: _showDataProfile,
-                  ),
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+            child: LiquidGlassRowButton(
+              leading: const Icon(Icons.settings_outlined),
+              title: Text(tr('Settings', '设置')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showOnetakeDialog<void>(
+                context: context,
+                builder: (_) => SettingsHubDialog(
+                  nativeWidget: nativeWidget,
+                  showDataProfile: _showDataProfile,
                 ),
               ),
             ),
@@ -1594,12 +1675,24 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               )
             : null);
     return OnetakeSelectableTile(
+      key: ValueKey((view, id)),
       selected: active,
       leadingIcon: icon,
       title: title,
       trailing: effectiveTrailing,
       onTap: () {
-        setState(() => creating = false);
+        final prevRank = _sidebarRank(
+          controller,
+          controller.view,
+          controller.scopeId,
+        );
+        final nextRank = _sidebarRank(controller, view, id);
+        setState(() {
+          creating = false;
+          if (nextRank != prevRank) {
+            _navDirection = nextRank > prevRank ? 1 : -1;
+          }
+        });
         controller.navigate(view, id: id);
       },
     );
@@ -1614,9 +1707,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     }
     if (controller.view == WorkspaceView.reports) {
       return const ReportsView();
-    }
-    if (controller.view == WorkspaceView.contributors) {
-      return const ContributorsView();
     }
     if (controller.view == WorkspaceView.ai) {
       return AiChatPanel(
@@ -1705,7 +1795,6 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       WorkspaceView.habits => tr('Habits', '习惯'),
       WorkspaceView.goals => tr('Goals', '目标'),
       WorkspaceView.reports => tr('Reports', '统计报表'),
-      WorkspaceView.contributors => tr('Contributors', '社区贡献'),
       WorkspaceView.ai => tr('AI Assistant', 'AI 助手'),
       WorkspaceView.saved =>
         controller.savedViews
@@ -1734,12 +1823,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           child: LayoutBuilder(
             builder: (context, constraints) => Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 SizedBox(
                   width: constraints.maxWidth < 700
                       ? constraints.maxWidth
-                      : math.max(180, constraints.maxWidth - 430),
+                      : math.max(180, constraints.maxWidth - 440),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1763,75 +1853,94 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   ),
                 ),
                 AboutViewButton(description: _viewDescription(controller.view)),
-                PopupMenuButton<TaskSort>(
+                LiquidGlassMenuButton<TaskSort>(
                   tooltip: tr('Sort tasks', '任务排序'),
+                  iconButtonSize: 36,
+                  preferRightAlign: true,
                   onSelected: controller.setSort,
                   itemBuilder: (_) => [
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: TaskSort.schedule,
-                      child: Text(tr('Scheduled date', '计划日期')),
+                      icon: Icons.event_outlined,
+                      label: tr('Scheduled date', '计划日期'),
+                      selected: controller.sort == TaskSort.schedule,
                     ),
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: TaskSort.priority,
-                      child: Text(tr('Priority', '优先级')),
+                      icon: Icons.flag_outlined,
+                      label: tr('Priority', '优先级'),
+                      selected: controller.sort == TaskSort.priority,
                     ),
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: TaskSort.title,
-                      child: Text(tr('Title', '标题')),
+                      icon: Icons.sort_by_alpha_rounded,
+                      label: tr('Title', '标题'),
+                      selected: controller.sort == TaskSort.title,
                     ),
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: TaskSort.created,
-                      child: Text(tr('Newest first', '最新创建优先')),
+                      icon: Icons.schedule_outlined,
+                      label: tr('Newest first', '最新创建优先'),
+                      selected: controller.sort == TaskSort.created,
                     ),
                   ],
                   icon: const Icon(Icons.sort),
                 ),
-                IconButton(
-                  key: const ValueKey('schedule-history-button'),
-                  tooltip: tr('Schedule History', '重排历史'),
-                  onPressed: _showHistory,
-                  style: ButtonStyle(
-                    foregroundColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.disabled)) {
-                        return Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.38);
-                      }
-                      return Theme.of(context).colorScheme.onSurfaceVariant;
-                    }),
-                    overlayColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.hovered)) {
-                        return Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.08);
-                      }
-                      if (states.contains(WidgetState.focused) ||
-                          states.contains(WidgetState.pressed)) {
-                        return Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.12);
-                      }
-                      return null;
-                    }),
-                  ),
-                  icon: Icon(
-                    Icons.restore_rounded,
-                    semanticLabel: tr('Schedule History', '重排历史'),
+                LiquidGlassSurface(
+                  blurSigma: 14.0,
+                  elevation: 0.65,
+                  child: IconButton(
+                    key: const ValueKey('schedule-history-button'),
+                    tooltip: tr('Schedule History', '重排历史'),
+                    onPressed: _showHistory,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 36,
+                      height: 36,
+                    ),
+                    padding: EdgeInsets.zero,
+                    iconSize: 18.5,
+                    style: ButtonStyle(
+                      foregroundColor: WidgetStateProperty.resolveWith((
+                        states,
+                      ) {
+                        if (states.contains(WidgetState.disabled)) {
+                          return Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.38);
+                        }
+                        return Theme.of(context).colorScheme.onSurfaceVariant;
+                      }),
+                      overlayColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.hovered)) {
+                          return Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.08);
+                        }
+                        if (states.contains(WidgetState.focused) ||
+                            states.contains(WidgetState.pressed)) {
+                          return Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.12);
+                        }
+                        return null;
+                      }),
+                    ),
+                    icon: Icon(
+                      Icons.restore_rounded,
+                      semanticLabel: tr('Schedule History', '重排历史'),
+                    ),
                   ),
                 ),
-                OnetakePressScale(
-                  child: OutlinedButton.icon(
-                    onPressed: items.any((task) => task.isOpen)
-                        ? () => _showSmart()
-                        : null,
-                    icon: const Icon(Icons.auto_fix_high, size: 17),
-                    label: Text(tr('Reschedule', '智能重排')),
-                  ),
+                LiquidGlassButton(
+                  tone: LiquidGlassTone.clear,
+                  onPressed: items.any((task) => task.isOpen)
+                      ? () => _showSmart()
+                      : null,
+                  icon: Icons.auto_fix_high,
+                  label: tr('Reschedule', '智能重排'),
                 ),
-                const SizedBox(width: 8),
-                OnetakePressScale(
-                  child: FilledButton.icon(
-                    onPressed: _newTask,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: Text(tr('New task', '新建任务')),
-                  ),
+                LiquidGlassButton(
+                  tone: LiquidGlassTone.primary,
+                  onPressed: _newTask,
+                  icon: Icons.add,
+                  label: tr('New task', '新建任务'),
                 ),
               ],
             ),
@@ -1956,14 +2065,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 18),
-                          OnetakePressScale(
-                            child: FilledButton.icon(
-                              onPressed: _newTask,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: Text(
-                                tr('Create your first task', '创建第一项任务'),
-                              ),
-                            ),
+                          LiquidGlassButton(
+                            tone: LiquidGlassTone.primary,
+                            onPressed: _newTask,
+                            icon: Icons.add,
+                            label: tr('Create your first task', '创建第一项任务'),
                           ),
                         ],
                       ),
@@ -2275,146 +2381,125 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 ),
               ),
             if (task.isOpen)
-              OnetakePressScale(
-                scaleDown: 0.91,
-                hoverScale: 1.05,
-                child: IconButton(
-                  tooltip: task.status == TaskStatus.inProgress
-                      ? tr('Work or focus actions', '任务与专注操作')
-                      : tr('Start task or focus', '开始任务或专注'),
-                  onPressed: () => _quickStart(task),
-                  icon: Icon(
-                    focusActive ? Icons.timer : Icons.play_circle_outline,
-                    size: 20,
-                    color: focusActive
-                        ? ot.accent
-                        : hovered
-                        ? ot.ink
-                        : ot.mute,
-                  ),
+              LiquidGlassIconButton(
+                size: 34,
+                bare: true,
+                active: focusActive,
+                tooltip: task.status == TaskStatus.inProgress
+                    ? tr('Work or focus actions', '任务与专注操作')
+                    : tr('Start task or focus', '开始任务或专注'),
+                onPressed: () => _quickStart(task),
+                icon: Icon(
+                  focusActive ? Icons.timer : Icons.play_circle_outline,
+                  size: 19,
+                  color: focusActive
+                      ? ot.accent
+                      : hovered
+                      ? ot.ink
+                      : ot.mute,
                 ),
               ),
-            OnetakePressScale(
-              scaleDown: 0.91,
-              hoverScale: 1.05,
-              child: PopupMenuButton<String>(
-                tooltip: tr('Task actions', '任务操作'),
-                iconColor: hovered ? ot.ink : ot.mute,
-                popUpAnimationStyle: OnetakeMotion.popupAnimation(context),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: OnetakeMenuItemRow(
-                      index: 0,
-                      icon: Icons.edit_outlined,
-                      label: tr('Edit', '编辑'),
-                    ),
+            LiquidGlassMenuButton<String>(
+              tooltip: tr('Task actions', '任务操作'),
+              bareIcon: true,
+              iconButtonSize: 34,
+              preferRightAlign: true,
+              icon: Icon(
+                Icons.more_vert,
+                size: 18,
+                color: hovered ? ot.ink : ot.mute,
+              ),
+              itemBuilder: (_) => [
+                LiquidGlassMenuItem(
+                  value: 'edit',
+                  icon: Icons.edit_outlined,
+                  label: tr('Edit', '编辑'),
+                ),
+                LiquidGlassMenuItem(
+                  value: 'complete',
+                  icon: done
+                      ? Icons.replay_outlined
+                      : Icons.check_circle_outline,
+                  label: done ? tr('Reopen', '重新打开') : tr('Complete', '标记完成'),
+                ),
+                if (task.isOpen)
+                  LiquidGlassMenuItem(
+                    value: 'reschedule',
+                    icon: Icons.auto_fix_high_outlined,
+                    label: tr('Smart Reschedule', '智能重排'),
                   ),
-                  PopupMenuItem(
-                    value: 'complete',
-                    child: OnetakeMenuItemRow(
-                      index: 1,
-                      icon: done
-                          ? Icons.replay_outlined
-                          : Icons.check_circle_outline,
-                      label: done
-                          ? tr('Reopen', '重新打开')
-                          : tr('Complete', '标记完成'),
-                    ),
+                const LiquidGlassMenuDivider(),
+                LiquidGlassMenuItem(
+                  value: 'archive',
+                  icon: Icons.archive_outlined,
+                  label: task.recurrenceSeriesId == null
+                      ? tr('Archive', '归档')
+                      : tr('Archive occurrence', '归档本次任务'),
+                ),
+                if (task.recurrenceSeriesId != null)
+                  LiquidGlassMenuItem(
+                    value: 'archiveSeries',
+                    icon: Icons.inventory_2_outlined,
+                    label: tr('Archive entire series', '归档整个系列'),
                   ),
-                  if (task.isOpen)
-                    PopupMenuItem(
-                      value: 'reschedule',
-                      child: OnetakeMenuItemRow(
-                        index: 2,
-                        icon: Icons.auto_fix_high_outlined,
-                        label: tr('Smart Reschedule', '智能重排'),
-                      ),
-                    ),
-                  PopupMenuItem(
-                    value: 'archive',
-                    child: OnetakeMenuItemRow(
-                      index: 3,
-                      icon: Icons.archive_outlined,
-                      label: task.recurrenceSeriesId == null
-                          ? tr('Archive', '归档')
-                          : tr('Archive occurrence', '归档本次任务'),
-                    ),
+                LiquidGlassMenuItem(
+                  value: 'delete',
+                  icon: Icons.delete_outline,
+                  label: task.recurrenceSeriesId == null
+                      ? tr('Delete', '删除')
+                      : tr('Move occurrence to Trash', '将本次任务移入回收站'),
+                  danger: true,
+                ),
+                if (task.recurrenceSeriesId != null)
+                  LiquidGlassMenuItem(
+                    value: 'deleteSeries',
+                    icon: Icons.delete_sweep_outlined,
+                    label: tr('Move entire series to Trash', '将整个系列移入回收站'),
+                    danger: true,
                   ),
-                  if (task.recurrenceSeriesId != null)
-                    PopupMenuItem(
-                      value: 'archiveSeries',
-                      child: OnetakeMenuItemRow(
-                        index: 4,
-                        icon: Icons.inventory_2_outlined,
-                        label: tr('Archive entire series', '归档整个系列'),
-                      ),
-                    ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: OnetakeMenuItemRow(
-                      index: 5,
-                      icon: Icons.delete_outline,
-                      label: task.recurrenceSeriesId == null
-                          ? tr('Delete', '删除')
-                          : tr('Move occurrence to Trash', '将本次任务移入回收站'),
-                      danger: true,
-                    ),
-                  ),
-                  if (task.recurrenceSeriesId != null)
-                    PopupMenuItem(
-                      value: 'deleteSeries',
-                      child: OnetakeMenuItemRow(
-                        index: 6,
-                        icon: Icons.delete_sweep_outlined,
-                        label: tr('Move entire series to Trash', '将整个系列移入回收站'),
-                        danger: true,
-                      ),
-                    ),
-                ],
-                onSelected: (action) async {
-                  if (action == 'edit') {
-                    setState(() => creating = false);
-                    controller.select(task.id);
-                    if (!wide) _showNarrowEditor(task);
-                  } else if (action == 'complete') {
-                    _run(() => controller.setComplete(task, !done));
-                  } else if (action == 'reschedule') {
-                    _showSmart(taskIds: [task.id], scope: 'task:${task.id}');
-                  } else if (action == 'archive') {
-                    _run(() => controller.archiveTask(task));
-                  } else if (action == 'archiveSeries') {
-                    if (await _confirm(
-                      tr('Archive entire series?', '归档整个系列？'),
-                      tr(
-                        'Hide every occurrence in this series? History is retained and the series can be restored.',
-                        '隐藏此系列中的所有任务实例？历史记录会被保留，且随时可恢复整个系列。',
-                      ),
-                      confirmLabel: tr('Archive series', '归档系列'),
-                    )) {
-                      _run(() => controller.archiveSeries(task));
-                    }
-                  } else if (action == 'deleteSeries') {
-                    if (await _confirm(
-                      tr('Move entire series to Trash?', '将整个系列移入回收站？'),
-                      tr(
-                        'Every occurrence will be hidden. Restoring the series preserves its history.',
-                        '此系列中的所有任务实例都将被隐藏。恢复该系列可保留其全部历史记录。',
-                      ),
-                    )) {
-                      _run(() => controller.deleteSeries(task));
-                    }
-                  } else if (await _confirm(
-                    tr('Delete task?', '删除任务？'),
+              ],
+              onSelected: (action) async {
+                if (action == 'edit') {
+                  setState(() => creating = false);
+                  controller.select(task.id);
+                  if (!wide) _showNarrowEditor(task);
+                } else if (action == 'complete') {
+                  _run(() => controller.setComplete(task, !done));
+                } else if (action == 'reschedule') {
+                  _showSmart(taskIds: [task.id], scope: 'task:${task.id}');
+                } else if (action == 'archive') {
+                  _run(() => controller.archiveTask(task));
+                } else if (action == 'archiveSeries') {
+                  if (await _confirm(
+                    tr('Archive entire series?', '归档整个系列？'),
                     tr(
-                      'Move “${task.title}” to Trash? It can be restored with its history.',
-                      '将“${task.title}”移入回收站？可连同历史记录一起恢复。',
+                      'Hide every occurrence in this series? History is retained and the series can be restored.',
+                      '隐藏此系列中的所有任务实例？历史记录会被保留，且随时可恢复整个系列。',
+                    ),
+                    confirmLabel: tr('Archive series', '归档系列'),
+                  )) {
+                    _run(() => controller.archiveSeries(task));
+                  }
+                } else if (action == 'deleteSeries') {
+                  if (await _confirm(
+                    tr('Move entire series to Trash?', '将整个系列移入回收站？'),
+                    tr(
+                      'Every occurrence will be hidden. Restoring the series preserves its history.',
+                      '此系列中的所有任务实例都将被隐藏。恢复该系列可保留其全部历史记录。',
                     ),
                   )) {
-                    _run(() => controller.deleteTask(task.id));
+                    _run(() => controller.deleteSeries(task));
                   }
-                },
-              ),
+                } else if (await _confirm(
+                  tr('Delete task?', '删除任务？'),
+                  tr(
+                    'Move “${task.title}” to Trash? It can be restored with its history.',
+                    '将“${task.title}”移入回收站？可连同历史记录一起恢复。',
+                  ),
+                )) {
+                  _run(() => controller.deleteTask(task.id));
+                }
+              },
             ),
           ],
         ),

@@ -9,6 +9,7 @@ import '../../data/life_repository.dart';
 import '../../domain/task_resources.dart';
 import '../../l10n/app_locale.dart';
 import '../../l10n/failure_message.dart';
+import '../shared/liquid_glass_menu.dart';
 import 'windows_resource_dialog.dart';
 
 class TaskResourcesSection extends StatefulWidget {
@@ -485,11 +486,14 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
                   ? tr(' · ${resource.byteSize} bytes', ' · ${resource.byteSize} 字节')
                   : tr(' · ${resource.byteSize} bytes when linked', ' · 链接时 ${resource.byteSize} 字节')}',
             ),
-            trailing: PopupMenuButton<String>(
+            trailing: LiquidGlassMenuButton<String>(
               tooltip: tr(
                 'Resource actions for ${resource.label}',
                 '“${resource.label}”的资源操作',
               ),
+              bareIcon: true,
+              iconButtonSize: 32,
+              preferRightAlign: true,
               enabled: !busy,
               onSelected: (action) async {
                 if (action == 'open') await _open(resource);
@@ -521,17 +525,28 @@ class _TaskResourcesSectionState extends State<TaskResourcesSection> {
                 }
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'open', child: Text(tr('Open', '打开'))),
-                PopupMenuItem(
+                LiquidGlassMenuItem(
+                  value: 'open',
+                  icon: Icons.open_in_new_rounded,
+                  label: tr('Open', '打开'),
+                ),
+                LiquidGlassMenuItem(
                   value: 'rename',
-                  child: Text(tr('Rename label', '重命名标签')),
+                  icon: Icons.drive_file_rename_outline,
+                  label: tr('Rename label', '重命名标签'),
                 ),
                 if (resource.kind == TaskResourceKind.url)
-                  PopupMenuItem(
+                  LiquidGlassMenuItem(
                     value: 'edit',
-                    child: Text(tr('Edit URL', '编辑链接')),
+                    icon: Icons.link_outlined,
+                    label: tr('Edit URL', '编辑链接'),
                   ),
-                PopupMenuItem(value: 'remove', child: Text(tr('Remove', '移除'))),
+                LiquidGlassMenuItem(
+                  value: 'remove',
+                  icon: Icons.delete_outline,
+                  label: tr('Remove', '移除'),
+                  danger: true,
+                ),
               ],
             ),
           ),

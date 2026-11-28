@@ -1,11 +1,12 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../ai/changes/change_draft.dart';
 import '../../ai/tools/tool_result_codec.dart';
 import '../../l10n/app_locale.dart';
 import '../../theme/onetake_theme.dart';
-import '../shared/onetake_controls.dart';
-import '../shared/onetake_motion.dart';
+import '../shared/liquid_glass.dart';
 
 enum AiDraftUiStatus { pending, applying, applied, rejected, undone, failed }
 
@@ -22,6 +23,7 @@ class AiChangePreview extends StatefulWidget {
     required this.onReject,
     required this.onUndo,
     this.statusMessage,
+    this.allowBackdropBlur = true,
   });
 
   final ChangeDraft draft;
@@ -34,6 +36,7 @@ class AiChangePreview extends StatefulWidget {
   final VoidCallback onReject;
   final Future<void> Function() onUndo;
   final String? statusMessage;
+  final bool allowBackdropBlur;
 
   @override
   State<AiChangePreview> createState() => _AiChangePreviewState();
@@ -43,110 +46,60 @@ class _AiChangePreviewState extends State<AiChangePreview> {
   late Set<String> _selectedIds = {
     for (final item in widget.draft.items) item.id,
   };
+  bool _animateSuccess = false;
 
   @override
   void didUpdateWidget(covariant AiChangePreview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.draft.id != widget.draft.id) {
+    final sameDraft = oldWidget.draft.id == widget.draft.id;
+    if (!sameDraft) {
       _selectedIds = {for (final item in widget.draft.items) item.id};
+    }
+    if (!sameDraft || oldWidget.status != widget.status) {
+      _animateSuccess =
+          sameDraft &&
+          widget.status == AiDraftUiStatus.applied &&
+          (oldWidget.status == AiDraftUiStatus.pending ||
+              oldWidget.status == AiDraftUiStatus.applying);
     }
   }
 
   ChangeDraft get _selectedDraft => widget.draft.withSelectedIds(_selectedIds);
-
-  Future<void> _handleConfirm() async {
-    final selected = _selectedDraft;
-    if (selected.isEmpty) return;
-    var highRiskConfirmed = !selected.hasHighRisk;
-    if (selected.hasHighRisk) {
-      final highRiskItems = selected.items.where((i) => i.highRisk).toList();
-      final approved = await showOnetakeDialog<bool>(
-        context: context,
-        builder: (dialogContext) {
-          final ot = OnetakeTheme.of(dialogContext);
-          return AlertDialog(
-            title: Row(
-              children: [
-                Icon(Icons.warning_amber_rounded, color: ot.error, size: 22),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr('Confirm Move to Trash?', '确认移入回收站？'),
-                    style: TextStyle(color: ot.error),
-                  ),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr(
-                      'The following high-risk items will be moved to Trash (recoverable for 30 days):',
-                      '以下高风险项将被移入回收站（30 天内可从回收站恢复）：',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (final item in highRiskItems)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: [
-                          Icon(Icons.delete_outline, size: 16, color: ot.error),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(tr('Cancel', '取消')),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: ot.error),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(tr('Confirm Move to Trash', '确认移入回收站')),
-              ),
-            ],
-          );
-        },
-      );
-      if (approved != true || !mounted) return;
-      highRiskConfirmed = true;
-    }
-    await widget.onConfirm(selected, highRiskConfirmed: highRiskConfirmed);
-  }
 
   @override
   Widget build(BuildContext context) {
     final ot = OnetakeTheme.of(context);
     final selected = _selectedDraft;
     final canEditSelection = widget.status == AiDraftUiStatus.pending;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final blurBackdrop = widget.allowBackdropBlur && !highContrast;
+    final animateSuccess =
+        _animateSuccess && !MediaQuery.disableAnimationsOf(context);
+    final radius = BorderRadius.circular(16);
+    final topTint = Color.lerp(ot.cardSurface, ot.ink, dark ? 0.15 : 0.025)!;
 
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
+    final card = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ot.ground,
-        borderRadius: BorderRadius.circular(12),
+        color: highContrast ? ot.ground : null,
+        gradient: highContrast
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  topTint.withValues(alpha: dark ? 0.31 : 0.45),
+                  ot.cardSurface.withValues(alpha: dark ? 0.32 : 0.51),
+                ],
+              ),
+        borderRadius: radius,
         border: Border.all(
           color: widget.draft.hasHighRisk && canEditSelection
               ? ot.error.withValues(alpha: 0.45)
-              : ot.hairline,
+              : highContrast
+              ? ot.hairlineStrong
+              : ot.hairline.withValues(alpha: 0.80),
         ),
       ),
       child: Column(
@@ -195,8 +148,7 @@ class _AiChangePreviewState extends State<AiChangePreview> {
                 });
               },
             ),
-          if (widget.statusMessage != null &&
-              widget.statusMessage!.isNotEmpty) ...[
+          if (widget.statusMessage?.isNotEmpty == true) ...[
             const SizedBox(height: 6),
             Text(
               widget.statusMessage!,
@@ -212,6 +164,7 @@ class _AiChangePreviewState extends State<AiChangePreview> {
           if (widget.status == AiDraftUiStatus.pending)
             Wrap(
               alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               runSpacing: 8,
               children: [
@@ -220,21 +173,27 @@ class _AiChangePreviewState extends State<AiChangePreview> {
                   onPressed: widget.onReject,
                   child: Text(tr('Reject All', '全部拒绝')),
                 ),
-                OnetakePressScale(
-                  child: FilledButton.icon(
-                    key: const ValueKey('ai-draft-confirm-button'),
-                    style: selected.hasHighRisk
-                        ? FilledButton.styleFrom(backgroundColor: ot.error)
-                        : null,
-                    onPressed: selected.isEmpty ? null : _handleConfirm,
-                    icon: const Icon(Icons.check_rounded, size: 17),
-                    label: Text(
-                      tr(
-                        'Confirm & Apply (${selected.items.length})',
-                        '确认执行（${selected.items.length}）',
-                      ),
-                    ),
-                  ),
+                LiquidGlassButton(
+                  key: const ValueKey('ai-draft-confirm-button'),
+                  tone: selected.hasHighRisk
+                      ? LiquidGlassTone.danger
+                      : LiquidGlassTone.clear,
+                  onPressed: selected.isEmpty
+                      ? null
+                      : () => widget.onConfirm(
+                          selected,
+                          highRiskConfirmed: selected.hasHighRisk,
+                        ),
+                  icon: Icons.check_rounded,
+                  label: selected.hasHighRisk
+                      ? tr(
+                          'Apply & Move to Trash (${selected.items.length})',
+                          '确认执行并移入回收站（${selected.items.length}）',
+                        )
+                      : tr(
+                          'Confirm & Apply (${selected.items.length})',
+                          '确认执行（${selected.items.length}）',
+                        ),
                 ),
               ],
             )
@@ -258,8 +217,11 @@ class _AiChangePreviewState extends State<AiChangePreview> {
               ],
             )
           else if (widget.status == AiDraftUiStatus.applied)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 OutlinedButton.icon(
                   key: const ValueKey('ai-draft-undo-button'),
@@ -267,10 +229,24 @@ class _AiChangePreviewState extends State<AiChangePreview> {
                   icon: const Icon(Icons.undo_rounded, size: 16),
                   label: Text(tr('Undo Changes', '撤销本次变更')),
                 ),
+                _DraftSuccessBadge(color: ot.success, animate: animateSuccess),
               ],
             ),
         ],
       ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: blurBackdrop
+          ? ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: card,
+              ),
+            )
+          : card,
     );
   }
 
@@ -278,8 +254,8 @@ class _AiChangePreviewState extends State<AiChangePreview> {
     final (label, color, bg) = switch (widget.status) {
       AiDraftUiStatus.pending => (
         tr('Not applied', '未生效'),
-        ot.accent,
-        ot.accentSoft,
+        ot.warning,
+        ot.warning.withValues(alpha: 0.12),
       ),
       AiDraftUiStatus.applying => (
         tr('Applying', '执行中'),
@@ -317,6 +293,95 @@ class _AiChangePreviewState extends State<AiChangePreview> {
   }
 }
 
+class _DraftSuccessBadge extends StatelessWidget {
+  const _DraftSuccessBadge({required this.color, required this.animate});
+
+  final Color color;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('ai-draft-success-check'),
+      tween: Tween(begin: animate ? 0 : 1, end: 1),
+      duration: animate ? const Duration(milliseconds: 760) : Duration.zero,
+      curve: Curves.easeInOutCubic,
+      child: Text(
+        tr('Execution successful', '执行成功'),
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+      builder: (context, value, label) {
+        final progress = animate ? value : 1.0;
+        final highlight = 1 - (2 * progress - 1).abs();
+        return Container(
+          key: const ValueKey('ai-draft-success-badge'),
+          constraints: const BoxConstraints(minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14 + 0.18 * highlight),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: color.withValues(alpha: 0.45 + 0.35 * highlight),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 20,
+                child: CustomPaint(
+                  painter: _DraftSuccessCheckPainter(
+                    color: color,
+                    progress: progress,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(child: label!),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DraftSuccessCheckPainter extends CustomPainter {
+  const _DraftSuccessCheckPainter({
+    required this.color,
+    required this.progress,
+  });
+
+  final Color color;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final check = Path()
+      ..moveTo(size.width * 0.29, size.height * 0.50)
+      ..lineTo(size.width * 0.44, size.height * 0.65)
+      ..lineTo(size.width * 0.72, size.height * 0.37);
+    final metric = check.computeMetrics().first;
+    canvas.drawPath(
+      metric.extractPath(0, metric.length * progress),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _DraftSuccessCheckPainter oldDelegate) =>
+      color != oldDelegate.color || progress != oldDelegate.progress;
+}
+
 class _DraftItemTile extends StatelessWidget {
   const _DraftItemTile({
     required this.item,
@@ -351,6 +416,10 @@ class _DraftItemTile extends StatelessWidget {
         Icons.event_outlined,
         tr('Create event', '新建日程'),
       ),
+      ChangeKind.scheduleSession => (
+        Icons.schedule_outlined,
+        tr('Schedule work session', '安排工作时段'),
+      ),
       ChangeKind.moveToTrash => (
         Icons.delete_outline,
         item.targetType == 'event'
@@ -360,15 +429,28 @@ class _DraftItemTile extends StatelessWidget {
     };
 
     final details = _buildDetails(item, isZh: isZh);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final tileSurface = Color.lerp(
+      ot.cardSurface,
+      ot.deepSurface,
+      dark ? 0.50 : 0.34,
+    )!;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
       decoration: BoxDecoration(
-        color: ot.cardSurface,
-        borderRadius: BorderRadius.circular(10),
+        color: highContrast
+            ? tileSurface
+            : tileSurface.withValues(alpha: dark ? 0.36 : 0.40),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: item.highRisk ? ot.error.withValues(alpha: 0.4) : ot.hairline,
+          color: item.highRisk
+              ? ot.error.withValues(alpha: 0.4)
+              : highContrast
+              ? ot.hairlineStrong
+              : ot.hairline.withValues(alpha: 0.44),
         ),
       ),
       child: Row(
@@ -495,6 +577,7 @@ class _DraftItemTile extends StatelessWidget {
         if (prio is int && prio > 0) {
           lines.add('${tr('Priority', '优先级')}: P$prio');
         }
+      case ChangeKind.scheduleSession:
       case ChangeKind.createEvent:
         lines.add('${tr('Start', '开始')}: ${item.after['starts_at']}');
         lines.add('${tr('End', '结束')}: ${item.after['ends_at']}');

@@ -16,7 +16,6 @@ String sidebarName(WorkspaceView view) => switch (view) {
   WorkspaceView.waiting => tr('Waiting / On hold', '等待 / 搁置'),
   WorkspaceView.completed => tr('Completed', '已完成'),
   WorkspaceView.reports => tr('Reports', '统计报表'),
-  WorkspaceView.contributors => tr('Community', '社区贡献'),
   WorkspaceView.ai => tr('AI Assistant', 'AI 助手'),
   _ => view.name,
 };

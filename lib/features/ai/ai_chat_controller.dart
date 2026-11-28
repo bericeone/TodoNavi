@@ -25,6 +25,7 @@ import '../../ai/tools/draft_tools.dart';
 import '../../ai/tools/read_tools.dart';
 import '../../app/app_controller.dart';
 import '../../app/privacy_manager.dart';
+import '../../app/sound_service.dart';
 import '../../l10n/app_locale.dart';
 import '../settings/privacy_dialog.dart';
 import 'ai_change_preview.dart';
@@ -344,6 +345,12 @@ class AiChatController extends ChangeNotifier {
           assistantId,
           (entry) => entry.copyWith(isStreaming: false),
         );
+        final finished = _messages
+            .where((m) => m.id == assistantId)
+            .firstOrNull;
+        if (finished?.error != null) {
+          SoundService.instance.play(AppSound.puzzleError);
+        }
       }
       notifyListeners();
     }
@@ -377,6 +384,7 @@ class AiChatController extends ChangeNotifier {
         highRiskConfirmed: highRiskConfirmed,
       );
       if (result.ok) {
+        SoundService.instance.play(AppSound.puzzleSolved);
         _updateEntry(
           messageId,
           (entry) => entry.copyWith(
@@ -388,6 +396,7 @@ class AiChatController extends ChangeNotifier {
           ),
         );
       } else {
+        SoundService.instance.play(AppSound.puzzleError);
         _updateEntry(
           messageId,
           (entry) => entry.copyWith(
@@ -433,6 +442,7 @@ class AiChatController extends ChangeNotifier {
       );
       final result = await undo.undo(draft.id);
       if (result.ok) {
+        SoundService.instance.play(AppSound.fairyHeal);
         _updateEntry(
           messageId,
           (e) => e.copyWith(
@@ -441,6 +451,7 @@ class AiChatController extends ChangeNotifier {
           ),
         );
       } else {
+        SoundService.instance.play(AppSound.puzzleError);
         _updateEntry(
           messageId,
           (e) => e.copyWith(

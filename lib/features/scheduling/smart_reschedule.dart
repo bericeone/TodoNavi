@@ -11,6 +11,7 @@ import '../../domain/scheduling_engine.dart';
 import '../../domain/series_edit.dart';
 import '../../l10n/app_locale.dart';
 import '../../l10n/failure_message.dart';
+import '../shared/liquid_glass_menu.dart';
 import '../shared/weekdays.dart';
 
 class SmartRescheduleDialog extends ConsumerStatefulWidget {
@@ -955,18 +956,22 @@ class _AvailabilityDialogState extends ConsumerState<AvailabilityDialog> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              PopupMenuButton<String>(
+              LiquidGlassMenuButton<String>(
                 tooltip: tr('Add date exception', '添加例外日期'),
+                iconButtonSize: 34,
+                preferRightAlign: true,
                 onSelected: (value) =>
                     _addException(unavailable: value == 'off'),
                 itemBuilder: (_) => [
-                  PopupMenuItem(
+                  LiquidGlassMenuItem(
                     value: 'off',
-                    child: Text(tr('Unavailable date', '全天不可用')),
+                    icon: Icons.event_busy_outlined,
+                    label: tr('Unavailable date', '全天不可用'),
                   ),
-                  PopupMenuItem(
+                  LiquidGlassMenuItem(
                     value: 'custom',
-                    child: Text(tr('Custom hours', '自定义时段')),
+                    icon: Icons.schedule_outlined,
+                    label: tr('Custom hours', '自定义时段'),
                   ),
                 ],
                 icon: const Icon(Icons.add),
@@ -1089,7 +1094,10 @@ class ScheduleHistoryDialog extends ConsumerWidget {
                               '${_scopeLabel(item.scope)}\n${item.createdAt.toLocal()}',
                             ),
                             isThreeLine: true,
-                            trailing: PopupMenuButton<String>(
+                            trailing: LiquidGlassMenuButton<String>(
+                              bareIcon: true,
+                              iconButtonSize: 32,
+                              preferRightAlign: true,
                               onSelected: (value) {
                                 if (value == 'undo') {
                                   _restore(
@@ -1112,26 +1120,25 @@ class ScheduleHistoryDialog extends ConsumerWidget {
                                 }
                               },
                               itemBuilder: (_) => [
-                                PopupMenuItem(
+                                LiquidGlassMenuItem(
                                   value: 'undo',
-                                  child: Text(tr('Undo safely', '安全撤销')),
+                                  icon: Icons.undo_rounded,
+                                  label: tr('Undo safely', '安全撤销'),
                                 ),
-                                PopupMenuItem(
+                                LiquidGlassMenuItem(
                                   value: 'previous',
-                                  child: Text(
-                                    tr(
-                                      'Restore this previous schedule',
-                                      '恢复至此前的排期',
-                                    ),
+                                  icon: Icons.restore_rounded,
+                                  label: tr(
+                                    'Restore this previous schedule',
+                                    '恢复至此前的排期',
                                   ),
                                 ),
-                                PopupMenuItem(
+                                LiquidGlassMenuItem(
                                   value: 'original',
-                                  child: Text(
-                                    tr(
-                                      'Restore original schedule',
-                                      '恢复初始排期',
-                                    ),
+                                  icon: Icons.history_rounded,
+                                  label: tr(
+                                    'Restore original schedule',
+                                    '恢复初始排期',
                                   ),
                                 ),
                               ],

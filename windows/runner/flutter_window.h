@@ -10,7 +10,9 @@
 #include <memory>
 #include <string>
 
+#include "sound_player.h"
 #include "win32_window.h"
+#include "window_chrome.h"
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
@@ -44,6 +46,10 @@ class FlutterWindow : public Win32Window {
       file_drop_channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       widget_preview_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      sound_channel_;
+  SoundPlayer sound_player_;
+  WindowChrome window_chrome_;
   IDropTarget* file_drop_target_ = nullptr;
   HWND file_drop_window_ = nullptr;
   bool file_drop_available_ = false;

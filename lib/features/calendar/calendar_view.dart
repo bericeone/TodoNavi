@@ -5,7 +5,8 @@ import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_locale.dart';
 import '../../theme/onetake_theme.dart';
-import '../shared/onetake_controls.dart';
+import '../shared/liquid_glass.dart';
+import '../shared/liquid_glass_menu.dart';
 import '../shared/onetake_motion.dart';
 import '../../l10n/failure_message.dart';
 import 'event_editor.dart';
@@ -128,24 +129,22 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
   }
 
   Future<void> _showCreateMenu(DateTime date, Offset position) async {
-    final action = await showMenu<String>(
+    final action = await showLiquidGlassMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        position.dx,
-        position.dy,
-      ),
+      anchorRect: Rect.fromCenter(center: position, width: 12, height: 12),
       items: [
-        PopupMenuItem(
+        LiquidGlassMenuItem(
           value: 'event',
-          child: Text(
-            date.hour == 0
-                ? tr('Add Event', '添加日程事件')
-                : tr('Add Event at this time', '在此时间添加日程事件'),
-          ),
+          icon: Icons.event_outlined,
+          label: date.hour == 0
+              ? tr('Add Event', '添加日程事件')
+              : tr('Add Event at this time', '在此时间添加日程事件'),
         ),
-        PopupMenuItem(value: 'task', child: Text(tr('Add Task', '添加任务'))),
+        LiquidGlassMenuItem(
+          value: 'task',
+          icon: Icons.add_task_rounded,
+          label: tr('Add Task', '添加任务'),
+        ),
       ],
     );
     if (!mounted) return;
@@ -296,32 +295,25 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   '按日、周或月查看计划任务、日程事件和专注时段。可在日期间切换并打开条目进行查看或编辑。',
                 ),
               ),
-              OnetakePressScale(
-                child: OutlinedButton(
-                  onPressed: () {
-                    setState(() => selected = DateTime.now());
-                    _loadSelectedMonth();
-                  },
-                  child: Text(tr('Today', '今天')),
-                ),
+              LiquidGlassButton(
+                tone: LiquidGlassTone.clear,
+                onPressed: () {
+                  setState(() => selected = DateTime.now());
+                  _loadSelectedMonth();
+                },
+                label: tr('Today', '今天'),
               ),
-              OnetakePressScale(
-                scaleDown: 0.93,
-                hoverScale: 1.04,
-                child: IconButton(
-                  tooltip: tr('Previous period', '上一时段'),
-                  onPressed: () => _move(-1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
+              LiquidGlassIconButton(
+                size: 36,
+                tooltip: tr('Previous period', '上一时段'),
+                onPressed: () => _move(-1),
+                icon: const Icon(Icons.chevron_left),
               ),
-              OnetakePressScale(
-                scaleDown: 0.93,
-                hoverScale: 1.04,
-                child: IconButton(
-                  tooltip: tr('Next period', '下一时段'),
-                  onPressed: () => _move(1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
+              LiquidGlassIconButton(
+                size: 36,
+                tooltip: tr('Next period', '下一时段'),
+                onPressed: () => _move(1),
+                icon: const Icon(Icons.chevron_right),
               ),
               SizedBox(
                 width: 240,
@@ -397,30 +389,27 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   }
                 },
               ),
-              OnetakePressScale(
-                child: FilledButton.icon(
-                  onPressed: () => _editEvent(),
-                  icon: const Icon(Icons.add),
-                  label: Text(tr('Event', '日程事件')),
-                ),
+              LiquidGlassButton(
+                tone: LiquidGlassTone.primary,
+                onPressed: () => _editEvent(),
+                icon: Icons.add,
+                label: tr('Event', '日程事件'),
               ),
-              OnetakePressScale(
-                child: OutlinedButton.icon(
-                  onPressed: controller.tasks.any((task) => task.isOpen)
-                      ? () => _editSession()
-                      : null,
-                  icon: const Icon(Icons.schedule),
-                  label: Text(tr('Work session', '专注时段')),
-                ),
+              LiquidGlassButton(
+                tone: LiquidGlassTone.clear,
+                onPressed: controller.tasks.any((task) => task.isOpen)
+                    ? () => _editSession()
+                    : null,
+                icon: Icons.schedule,
+                label: tr('Work session', '专注时段'),
               ),
-              OnetakePressScale(
-                child: OutlinedButton.icon(
-                  onPressed: controller.sessions.isEmpty
-                      ? null
-                      : widget.onSmartReschedule,
-                  icon: const Icon(Icons.auto_fix_high),
-                  label: Text(tr('Reschedule', '智能重排')),
-                ),
+              LiquidGlassButton(
+                tone: LiquidGlassTone.clear,
+                onPressed: controller.sessions.isEmpty
+                    ? null
+                    : widget.onSmartReschedule,
+                icon: Icons.auto_fix_high,
+                label: tr('Reschedule', '智能重排'),
               ),
             ],
           ),
@@ -805,7 +794,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   ),
                 ),
               ),
-              if (!compact) ...[
+              if (!compact && bar.endCol > bar.startCol) ...[
                 const SizedBox(width: 6),
                 Text(
                   rangeLabel,

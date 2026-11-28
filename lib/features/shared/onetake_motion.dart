@@ -14,8 +14,8 @@ abstract final class OnetakeSpringCurve {
 
 /// Shared refined motion durations and helpers.
 abstract final class OnetakeMotion {
-  static const Duration viewEnter = Duration(milliseconds: 200);
-  static const Duration viewExit = Duration(milliseconds: 100);
+  static const Duration viewEnter = Duration(milliseconds: 290);
+  static const Duration viewExit = Duration(milliseconds: 180);
   static const Duration dialogEnter = Duration(milliseconds: 200);
   static const Duration dialogExit = Duration(milliseconds: 130);
   static const Duration selection = Duration(milliseconds: 160);
@@ -37,28 +37,38 @@ abstract final class OnetakeMotion {
   }
 }
 
-/// Smooth view/tab switcher for workspace pages, calendar modes, and settings
-/// tabs. Automatically becomes instant when animations are disabled.
+/// Smooth directional view/tab switcher for workspace pages, calendar modes,
+/// and settings tabs. Uses GPU-cached [RepaintBoundary] layers so heavy views
+/// cross-glide at full frame rate, and becomes instant when reduced motion is on.
 class OnetakeViewTransition extends StatelessWidget {
   const OnetakeViewTransition({
     super.key,
     required this.child,
-    this.slideOffset = const Offset(0, 0.010),
-    this.beginScale = 0.992,
+    this.slideOffset = const Offset(0, 0.022),
+    this.beginScale = 0.986,
+    this.direction = 1,
   });
 
   final Widget child;
   final Offset slideOffset;
   final double beginScale;
 
+  /// Spatial travel direction: `1` = moving down a rail (new view rises from
+  /// below), `-1` = moving up a rail (new view glides down from above).
+  final int direction;
+
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
+    final dir = direction < 0 ? -1.0 : 1.0;
+    final enterOffset = Offset(slideOffset.dx, slideOffset.dy * dir);
+    final exitOffset = Offset(-slideOffset.dx * 0.4, -slideOffset.dy * 0.55 * dir);
+
     return AnimatedSwitcher(
       duration: OnetakeMotion.viewEnter,
       reverseDuration: OnetakeMotion.viewExit,
       switchInCurve: Curves.linear,
-      switchOutCurve: Curves.easeInCubic,
+      switchOutCurve: Curves.linear,
       layoutBuilder: (currentChild, previousChildren) => Stack(
         fit: StackFit.expand,
         children: [
@@ -68,13 +78,26 @@ class OnetakeViewTransition extends StatelessWidget {
       ),
       transitionBuilder: (widget, animation) {
         final isEntering = widget.key == child.key;
+        final cached = RepaintBoundary(child: widget);
         if (!isEntering) {
-          return FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
+          final outCurve = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return IgnorePointer(
+            child: FadeTransition(
+              opacity: outCurve,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: exitOffset,
+                  end: Offset.zero,
+                ).animate(outCurve),
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.990, end: 1.0).animate(outCurve),
+                  child: cached,
+                ),
+              ),
             ),
-            child: widget,
           );
         }
         final glide = CurvedAnimation(
@@ -83,18 +106,18 @@ class OnetakeViewTransition extends StatelessWidget {
         );
         final fade = CurvedAnimation(
           parent: animation,
-          curve: const Interval(0.0, 0.70, curve: Curves.easeOutCubic),
+          curve: const Interval(0.0, 0.65, curve: Curves.easeOutCubic),
         );
         return FadeTransition(
           opacity: fade,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: slideOffset,
+              begin: enterOffset,
               end: Offset.zero,
             ).animate(glide),
             child: ScaleTransition(
               scale: Tween<double>(begin: beginScale, end: 1.0).animate(glide),
-              child: widget,
+              child: cached,
             ),
           ),
         );

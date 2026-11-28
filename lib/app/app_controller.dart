@@ -27,6 +27,7 @@ import '../domain/scheduling_models.dart';
 import '../domain/trash.dart';
 import '../domain/reports.dart';
 import '../l10n/app_locale.dart';
+import 'sound_service.dart';
 
 final appControllerProvider = ChangeNotifierProvider<AppController>((ref) {
   throw StateError('AppController must be provided by the application');
@@ -45,7 +46,6 @@ enum WorkspaceView {
   habits,
   goals,
   reports,
-  contributors,
   ai,
   saved,
   category,
@@ -484,7 +484,6 @@ class AppController extends ChangeNotifier {
         case WorkspaceView.habits:
         case WorkspaceView.goals:
         case WorkspaceView.reports:
-        case WorkspaceView.contributors:
         case WorkspaceView.ai:
           return false;
         case WorkspaceView.saved:
@@ -652,6 +651,7 @@ class AppController extends ChangeNotifier {
   Future<void> setComplete(LifeTask task, bool value) async {
     await repository.setComplete(task, value);
     await refresh();
+    if (value) SoundService.instance.play(AppSound.getRupee);
   }
 
   Future<void> deleteTask(String id) async {
@@ -672,6 +672,7 @@ class AppController extends ChangeNotifier {
   Future<void> restoreArchivedSeries(ArchivedSeries series) async {
     await repository.restoreArchivedSeries(series);
     await refresh();
+    SoundService.instance.play(AppSound.fairyHeal);
   }
 
   Future<void> deleteSeries(LifeTask task) async {
@@ -682,11 +683,13 @@ class AppController extends ChangeNotifier {
   Future<void> restoreArchivedTask(LifeTask task) async {
     await repository.restoreArchivedTask(task);
     await refresh();
+    SoundService.instance.play(AppSound.fairyHeal);
   }
 
   Future<void> restoreTrashItem(TrashItem item) async {
     await repository.restoreTrashItem(item);
     await refresh();
+    SoundService.instance.play(AppSound.fairyHeal);
   }
 
   Future<void> permanentlyDelete(TrashItem item) async {
@@ -697,6 +700,7 @@ class AppController extends ChangeNotifier {
   Future<void> startTimer(String taskId) async {
     await repository.startTimer(taskId);
     await refresh();
+    SoundService.instance.play(AppSound.ocarinaNoteD);
   }
 
   Future<void> startTask(LifeTask task) async {
@@ -715,6 +719,7 @@ class AppController extends ChangeNotifier {
   Future<void> startFocusTask(LifeTask task) async {
     await repository.startFocusTask(task);
     await refresh();
+    SoundService.instance.play(AppSound.ocarinaNoteD);
   }
 
   Future<void> pauseTimer() async {
@@ -730,6 +735,7 @@ class AppController extends ChangeNotifier {
   Future<void> stopTimer() async {
     await repository.stopTimer(activeTimer!);
     await refresh();
+    SoundService.instance.play(AppSound.fairyHeal);
   }
 
   Future<void> keepRecoveredTimer() async {
@@ -985,6 +991,7 @@ class AppController extends ChangeNotifier {
       previous: previous,
     );
     await refresh();
+    SoundService.instance.play(AppSound.getHeart);
   }
 
   Future<void> clearHabitDay(HabitEntry previous) async {
@@ -1015,6 +1022,9 @@ class AppController extends ChangeNotifier {
   Future<void> setGoalCompleted(Goal previous, bool completed) async {
     await repository.setGoalCompleted(previous, completed);
     await refresh();
+    if (completed) {
+      SoundService.instance.play(AppSound.itemFanfare);
+    }
   }
 
   Future<void> setGoalArchived(Goal previous, bool archived) async {
@@ -1043,6 +1053,9 @@ class AppController extends ChangeNotifier {
   ) async {
     await repository.setGoalMilestoneCompleted(milestone, completed);
     await refresh();
+    if (completed) {
+      SoundService.instance.play(AppSound.chestOpen);
+    }
   }
 
   Future<void> updateGoalMilestone(

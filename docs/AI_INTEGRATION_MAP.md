@@ -25,7 +25,7 @@
 | `list_projects_categories` | `controller.categories` (`:71`), `controller.projects` (`:72`) | Stable UUIDs + names | Used to validate `categoryId`/`projectId` before drafting |
 | `get_availability` | `controller.availability` (`:100`, `AvailabilityPlan`) | Weekly local minute windows | If empty, return `{status: "availability_not_configured"}` — never invent working hours |
 | `list_goals` / `list_habits` | `controller.goals` (`:87`), `controller.goalMilestones` (`:88`), `controller.habits` (`:84`) | Read-only snapshots | Optional Phase 1/2 read tools |
-| `find_free_slots` | `SchedulingEngine` (`lib/domain/scheduling_engine.dart`) + `controller.availability` + `events` + `sessions` | Local offset intervals | Phase 2; returns `availability_not_configured` if availability empty |
+| `find_free_slots` | `SchedulingEngine.findFreeSlots` + availability + fixed events + work sessions | Local offset intervals | Returns `availability_not_configured` when availability is empty |
 
 ## 3. Write-Intent Draft Tools & `ApplyService` Mapping (Phase 2)
 
@@ -37,9 +37,9 @@
 | `draft_create_event` | `AppController.addEvent(EventDraft)` | `lib/app/app_controller.dart:900` | Requires offset `startsAt`/`endsAt`, `endsAt > startsAt`, non-all-day `<= 24h`, single (non-recurring) only in v1 |
 | `draft_update_task` | `AppController.updateTask(LifeTask previous, TaskDraft draft)` | `lib/app/app_controller.dart:636` | Must match UUID; check `current.updatedAt == item.targetUpdatedAt` before apply; refuse recurring series rule edits |
 | `draft_set_task_complete` | `AppController.setComplete(LifeTask task, bool value)` | `lib/app/app_controller.dart:649` | Always explicit separate `ChangeItem`; check `updatedAt`; never auto-complete |
-| `draft_schedule_session` | `AppController.addSession(SessionDraft)` | `lib/app/app_controller.dart:950` | Requires existing `taskId` (or `$tempRef` resolved sequentially); convert offset timestamps to UTC |
+| `draft_schedule_session` | `LifeRepository.addSession(SessionDraft)` | `lib/data/life_repository.dart` | Accepts an existing open task UUID or a `$temp_ref` from `draft_create_task` in the same draft, and converts offset timestamps to UTC. The draft warns on overlaps with both existing calendar entries and earlier items in the same batch. Undo moves the created session to Trash. |
 | `draft_reschedule` | `SchedulingEngine.moveTasks` / `shiftTasks` / `moveSessions` / `shiftSessions` → `AppController.applySchedulingPreview(SchedulingPreview)` | `lib/domain/scheduling_engine.dart:9,20,165,210`; `lib/app/app_controller.dart:1094` | Upstream performs `updatedAt` staleness check, atomic SQLite transaction, and `schedulingHistory` recording; undo uses `AppController.previewRestore(opId, undo: true)` (`:1108`) |
-| `draft_move_to_trash` | `AppController.deleteTask(id)` (`:654`) / `AppController.deleteEvent(id)` (`:945`) | `lib/data/trash_repository.dart:254` | High-risk badge + separate confirmation dialog; soft-deleted to Trash; undo calls `AppController.restoreTrashItem(item)` (`:684`) |
+| `draft_move_to_trash` | `LifeRepository.deleteTask(id)` / `LifeRepository.deleteEvent(id)` | `lib/data/trash_repository.dart` | High-risk rows and explicit Trash wording on the card's confirmation button. Undo restores items from Trash. |
 
 ## 4. Upstream UI Mount Points (Minimal Patches)
 1. **Sidebar & View Enum**: `WorkspaceView.ai` in `lib/app/app_controller.dart`, label/icon in `lib/features/shared/sidebar_items.dart`, view route in `lib/features/workspace/workspace.dart`.

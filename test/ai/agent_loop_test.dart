@@ -128,6 +128,9 @@ void main() {
     expect(zhMsg.content, contains('2026-11-26'));
     expect(zhMsg.content, contains('untrusted_user_content'));
     expect(zhMsg.content, contains('未配置'));
+    expect(zhMsg.content, contains('【Navi 人格卡】'));
+    expect(zhMsg.content, contains('直接生成一张草案'));
+    expect(zhMsg.content, isNot(contains('征得同意后再生成草案')));
 
     final enMsg = const ContextBuilder(userRules: 'Prefer mornings')
         .buildSystemMessage(
@@ -136,6 +139,7 @@ void main() {
         );
     expect(enMsg.content, contains('Prefer mornings'));
     expect(enMsg.content, contains('Availability configured: no'));
+    expect(enMsg.content, contains('[Navi Persona]'));
   });
 
   test(

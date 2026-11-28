@@ -11,6 +11,7 @@ import '../../ai/core/agent_run_state.dart';
 import '../../ai/providers/model_provider.dart';
 import '../../l10n/app_locale.dart';
 import '../../theme/onetake_theme.dart';
+import '../shared/liquid_glass.dart';
 import '../shared/onetake_controls.dart';
 import '../shared/onetake_motion.dart';
 import 'ai_change_preview.dart';
@@ -399,15 +400,11 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
               ),
               const SizedBox(width: 10),
               if (chat.settings.enabled)
-                Container(
+                LiquidGlassSurface(
+                  elevation: 0.35,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ot.cardSurface,
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: ot.hairline),
+                    horizontal: 10,
+                    vertical: 4,
                   ),
                   child: Text(
                     chat.settings.model,
@@ -418,12 +415,10 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                   ),
                 ),
               const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: ot.accentSoft,
-                  borderRadius: BorderRadius.circular(99),
-                ),
+              LiquidGlassSurface(
+                tone: LiquidGlassTone.tinted,
+                elevation: 0.3,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 child: Text(
                   tr('Draft & Confirm', '草案确认'),
                   style: TextStyle(
@@ -437,18 +432,14 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
           ),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
+            spacing: 8,
             children: [
               if (usage.totalTokens > 0)
-                Container(
+                LiquidGlassSurface(
+                  elevation: 0.35,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ot.cardSurface,
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: ot.hairline),
                   ),
                   child: Text(
                     cny > 0
@@ -461,34 +452,27 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                   ),
                 ),
               if (chat.lastSentMessages.isNotEmpty)
-                OnetakePressScale(
-                  child: IconButton(
-                    key: const ValueKey('ai-inspect-payload-button'),
-                    tooltip: tr('Inspect sent payload', '查看本次发送内容'),
-                    onPressed: () => _inspectPayload(chat.lastSentMessages),
-                    icon: Icon(Icons.code_outlined, size: 19, color: ot.mute),
-                  ),
+                LiquidGlassIconButton(
+                  key: const ValueKey('ai-inspect-payload-button'),
+                  size: 36,
+                  tooltip: tr('Inspect sent payload', '查看本次发送内容'),
+                  onPressed: () => _inspectPayload(chat.lastSentMessages),
+                  icon: const Icon(Icons.code_outlined, size: 18.5),
                 ),
               if (chat.messages.isNotEmpty)
-                OnetakePressScale(
-                  child: IconButton(
-                    key: const ValueKey('ai-clear-session-button'),
-                    tooltip: tr('Clear session', '清空会话'),
-                    onPressed: chat.clearSession,
-                    icon: Icon(
-                      Icons.delete_sweep_outlined,
-                      size: 19,
-                      color: ot.mute,
-                    ),
-                  ),
+                LiquidGlassIconButton(
+                  key: const ValueKey('ai-clear-session-button'),
+                  size: 36,
+                  tooltip: tr('Clear session', '清空会话'),
+                  onPressed: chat.clearSession,
+                  icon: const Icon(Icons.delete_sweep_outlined, size: 18.5),
                 ),
-              OnetakePressScale(
-                child: OutlinedButton.icon(
-                  key: const ValueKey('ai-header-settings-button'),
-                  onPressed: () => _openSettings(chat),
-                  icon: const Icon(Icons.tune_outlined, size: 16),
-                  label: Text(tr('AI Settings', 'AI 设置')),
-                ),
+              LiquidGlassButton(
+                key: const ValueKey('ai-header-settings-button'),
+                tone: LiquidGlassTone.clear,
+                onPressed: () => _openSettings(chat),
+                icon: Icons.tune_outlined,
+                label: tr('AI Settings', 'AI 设置'),
               ),
             ],
           ),
@@ -1479,6 +1463,8 @@ class _AssistantCardState extends State<_AssistantCard> {
                     draft: draft,
                     status: entry.draftStatus,
                     statusMessage: entry.draftStatusMessage,
+                    allowBackdropBlur:
+                        widget.isLatestAssistant && !entry.isStreaming,
                     onConfirm: widget.onConfirmDraft,
                     onReject: widget.onRejectDraft,
                     onUndo: widget.onUndoDraft,

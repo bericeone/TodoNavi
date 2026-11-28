@@ -9,8 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
+import '../../app/sound_service.dart';
 import '../../domain/appearance.dart';
 import '../../theme/onetake_theme.dart';
+import '../shared/liquid_glass_nav.dart';
 import '../shared/onetake_controls.dart';
 import '../shared/onetake_motion.dart';
 import '../../l10n/app_locale.dart';
@@ -80,6 +82,7 @@ class SettingsHubDialog extends ConsumerStatefulWidget {
 
 class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
   _SettingsPage page = _SettingsPage.appearance;
+  int _pageDirection = 1;
   bool _savingLanguage = false;
   bool _languageSaveFailed = false;
 
@@ -199,19 +202,36 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
                           child: ListView(
                             padding: const EdgeInsets.all(10),
                             children: [
-                              for (final item in _SettingsPage.values)
-                                OnetakeSelectableTile(
-                                  selected: page == item,
-                                  leadingIcon: item.icon,
-                                  title: item.label,
-                                  onTap: () => setState(() => page = item),
+                              LiquidGlassNavTrack(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final item in _SettingsPage.values)
+                                      OnetakeSelectableTile(
+                                        selected: page == item,
+                                        leadingIcon: item.icon,
+                                        title: item.label,
+                                        onTap: () => setState(() {
+                                          if (item.index != page.index) {
+                                            _pageDirection =
+                                                item.index > page.index
+                                                ? 1
+                                                : -1;
+                                          }
+                                          page = item;
+                                        }),
+                                      ),
+                                  ],
                                 ),
+                              ),
                             ],
                           ),
                         ),
                         const VerticalDivider(width: 1),
                         Expanded(
                           child: OnetakeViewTransition(
+                            direction: _pageDirection,
                             child: KeyedSubtree(
                               key: ValueKey(page),
                               child: _content(controller),
@@ -324,6 +344,85 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
               ),
               Icons.ios_share_outlined,
               () => _open(const SettingsTransferDialog()),
+            ),
+            const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: SoundService.instance,
+              builder: (context, _) {
+                final sound = SoundService.instance;
+                final pct = (sound.volume * 100).round();
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.volume_up_outlined),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tr('Sound effects', '界面与 Navi 音效'),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    tr(
+                                      'Navi cues, task completion, and AI results',
+                                      'Navi 提示音、任务完成与 AI 执行结果音效',
+                                    ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: sound.enabled,
+                              onChanged: sound.setEnabled,
+                            ),
+                          ],
+                        ),
+                        if (sound.enabled) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Text(
+                                tr('Volume ($pct%)', '音量（$pct%）'),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              Expanded(
+                                child: Slider(
+                                  value: sound.volume,
+                                  min: 0.0,
+                                  max: 1.0,
+                                  divisions: 20,
+                                  onChanged: (v) => sound.setVolume(v),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    sound.play(AppSound.naviHey, force: true),
+                                icon: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 16,
+                                ),
+                                label: Text(tr('Test', '试听')),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         ),

@@ -57,8 +57,7 @@ class ApplyService {
       return const ApplyResult(
         ok: false,
         errorCode: 'high_risk_not_confirmed',
-        errorMessage:
-            'High-risk deletion items require explicit secondary confirmation.',
+        errorMessage: 'Moving items to Trash requires explicit confirmation on the draft.',
       );
     }
     if (operationLog.hasAppliedDraft(draft.id)) {
@@ -236,6 +235,33 @@ class ApplyService {
           ok: true,
           createdId: created.id,
           targetType: 'event',
+          afterUpdatedAtUtc: created.updatedAt.toUtc().toIso8601String(),
+        );
+
+      case ChangeKind.scheduleSession:
+        final rawTargetId = item.targetId!;
+        final resolvedTaskId = tempRefIds[rawTargetId] ?? rawTargetId;
+        if (resolvedTaskId.startsWith(r'$') ||
+            (!tempRefIds.containsKey(rawTargetId) &&
+                _findTask(resolvedTaskId) == null)) {
+          throw StateError(
+            'Cannot schedule a work session because the referenced task was not created or no longer exists.',
+          );
+        }
+        final created = await controller.repository.addSession(
+          SessionDraft(
+            taskId: resolvedTaskId,
+            startsAt: DateTime.parse(item.after['starts_at_utc'] as String),
+            endsAt: DateTime.parse(item.after['ends_at_utc'] as String),
+          ),
+        );
+        return AiAppliedItemRecord(
+          itemId: item.id,
+          kind: item.kind,
+          ok: true,
+          createdId: created.id,
+          targetId: resolvedTaskId,
+          targetType: 'session',
           afterUpdatedAtUtc: created.updatedAt.toUtc().toIso8601String(),
         );
 

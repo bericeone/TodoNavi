@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/shared/week_start_localizations.dart';
 import 'features/shared/desktop_tooltip_theme.dart';
+import 'features/shared/windows_window_chrome.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/failure_message.dart';
 
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app_controller.dart';
 import 'app/privacy_manager.dart';
+import 'app/sound_service.dart';
 import 'data/app_database.dart';
 import 'data/widget_configuration_store.dart';
 import 'data/appearance_preference_store.dart';
@@ -131,6 +133,7 @@ Future<void> _startApplication(
   final appearanceStore =
       earlyAppearanceStore ?? await AppearancePreferenceStore.openDefault();
   final calendarPreferenceStore = await CalendarPreferenceStore.openDefault();
+  unawaited(SoundService.instance.initialize());
   final controller = AppController(
     LifeRepository(database),
     appearanceStore: appearanceStore,
@@ -605,6 +608,7 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
       builder: (context, child) {
         _syncCaptionTheme(Theme.of(context));
         final existing = MediaQuery.of(context);
+        final content = child ?? const SizedBox.shrink();
         final systemScale = existing.textScaler.scale(16) / 16;
         final preferenceScale = ref
             .read(appControllerProvider)
@@ -617,7 +621,17 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
                 ref.read(appControllerProvider).customization.reducedMotion ||
                 existing.disableAnimations,
           ),
-          child: child ?? const SizedBox.shrink(),
+          child: Platform.isWindows
+              ? WindowsWindowChrome(
+                  dragStart: privacy.locked
+                      ? 0
+                      : Workspace.sidebarWidthFor(
+                          existing.size.width,
+                          controller.customization.sidebarWidth,
+                        ),
+                  child: content,
+                )
+              : content,
         );
       },
       home: privacy.locked
@@ -817,49 +831,81 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
         collapsedShape: Border(),
       ),
       cardTheme: CardThemeData(
-        color: ot.cardSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: ot.hairline),
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: ot.cardSurface,
+        color: isDark
+            ? ot.cardSurface.withValues(alpha: 0.78)
+            : Colors.white.withValues(alpha: 0.74),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: ot.hairline),
+          side: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.white.withValues(alpha: 0.85),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: isDark
+            ? ot.cardSurface.withValues(alpha: 0.94)
+            : Colors.white.withValues(alpha: 0.94),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.16)
+                : ot.hairline,
+          ),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: ot.cardSurface,
+        color: isDark
+            ? ot.cardSurface.withValues(alpha: 0.90)
+            : Colors.white.withValues(alpha: 0.88),
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        shadowColor: Colors.black.withValues(alpha: isDark ? 0.55 : 0.14),
+        elevation: 10,
+        shadowColor: Colors.black.withValues(alpha: isDark ? 0.55 : 0.12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: ot.hairline),
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.18)
+                : Colors.white.withValues(alpha: 0.88),
+          ),
         ),
       ),
       menuTheme: MenuThemeData(
         style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(ot.cardSurface),
+          backgroundColor: WidgetStatePropertyAll(
+            isDark
+                ? ot.cardSurface.withValues(alpha: 0.90)
+                : Colors.white.withValues(alpha: 0.88),
+          ),
           surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: ot.hairline),
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.88),
+              ),
             ),
           ),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: ot.cardSurface,
-        selectedColor: ot.accentSoft,
-        side: BorderSide(color: ot.hairline),
+        backgroundColor: isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.56),
+        selectedColor: ot.accent.withValues(alpha: isDark ? 0.24 : 0.16),
+        side: BorderSide(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.18)
+              : ot.ink.withValues(alpha: 0.10),
+        ),
         shape: const StadiumBorder(),
         labelStyle: TextStyle(
           color: ot.ink,
@@ -876,21 +922,34 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
           elevation: const WidgetStatePropertyAll(0),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
-              return ot.deepSurface;
+              return isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : ot.deepSurface.withValues(alpha: 0.72);
             }
             if (states.contains(WidgetState.pressed)) {
-              return ot.accent;
+              return Color.lerp(ot.accent, Colors.black, 0.08)!
+                  .withValues(alpha: 0.92);
             }
-            return ot.primaryActionBg;
+            if (states.contains(WidgetState.hovered)) {
+              return Color.lerp(ot.accent, Colors.white, 0.10)!
+                  .withValues(alpha: 0.90);
+            }
+            return ot.accent.withValues(alpha: 0.84);
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
-              return ot.mute.withValues(alpha: 0.6);
+              return ot.mute.withValues(alpha: 0.55);
             }
-            if (states.contains(WidgetState.pressed)) {
-              return foregroundOn(ot.accent);
+            return foregroundOn(ot.accent);
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return BorderSide(color: ot.hairline.withValues(alpha: 0.5));
             }
-            return ot.primaryActionFg;
+            return BorderSide(
+              color: Colors.white.withValues(alpha: isDark ? 0.34 : 0.55),
+              width: 1.1,
+            );
           }),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(
@@ -908,32 +967,50 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
         style: ButtonStyle(
           minimumSize: const WidgetStatePropertyAll(Size(0, 38)),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 14),
+            EdgeInsets.symmetric(horizontal: 15),
           ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
               return Colors.transparent;
             }
-            if (states.contains(WidgetState.hovered)) {
-              return ot.ground;
+            if (states.contains(WidgetState.pressed)) {
+              return isDark
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : Colors.white.withValues(alpha: 0.78);
             }
-            return ot.cardSurface;
+            if (states.contains(WidgetState.hovered)) {
+              return isDark
+                  ? Colors.white.withValues(alpha: 0.13)
+                  : Colors.white.withValues(alpha: 0.70);
+            }
+            return isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.52);
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
-              return ot.mute.withValues(alpha: 0.5);
+              return ot.mute.withValues(alpha: 0.48);
             }
             return ot.ink;
           }),
           side: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
-              return BorderSide(color: ot.hairline.withValues(alpha: 0.6));
+              return BorderSide(color: ot.hairline.withValues(alpha: 0.55));
             }
             if (states.contains(WidgetState.hovered) ||
                 states.contains(WidgetState.focused)) {
-              return BorderSide(color: ot.hairlineStrong);
+              return BorderSide(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.34)
+                    : ot.accent.withValues(alpha: 0.42),
+                width: 1.15,
+              );
             }
-            return BorderSide(color: ot.hairline);
+            return BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.20)
+                  : ot.ink.withValues(alpha: 0.12),
+            );
           }),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(
@@ -950,22 +1027,39 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
         style: TextButton.styleFrom(
           foregroundColor: ot.ink,
           shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return ot.cardSurface;
-            return ot.deepSurface;
+            if (states.contains(WidgetState.selected)) {
+              return isDark
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : Colors.white.withValues(alpha: 0.84);
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.white.withValues(alpha: 0.45);
+            }
+            return isDark
+                ? Colors.white.withValues(alpha: 0.04)
+                : ot.deepSurface.withValues(alpha: 0.55);
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) return ot.ink;
             return ot.mute;
           }),
-          side: WidgetStatePropertyAll(BorderSide(color: ot.hairline)),
+          side: WidgetStatePropertyAll(
+            BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.18)
+                  : ot.ink.withValues(alpha: 0.10),
+            ),
+          ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
       ),

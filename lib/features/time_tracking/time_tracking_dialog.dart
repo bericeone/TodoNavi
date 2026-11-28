@@ -8,6 +8,7 @@ import '../../app/app_controller.dart';
 import '../../domain/time_tracking.dart';
 import '../../l10n/app_locale.dart';
 import '../../l10n/failure_message.dart';
+import '../shared/liquid_glass_menu.dart';
 
 String _duration(Duration value) {
   return formatWorkClock(value);
@@ -371,22 +372,28 @@ class _TimeTrackingDialogState extends ConsumerState<TimeTrackingDialog> {
                             ),
                             isThreeLine: entry.notes.isNotEmpty,
                             trailing: entry.source == TimeEntrySource.manual
-                                ? PopupMenuButton<String>(
+                                ? LiquidGlassMenuButton<String>(
                                     tooltip: tr(
                                       'Manual log actions',
                                       '手动记录操作',
                                     ),
+                                    bareIcon: true,
+                                    iconButtonSize: 32,
+                                    preferRightAlign: true,
                                     onSelected: (value) => value == 'edit'
                                         ? _edit(entry)
                                         : _clear(entry),
                                     itemBuilder: (_) => [
-                                      PopupMenuItem(
+                                      LiquidGlassMenuItem(
                                         value: 'edit',
-                                        child: Text(tr('Edit', '编辑')),
+                                        icon: Icons.edit_outlined,
+                                        label: tr('Edit', '编辑'),
                                       ),
-                                      PopupMenuItem(
+                                      LiquidGlassMenuItem(
                                         value: 'clear',
-                                        child: Text(tr('Clear', '清除')),
+                                        icon: Icons.delete_outline,
+                                        label: tr('Clear', '清除'),
+                                        danger: true,
                                       ),
                                     ],
                                   )

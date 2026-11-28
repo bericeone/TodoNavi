@@ -6,6 +6,45 @@ export 'scheduling_models.dart';
 class SchedulingEngine {
   const SchedulingEngine();
 
+  List<({DateTime start, DateTime end})> findFreeSlots({
+    required AvailabilityPlan availability,
+    required Iterable<FixedEvent> events,
+    required Iterable<WorkSession> sessions,
+    required DateTime from,
+    required DateTime through,
+    required Duration duration,
+    required int limit,
+  }) {
+    if (duration <= Duration.zero || limit < 1) {
+      throw ArgumentError('Duration and limit must be positive.');
+    }
+    final day = through.toLocal();
+    final lastDay = DateTime(day.year, day.month, day.day + 1);
+    final blocked = <_Interval>[
+      for (final event in events)
+        if (!event.cancelled) _Interval(event.startsAt, event.endsAt),
+      for (final session in sessions)
+        if (session.outcome != SessionOutcome.skipped)
+          _Interval(session.startsAt, session.endsAt),
+    ];
+    final slots = <({DateTime start, DateTime end})>[];
+    var cursor = from.toLocal();
+    for (var index = 0; index < limit; index++) {
+      final slot = _findSlot(
+        from: cursor,
+        length: duration,
+        blocked: blocked,
+        availability: availability,
+        buffer: Duration.zero,
+        lastDay: lastDay,
+      );
+      if (slot == null) break;
+      slots.add((start: slot.start, end: slot.end));
+      cursor = slot.end;
+    }
+    return slots;
+  }
+
   SchedulingPreview moveTasks({
     required List<LifeTask> selected,
     required DateTime targetDay,

@@ -1,4 +1,5 @@
 import '../../domain/models.dart';
+import '../../l10n/app_locale.dart';
 import '../changes/change_draft.dart';
 import '../core/permission_policy.dart';
 import '../core/tool_registry.dart';
@@ -18,6 +19,7 @@ void registerDraftTools(
 ) {
   registry.register(_buildDraftCreateTaskTool(dataSource, draftBuilder));
   registry.register(_buildDraftCreateEventTool(dataSource, draftBuilder));
+  registry.register(_buildDraftScheduleSessionTool(dataSource, draftBuilder));
   registry.register(_buildDraftUpdateTaskTool(dataSource, draftBuilder));
   registry.register(_buildDraftSetTaskCompleteTool(dataSource, draftBuilder));
   registry.register(_buildDraftMoveToTrashTool(dataSource, draftBuilder));
@@ -166,6 +168,14 @@ RegisteredTool _buildDraftCreateEventTool(
     if (startsAt.isBefore(ctx.now.toUtc())) {
       warnings.add('Event start time is in the past.');
     }
+    if (!allDay &&
+        _hasDraftBatchOverlap(draftBuilder, startsAt.toLocal(), endsAt.toLocal())) {
+      warnings.add(
+        dataSource.language == AppLanguage.zh
+            ? '该时段与本次草案中的其他日程或工作时段重叠。'
+            : 'This time overlaps another event or work session in this draft.',
+      );
+    }
 
     final item = draftBuilder.add(
       kind: ChangeKind.createEvent,
@@ -196,6 +206,156 @@ RegisteredTool _buildDraftCreateEventTool(
     });
   },
 );
+
+RegisteredTool _buildDraftScheduleSessionTool(
+  AiReadDataSource dataSource,
+  ChangeDraftBuilder draftBuilder,
+) => RegisteredTool(
+  permission: ToolPermission.draft,
+  definition: const ToolDefinition(
+    name: 'draft_schedule_session',
+    description: 'Drafts a planned work session for an existing open task (by exact UUID) or a task drafted earlier in the same batch (by its temp_ref, e.g. "\$d1"). Use timezone-offset start and end timestamps. The work session is saved only when the user confirms the draft.',
+    parametersSchema: {
+      'type': 'object',
+      'required': ['task_id', 'starts_at', 'ends_at'],
+      'properties': {
+        'task_id': {'type': 'string', 'maxLength': 128},
+        'starts_at': {'type': 'string', 'format': 'date-time'},
+        'ends_at': {'type': 'string', 'format': 'date-time'},
+      },
+      'additionalProperties': false,
+    },
+  ),
+  handler: (args, ctx) async {
+    final rawTaskId = (args['task_id'] as String).trim();
+    late final String taskTitle;
+    late final String targetId;
+    String? targetUpdatedAt;
+
+    ChangeItem? pendingTask;
+    for (final existing in draftBuilder.items) {
+      if (existing.kind == ChangeKind.createTask &&
+          existing.tempRef == rawTaskId) {
+        pendingTask = existing;
+        break;
+      }
+    }
+    if (pendingTask != null) {
+      taskTitle = pendingTask.title;
+      targetId = pendingTask.tempRef!;
+      targetUpdatedAt = null;
+    } else if (rawTaskId.startsWith(r'$')) {
+      return ToolHandlerOutput.error(
+        code: 'not_found',
+        message:
+            'Drafted task reference "$rawTaskId" was not found in the current draft. Call draft_create_task first or pass an existing task UUID.',
+      );
+    } else {
+      final resolution = _resolveTaskById(dataSource, rawTaskId);
+      if (resolution.error case final error?) return error;
+      final task = resolution.task!;
+      if (!task.isOpen) {
+        return const ToolHandlerOutput.error(
+          code: 'task_closed',
+          message: 'Only open tasks can receive a new planned work session.',
+        );
+      }
+      taskTitle = task.title;
+      targetId = task.id;
+      targetUpdatedAt = task.updatedAt.toUtc().toIso8601String();
+    }
+
+    final start = DateTime.parse(args['starts_at'] as String).toLocal();
+    final end = DateTime.parse(args['ends_at'] as String).toLocal();
+    if (!end.isAfter(start) ||
+        end.difference(start) > const Duration(hours: 24)) {
+      return const ToolHandlerOutput.error(
+        code: 'invalid_time_range',
+        message: 'A planned session must end after its start and last at most 24 hours.',
+      );
+    }
+    if (start.isBefore(ctx.now)) {
+      return const ToolHandlerOutput.error(
+        code: 'session_in_past',
+        message: 'Use a future start time for a planned work session.',
+      );
+    }
+    final events = await dataSource.eventOccurrences(
+      localDate(start),
+      localDate(end),
+    );
+    bool overlaps(DateTime otherStart, DateTime otherEnd) =>
+        start.isBefore(otherEnd) && end.isAfter(otherStart);
+    final calendarConflict =
+        events.any(
+          (event) =>
+              !event.cancelled &&
+              !event.allDay &&
+              overlaps(event.startsAt, event.endsAt),
+        ) ||
+        dataSource.sessions.any(
+          (session) =>
+              session.outcome != SessionOutcome.skipped &&
+              overlaps(session.startsAt, session.endsAt),
+        );
+    final batchConflict = _hasDraftBatchOverlap(draftBuilder, start, end);
+    final warnings = [
+      if (calendarConflict)
+        dataSource.language == AppLanguage.zh
+            ? '该时段与已有日程或工作时段重叠。'
+            : 'This time overlaps an existing event or work session.',
+      if (batchConflict)
+        dataSource.language == AppLanguage.zh
+            ? '该时段与本次草案中的其他日程或工作时段重叠。'
+            : 'This time overlaps another event or work session in this draft.',
+    ];
+    final item = draftBuilder.add(
+      kind: ChangeKind.scheduleSession,
+      title: taskTitle,
+      targetType: 'task',
+      targetId: targetId,
+      targetUpdatedAt: targetUpdatedAt,
+      after: {
+        'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(start),
+        'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(end),
+        'starts_at_utc': start.toUtc().toIso8601String(),
+        'ends_at_utc': end.toUtc().toIso8601String(),
+      },
+      warnings: warnings,
+    );
+    return ToolHandlerOutput.ok({
+      'status': 'drafted',
+      'draft_item_id': item.id,
+      'applied': false,
+      if (warnings.isNotEmpty) 'warnings': warnings,
+    });
+  },
+);
+
+bool _hasDraftBatchOverlap(
+  ChangeDraftBuilder draftBuilder,
+  DateTime start,
+  DateTime end,
+) {
+  for (final item in draftBuilder.items) {
+    if (item.kind != ChangeKind.scheduleSession &&
+        item.kind != ChangeKind.createEvent) {
+      continue;
+    }
+    if (item.kind == ChangeKind.createEvent && item.after['all_day'] == true) {
+      continue;
+    }
+    final otherStartRaw = item.after['starts_at_utc'] as String?;
+    final otherEndRaw = item.after['ends_at_utc'] as String?;
+    if (otherStartRaw == null || otherEndRaw == null) continue;
+    final otherStart = DateTime.parse(otherStartRaw).toLocal();
+    final otherEnd = DateTime.parse(otherEndRaw).toLocal();
+    if (start.isBefore(otherEnd) && end.isAfter(otherStart)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 RegisteredTool _buildDraftUpdateTaskTool(
   AiReadDataSource dataSource,

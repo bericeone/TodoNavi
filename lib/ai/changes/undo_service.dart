@@ -49,6 +49,20 @@ class UndoService {
     // Verify no modified task was edited manually after AI applied the batch.
     for (final record in entry.items) {
       if (!record.ok) continue;
+      if (record.kind == ChangeKind.scheduleSession) {
+        final current = controller.sessions
+            .where((session) => session.id == record.createdId)
+            .firstOrNull;
+        if (current != null &&
+            current.updatedAt.toUtc().toIso8601String() !=
+                record.afterUpdatedAtUtc) {
+          return const UndoResult(
+            ok: false,
+            errorCode: 'modified_since_apply',
+            errorMessage: 'Cannot undo because the work session changed after it was scheduled.',
+          );
+        }
+      }
       if ((record.kind == ChangeKind.updateTask ||
               record.kind == ChangeKind.setTaskComplete) &&
           record.targetId != null) {
@@ -84,6 +98,12 @@ class UndoService {
         case ChangeKind.createEvent:
           if (record.createdId != null) {
             await controller.repository.deleteEvent(record.createdId!);
+          }
+        case ChangeKind.scheduleSession:
+          if (controller.sessions.any(
+            (session) => session.id == record.createdId,
+          )) {
+            await controller.repository.deleteSession(record.createdId!);
           }
         case ChangeKind.moveToTrash:
           final expectedKind = record.targetType == 'event'

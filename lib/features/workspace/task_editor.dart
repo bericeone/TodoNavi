@@ -15,6 +15,7 @@ import 'task_notification_field.dart';
 import '../../domain/task_view_preferences.dart';
 import '../shared/icon_picker.dart';
 import '../shared/checklist_entry.dart';
+import '../shared/liquid_glass_menu.dart';
 import '../shared/onetake_controls.dart';
 import '../../theme/onetake_theme.dart';
 import '../shared/inline_spelling_controller.dart';
@@ -438,8 +439,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 .taskViewPreferences
                 .compositionTextDisplay,
           ),
-          trailing: PopupMenuButton<String>(
+          trailing: LiquidGlassMenuButton<String>(
             tooltip: tr('Draft checklist actions', '草稿检查项操作'),
+            bareIcon: true,
+            iconButtonSize: 32,
+            preferRightAlign: true,
             onSelected: (action) {
               if (action == 'edit') {
                 _editDraftChecklist(index);
@@ -456,15 +460,29 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
               }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
+              LiquidGlassMenuItem(
+                value: 'edit',
+                icon: Icons.edit_outlined,
+                label: tr('Edit', '编辑'),
+              ),
               if (index > 0)
-                PopupMenuItem(value: 'up', child: Text(tr('Move up', '上移'))),
-              if (index < draftChecklist.length - 1)
-                PopupMenuItem(
-                  value: 'down',
-                  child: Text(tr('Move down', '下移')),
+                LiquidGlassMenuItem(
+                  value: 'up',
+                  icon: Icons.arrow_upward_rounded,
+                  label: tr('Move up', '上移'),
                 ),
-              PopupMenuItem(value: 'remove', child: Text(tr('Remove', '移除'))),
+              if (index < draftChecklist.length - 1)
+                LiquidGlassMenuItem(
+                  value: 'down',
+                  icon: Icons.arrow_downward_rounded,
+                  label: tr('Move down', '下移'),
+                ),
+              LiquidGlassMenuItem(
+                value: 'remove',
+                icon: Icons.delete_outline,
+                label: tr('Remove', '移除'),
+                danger: true,
+              ),
             ],
           ),
         ),
@@ -515,8 +533,11 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 ),
             ].join(' · '),
           ),
-          trailing: PopupMenuButton<String>(
+          trailing: LiquidGlassMenuButton<String>(
             tooltip: tr('Draft subtask actions', '草稿子任务操作'),
+            bareIcon: true,
+            iconButtonSize: 32,
+            preferRightAlign: true,
             onSelected: (action) {
               if (action == 'edit') _editDraftSubtask(index);
               if (action == 'remove') {
@@ -524,8 +545,17 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
               }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
-              PopupMenuItem(value: 'remove', child: Text(tr('Remove', '移除'))),
+              LiquidGlassMenuItem(
+                value: 'edit',
+                icon: Icons.edit_outlined,
+                label: tr('Edit', '编辑'),
+              ),
+              LiquidGlassMenuItem(
+                value: 'remove',
+                icon: Icons.delete_outline,
+                label: tr('Remove', '移除'),
+                danger: true,
+              ),
             ],
           ),
         ),

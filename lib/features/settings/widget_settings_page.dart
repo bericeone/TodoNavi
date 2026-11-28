@@ -20,6 +20,7 @@ import '../widget/native_widget_service.dart';
 import '../widget/widget_edit_session.dart';
 import '../shared/settings_section.dart';
 import '../shared/color_picker_dialog.dart';
+import '../shared/liquid_glass_menu.dart';
 
 class WidgetSettingsController extends ChangeNotifier {
   DesktopWidgetKind? kind;
@@ -446,8 +447,9 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
               label: Text(tr('Save as Preset', '保存为预设')),
             ),
             if (selected != null)
-              PopupMenuButton<String>(
+              LiquidGlassMenuButton<String>(
                 tooltip: tr('Manage preset', '管理预设'),
+                iconButtonSize: 34,
                 onSelected: (action) {
                   if (action == 'delete') {
                     change(draft, library: presets.remove(selected));
@@ -456,18 +458,22 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(
+                  LiquidGlassMenuItem(
                     value: 'duplicate',
-                    child: Text(tr('Duplicate preset', '复制预设')),
+                    icon: Icons.copy_outlined,
+                    label: tr('Duplicate preset', '复制预设'),
                   ),
                   if (presets.custom.containsKey(selected)) ...[
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: 'rename',
-                      child: Text(tr('Rename preset', '重命名预设')),
+                      icon: Icons.drive_file_rename_outline,
+                      label: tr('Rename preset', '重命名预设'),
                     ),
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: 'delete',
-                      child: Text(tr('Delete preset', '删除预设')),
+                      icon: Icons.delete_outline,
+                      label: tr('Delete preset', '删除预设'),
+                      danger: true,
                     ),
                   ],
                 ],

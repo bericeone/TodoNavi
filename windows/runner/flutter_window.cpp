@@ -327,6 +327,45 @@ bool FlutterWindow::OnCreate() {
         result->Success(flutter::EncodableValue(
             suffix && message && SendWidgetPreview(*suffix, *message)));
       });
+  sound_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "life_manager/sound", &flutter::StandardMethodCodec::GetInstance());
+  sound_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "stopAll") {
+          sound_player_.StopAll();
+          result->Success(flutter::EncodableValue(true));
+          return;
+        }
+        if (call.method_name() != "play") {
+          result->NotImplemented();
+          return;
+        }
+        const auto* args =
+            std::get_if<flutter::EncodableMap>(call.arguments());
+        if (!args) {
+          result->Error("invalid_sound", "Expected map arguments");
+          return;
+        }
+        const auto name_it = args->find(flutter::EncodableValue("name"));
+        const auto vol_it = args->find(flutter::EncodableValue("volume"));
+        const std::string* name = name_it != args->end()
+            ? std::get_if<std::string>(&name_it->second)
+            : nullptr;
+        double volume = 0.6;
+        if (vol_it != args->end()) {
+          if (const auto* d = std::get_if<double>(&vol_it->second)) {
+            volume = *d;
+          } else if (const auto* i = std::get_if<int32_t>(&vol_it->second)) {
+            volume = static_cast<double>(*i);
+          }
+        }
+        result->Success(flutter::EncodableValue(
+            name != nullptr && sound_player_.Play(*name, volume)));
+      });
   activation_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
@@ -456,6 +495,9 @@ bool FlutterWindow::OnCreate() {
         result->Success();
       });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  window_chrome_.Initialize(GetHandle(),
+                            flutter_controller_->view()->GetNativeWindow(),
+                            flutter_controller_->engine()->messenger());
   file_drop_window_ = flutter_controller_->view()->GetNativeWindow();
   file_drop_target_ = new ExplorerFileDropTarget(
       [this](const char* event, POINT position,
@@ -493,6 +535,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  window_chrome_.Reset();
   if (file_drop_available_) ::RevokeDragDrop(file_drop_window_);
   if (file_drop_target_) {
     file_drop_target_->Release();
@@ -506,6 +549,8 @@ void FlutterWindow::OnDestroy() {
     spell_check_channel_.reset();
     file_drop_channel_.reset();
     widget_preview_channel_.reset();
+    sound_channel_.reset();
+    sound_player_.StopAll();
     flutter_controller_ = nullptr;
   }
 
@@ -516,6 +561,9 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (const auto result = window_chrome_.HandleMessage(message, wparam, lparam)) {
+    return *result;
+  }
   if (message == WM_COPYDATA) {
     const auto* packet = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
     if (packet == nullptr || packet->dwData != 0x54444F52 ||

@@ -9,6 +9,7 @@ import '../../l10n/app_locale.dart';
 import '../../l10n/failure_message.dart';
 import '../shared/inline_spelling_controller.dart';
 import '../shared/checklist_entry.dart';
+import '../shared/liquid_glass_menu.dart';
 import 'checklist_item_dialog.dart';
 import 'composition_text.dart';
 
@@ -242,11 +243,14 @@ class _ChecklistItemRowState extends State<ChecklistItemRow> {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
+              LiquidGlassMenuButton<String>(
                 tooltip: tr(
                   'Checklist actions for ${widget.title}',
                   '“${widget.title}”的检查项操作',
                 ),
+                bareIcon: true,
+                iconButtonSize: 32,
+                preferRightAlign: true,
                 onSelected: (action) {
                   switch (action) {
                     case 'edit':
@@ -260,20 +264,28 @@ class _ChecklistItemRowState extends State<ChecklistItemRow> {
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text(tr('Edit', '编辑'))),
+                  LiquidGlassMenuItem(
+                    value: 'edit',
+                    icon: Icons.edit_outlined,
+                    label: tr('Edit', '编辑'),
+                  ),
                   if (widget.onMoveUp != null)
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: 'up',
-                      child: Text(tr('Move up', '上移')),
+                      icon: Icons.arrow_upward_rounded,
+                      label: tr('Move up', '上移'),
                     ),
                   if (widget.onMoveDown != null)
-                    PopupMenuItem(
+                    LiquidGlassMenuItem(
                       value: 'down',
-                      child: Text(tr('Move down', '下移')),
+                      icon: Icons.arrow_downward_rounded,
+                      label: tr('Move down', '下移'),
                     ),
-                  PopupMenuItem(
+                  LiquidGlassMenuItem(
                     value: 'remove',
-                    child: Text(tr('Remove', '移除')),
+                    icon: Icons.delete_outline,
+                    label: tr('Remove', '移除'),
+                    danger: true,
                   ),
                 ],
                 icon: const Icon(Icons.more_vert),

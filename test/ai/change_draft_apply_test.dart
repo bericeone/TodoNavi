@@ -13,10 +13,12 @@ import 'package:life_manager/ai/providers/model_provider.dart';
 import 'package:life_manager/ai/storage/ai_operation_log.dart';
 import 'package:life_manager/ai/tools/draft_tools.dart';
 import 'package:life_manager/ai/tools/read_tools.dart';
+import 'package:life_manager/ai/tools/tool_result_codec.dart';
 import 'package:life_manager/app/app_controller.dart';
 import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/domain/models.dart';
+import 'package:life_manager/domain/scheduling_models.dart';
 
 void main() {
   const allowDrafts = PermissionContext(
@@ -25,8 +27,8 @@ void main() {
     allowDraftTools: true,
   );
 
-  ToolInvocationContext makeContext() => ToolInvocationContext(
-    now: DateTime(2026, 11, 26, 21, 30),
+  ToolInvocationContext makeContext({DateTime? now}) => ToolInvocationContext(
+    now: now ?? DateTime(2026, 11, 26, 21, 30),
     sendNotes: false,
     cancelToken: ModelCancelToken(),
   );
@@ -118,6 +120,85 @@ void main() {
       expect(controller.tasks, isEmpty);
       expect(controller.events, isEmpty);
       expect(builder.length, 2);
+    },
+  );
+
+  test(
+    'finds a free slot and applies an undoable session only after approval',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('todorbit-ai-session-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repository = LifeRepository(db);
+      final controller = AppController(repository);
+      final task = await repository.addTask(const TaskDraft(title: 'Study'));
+      final day = DateTime(2026, 11, 29);
+      final atNine = DateTime(2026, 11, 29, 9);
+      final atTen = DateTime(2026, 11, 29, 10);
+      final atEleven = DateTime(2026, 11, 29, 11);
+      await repository.addEvent(
+        EventDraft(title: 'Busy', startsAt: atNine, endsAt: atTen),
+      );
+      await controller.refresh();
+      controller.availability = AvailabilityPlan(
+        weekly: {
+          day.weekday: [const AvailabilityWindow(540, 660)],
+        },
+      );
+
+      final builder = ChangeDraftBuilder();
+      final source = AppControllerReadDataSource(controller);
+      final registry = ToolRegistry();
+      registerReadTools(registry, source);
+      registerDraftTools(registry, source, builder);
+      final executor = ToolExecutor(registry: registry);
+      execute(String name, Map<String, Object> arguments) => executor.execute(
+        call: ToolCall(
+          id: name,
+          name: name,
+          argumentsJson: jsonEncode(arguments),
+        ),
+        permissionContext: allowDrafts,
+        invocationContext: makeContext(),
+      );
+      final slots = await execute('find_free_slots', {
+        'from': '2026-11-29',
+        'through': '2026-11-29',
+        'duration_minutes': 60,
+      });
+      expect(slots.ok, isTrue);
+      final interval =
+          (jsonDecode(slots.jsonContent)['data']['slots'] as List).single
+              as Map<String, dynamic>;
+      expect(DateTime.parse(interval['starts_at'] as String), atTen.toUtc());
+      expect(DateTime.parse(interval['ends_at'] as String), atEleven.toUtc());
+
+      final proposed = await execute('draft_schedule_session', {
+        'task_id': task.id,
+        'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(atTen),
+        'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(atEleven),
+      });
+      expect(proposed.ok, isTrue);
+      expect(await repository.sessions(), isEmpty);
+      final draft = builder.freeze(runId: 'reserve');
+      final log = AiOperationLog(File('${dir.path}/operations.json'));
+      final applied =
+          await ApplyService(controller: controller, operationLog: log).apply(
+            draft: draft,
+            expectedDraftId: draft.id,
+            expectedContentHash: draft.contentHash,
+          );
+      expect(applied.ok, isTrue);
+      expect((await repository.sessions()).single.taskId, task.id);
+      expect(
+        (await UndoService(
+          controller: controller,
+          operationLog: log,
+        ).undo(draft.id)).ok,
+        isTrue,
+      );
+      expect(await repository.sessions(), isEmpty);
     },
   );
 
@@ -326,4 +407,217 @@ void main() {
     expect(staleRes.ok, isFalse);
     expect(staleRes.errorCode, 'stale_target');
   });
+
+  test(
+    'find_free_slots rounds current-day start time up to a 5-minute boundary',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repository = LifeRepository(db);
+      final controller = AppController(repository);
+      await controller.refresh();
+      final day = DateTime(2026, 11, 29);
+      controller.availability = AvailabilityPlan(
+        weekly: {
+          day.weekday: [const AvailabilityWindow(540, 660)],
+        },
+      );
+
+      final registry = ToolRegistry();
+      registerReadTools(registry, AppControllerReadDataSource(controller));
+      final executor = ToolExecutor(registry: registry);
+
+      final roundedRes = await executor.execute(
+        call: ToolCall(
+          id: 'slots-1',
+          name: 'find_free_slots',
+          argumentsJson: jsonEncode({
+            'from': '2026-11-29',
+            'through': '2026-11-29',
+            'duration_minutes': 30,
+          }),
+        ),
+        permissionContext: allowDrafts,
+        invocationContext: makeContext(
+          now: DateTime(2026, 11, 29, 9, 3, 27, 400),
+        ),
+      );
+      expect(roundedRes.ok, isTrue);
+      final firstSlot =
+          (jsonDecode(roundedRes.jsonContent)['data']['slots'] as List).first
+              as Map<String, dynamic>;
+      expect(
+        DateTime.parse(firstSlot['starts_at'] as String),
+        DateTime(2026, 11, 29, 9, 5).toUtc(),
+      );
+      expect(
+        DateTime.parse(firstSlot['ends_at'] as String),
+        DateTime(2026, 11, 29, 9, 35).toUtc(),
+      );
+
+      // Exact 5-minute boundary should remain unchanged.
+      final exactRes = await executor.execute(
+        call: ToolCall(
+          id: 'slots-2',
+          name: 'find_free_slots',
+          argumentsJson: jsonEncode({
+            'from': '2026-11-29',
+            'through': '2026-11-29',
+            'duration_minutes': 30,
+          }),
+        ),
+        permissionContext: allowDrafts,
+        invocationContext: makeContext(now: DateTime(2026, 11, 29, 9, 10)),
+      );
+      expect(exactRes.ok, isTrue);
+      final exactSlot =
+          (jsonDecode(exactRes.jsonContent)['data']['slots'] as List).first
+              as Map<String, dynamic>;
+      expect(
+        DateTime.parse(exactSlot['starts_at'] as String),
+        DateTime(2026, 11, 29, 9, 10).toUtc(),
+      );
+    },
+  );
+
+  test(
+    'draft_schedule_session chains with draft_create_task via temp_ref and warns on intra-batch overlaps',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('todorbit-ai-tempref-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repository = LifeRepository(db);
+      final controller = AppController(repository);
+      await controller.refresh();
+
+      final builder = ChangeDraftBuilder();
+      final registry = ToolRegistry();
+      registerDraftTools(
+        registry,
+        AppControllerReadDataSource(controller),
+        builder,
+      );
+      final executor = ToolExecutor(registry: registry);
+      Future<ToolExecutionResult> run(
+        String id,
+        String name,
+        Map<String, Object?> args,
+      ) => executor.execute(
+        call: ToolCall(id: id, name: name, argumentsJson: jsonEncode(args)),
+        permissionContext: allowDrafts,
+        invocationContext: makeContext(),
+      );
+
+      // 1. Create a task and schedule a session referencing its temp_ref in one draft.
+      final createRes = await run('t1', 'draft_create_task', {
+        'title': 'Write weekly report',
+        'scheduled_date': '2026-11-29',
+      });
+      expect(createRes.ok, isTrue);
+      final tempRef =
+          jsonDecode(createRes.jsonContent)['data']['temp_ref'] as String;
+      expect(tempRef, r'$d1');
+
+      final slotStart = DateTime(2026, 11, 29, 10, 0);
+      final slotEnd = DateTime(2026, 11, 29, 11, 0);
+      final session1 = await run('s1', 'draft_schedule_session', {
+        'task_id': tempRef,
+        'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(slotStart),
+        'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(slotEnd),
+      });
+      expect(session1.ok, isTrue);
+      expect(
+        (jsonDecode(session1.jsonContent)['data'] as Map).containsKey(
+          'warnings',
+        ),
+        isFalse,
+      );
+
+      // 2. A second overlapping session in the same batch triggers a batch-overlap warning.
+      final overlapSession = await run('s2', 'draft_schedule_session', {
+        'task_id': tempRef,
+        'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+          DateTime(2026, 11, 29, 10, 30),
+        ),
+        'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+          DateTime(2026, 11, 29, 11, 30),
+        ),
+      });
+      expect(overlapSession.ok, isTrue);
+      final sessionWarnings =
+          (jsonDecode(overlapSession.jsonContent)['data']['warnings'] as List)
+              .cast<String>();
+      expect(sessionWarnings, isNotEmpty);
+
+      // 3. An overlapping event in the same batch also warns.
+      final overlapEvent = await run('e1', 'draft_create_event', {
+        'title': 'Sync call',
+        'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+          DateTime(2026, 11, 29, 10, 15),
+        ),
+        'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+          DateTime(2026, 11, 29, 10, 45),
+        ),
+      });
+      expect(overlapEvent.ok, isTrue);
+      final eventWarnings =
+          (jsonDecode(overlapEvent.jsonContent)['data']['warnings'] as List)
+              .cast<String>();
+      expect(eventWarnings, isNotEmpty);
+
+      // 4. Unknown temp_ref is rejected cleanly at draft time.
+      final badRef = await run('s3', 'draft_schedule_session', {
+        'task_id': r'$d99',
+        'starts_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+          DateTime(2026, 11, 29, 14, 0),
+        ),
+        'ends_at': ToolResultCodec.formatLocalDateTimeWithOffset(
+          DateTime(2026, 11, 29, 15, 0),
+        ),
+      });
+      expect(badRef.ok, isFalse);
+      expect(badRef.errorCode, 'not_found');
+
+      // 5. Applying only the first task + session creates both and links them; undo removes both.
+      final fullDraft = builder.freeze(runId: 'chain-run');
+      final selected = fullDraft.withSelectedIds({'d1', 'd2'});
+      final log = AiOperationLog(File('${dir.path}/ops.json'));
+      final applyRes =
+          await ApplyService(controller: controller, operationLog: log).apply(
+            draft: selected,
+            expectedDraftId: selected.id,
+            expectedContentHash: selected.contentHash,
+          );
+      expect(applyRes.ok, isTrue);
+      final createdTask = (await repository.tasks()).single;
+      final createdSession = (await repository.sessions()).single;
+      expect(createdTask.title, 'Write weekly report');
+      expect(createdSession.taskId, createdTask.id);
+
+      final undoRes = await UndoService(
+        controller: controller,
+        operationLog: log,
+      ).undo(selected.id);
+      expect(undoRes.ok, isTrue);
+      expect(await repository.sessions(), isEmpty);
+      expect(await repository.tasks(), isEmpty);
+
+      // 6. If the user unchecks the create_task item, scheduling against its temp_ref fails safely.
+      final orphanDraft = ChangeDraft(
+        id: 'orphan-draft',
+        runId: 'orphan-run',
+        createdAt: DateTime.utc(2026, 11, 26),
+        items: [fullDraft.items[1]],
+      );
+      final orphanRes =
+          await ApplyService(controller: controller, operationLog: log).apply(
+            draft: orphanDraft,
+            expectedDraftId: orphanDraft.id,
+            expectedContentHash: orphanDraft.contentHash,
+          );
+      expect(orphanRes.ok, isFalse);
+      expect(await repository.sessions(), isEmpty);
+    },
+  );
 }

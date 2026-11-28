@@ -71,10 +71,10 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   assets:
-    - assets/contributors.json
     - assets/app_icon.png
     - assets/todorbit_brand_mark.png
     - assets/navi_fairy.png
+    - assets/sounds/
     - assets/fonts/OFL_LICENSES.txt
     - tools/update-helper.ps1
 

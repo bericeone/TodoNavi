@@ -204,7 +204,7 @@ void main() {
   );
 
   testWidgets(
-    'AiChatPanel supports Backspace editing and full draft confirm + high-risk dialog + undo',
+    'AiChatPanel applies a mixed draft with one explicit confirmation and supports undo',
     (tester) async {
       final dir = Directory.systemTemp.createTempSync('todorbit-ai-draft-ui-');
       addTearDown(() {
@@ -324,22 +324,20 @@ void main() {
       expect(find.text('Pending Change Draft (2)'), findsOneWidget);
       expect(find.text('High risk'), findsOneWidget);
 
-      // Confirm opens secondary high-risk dialog; approving applies both items.
       final confirmBtn = find.byKey(const ValueKey('ai-draft-confirm-button'));
+      expect(find.text('Apply & Move to Trash (2)'), findsOneWidget);
       await tester.ensureVisible(confirmBtn);
+      final confirmRight = tester.getTopRight(confirmBtn).dx;
       await tester.tap(confirmBtn);
       await tester.pumpAndSettle();
-      expect(find.text('Confirm Move to Trash?'), findsOneWidget);
-
-      await tester.runAsync(() async {
-        // Let secondary confirm dialog submit asynchronously with SQLite.
-      });
-      await tester.tap(find.text('Confirm Move to Trash'));
-      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
 
       expect(appController.tasks.length, 1);
       expect(appController.tasks.first.scheduledDate, '2026-11-28');
       expect(appController.tasks.first.deadlineDate, '2026-11-29');
+      final success = find.byKey(const ValueKey('ai-draft-success-badge'));
+      expect(find.text('Execution successful'), findsOneWidget);
+      expect(tester.getTopRight(success).dx, closeTo(confirmRight, 1));
 
       // Backspace STILL works after sending & confirming!
       await tester.tap(inputFinder);

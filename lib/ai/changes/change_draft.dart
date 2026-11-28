@@ -9,6 +9,7 @@ enum ChangeKind {
   updateTask,
   setTaskComplete,
   createEvent,
+  scheduleSession,
   moveToTrash,
 }
 
@@ -147,6 +148,7 @@ class ChangeDraftBuilder {
 
   bool get isEmpty => _items.isEmpty;
   int get length => _items.length;
+  List<ChangeItem> get items => List<ChangeItem>.unmodifiable(_items);
 
   /// Appends a new item and returns its assigned `draft_item_id` (e.g. `d1`).
   ChangeItem add({

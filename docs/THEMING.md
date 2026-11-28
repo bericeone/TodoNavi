@@ -15,7 +15,7 @@ Version 1 accepts exactly these color keys in each palette: `background`, `surfa
 }
 ```
 
-This example is the lavender default. Theme import/export currently asks for an absolute JSON path. The in-app warning checks primary text against surface at 4.5:1; inspect other pairings and the widget against actual wallpapers before distributing a theme. Imported themes never change `assets/contributors.json`.
+This example is the lavender default. Theme import/export currently asks for an absolute JSON path. The in-app warning checks primary text against surface at 4.5:1; inspect other pairings and the widget against actual wallpapers before distributing a theme.
 
 Flutter derives black/white text for custom accent and error backgrounds from
 the stronger contrast pairing, providing at least 4.5:1 for the opaque palette

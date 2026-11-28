@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/onetake_theme.dart';
+import 'liquid_glass.dart';
+import 'liquid_glass_nav.dart';
 import 'onetake_motion.dart';
 
 /// Tactile `OM.tick` crisp checkbox wrapper with a restrained confirmation pop.
@@ -192,7 +194,35 @@ class OnetakeSelectableTile extends StatefulWidget {
 }
 
 class _OnetakeSelectableTileState extends State<OnetakeSelectableTile> {
+  final GlobalKey _tileKey = GlobalKey();
+  LiquidGlassNavTrackState? _navTrack;
   bool _hovered = false;
+  Alignment? _pointerAlignment;
+
+  void _updatePointer(Offset localPosition, Size size) {
+    if (size.isEmpty) return;
+    final nx = (localPosition.dx / size.width) * 2.0 - 1.0;
+    final ny = (localPosition.dy / size.height) * 2.0 - 1.0;
+    final next = Alignment(nx.clamp(-1.0, 1.0), ny.clamp(-1.0, 1.0));
+    if (_pointerAlignment == null ||
+        (_pointerAlignment!.x - next.x).abs() > 0.04 ||
+        (_pointerAlignment!.y - next.y).abs() > 0.04) {
+      setState(() => _pointerAlignment = next);
+      if (widget.selected) {
+        _navTrack?.updateActivePointer(
+          _tileKey,
+          hovered: _hovered,
+          pointerAlignment: next,
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _navTrack?.unregisterSelected(_tileKey);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,125 +230,226 @@ class _OnetakeSelectableTileState extends State<OnetakeSelectableTile> {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final active = widget.selected;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navTrack = LiquidGlassNavScope.maybeOf(context);
+    if (_navTrack != navTrack) {
+      _navTrack?.unregisterSelected(_tileKey);
+      _navTrack = navTrack;
+    }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: MouseRegion(
-        onEnter: (_) {
-          if (!_hovered) setState(() => _hovered = true);
-        },
-        onExit: (_) {
-          if (_hovered) setState(() => _hovered = false);
-        },
-        child: OnetakePressScale(
-          scaleDown: 0.985,
-          child: AnimatedContainer(
+    if (navTrack != null) {
+      if (active) {
+        navTrack.registerSelected(
+          _tileKey,
+          hovered: _hovered,
+          pointerAlignment: _pointerAlignment,
+        );
+      } else {
+        navTrack.unregisterSelected(_tileKey);
+      }
+    }
+
+    final targetIconColor = active
+        ? ot.accent
+        : _hovered
+        ? ot.ink
+        : ot.mute;
+    final targetTextColor = active || _hovered ? ot.ink : ot.mute;
+    final morphDuration = reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
+    final tileContent = Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: ListTile(
+            dense: true,
+            visualDensity: const VisualDensity(vertical: -1.5),
+            contentPadding: const EdgeInsets.only(left: 12, right: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            leading: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: targetIconColor),
+              duration: morphDuration,
+              curve: Curves.easeOutCubic,
+              builder: (context, color, _) => Icon(
+                widget.leadingIcon,
+                size: 18,
+                color: color ?? targetIconColor,
+              ),
+            ),
+            title: AnimatedPadding(
+              duration: reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: OnetakeSpringCurve.snappyBounce,
+              padding: EdgeInsets.only(left: (!active && _hovered) ? 2.5 : 0),
+              child: AnimatedDefaultTextStyle(
+                duration: morphDuration,
+                curve: Curves.easeOutCubic,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontFamilyFallback: OnetakeTheme.sansFallback,
+                  fontSize: 13.5,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: targetTextColor,
+                ),
+                child: Text(widget.title),
+              ),
+            ),
+            trailing: widget.trailing,
+            selected: active,
+            onTap: widget.onTap,
+          ),
+        ),
+        if (navTrack == null)
+          Positioned(
+            left: 0,
+            top: 8,
+            bottom: 8,
+            child: AnimatedOpacity(
+              opacity: active ? 1.0 : 0.0,
+              duration: morphDuration,
+              curve: Curves.easeOutCubic,
+              child: AnimatedScale(
+                scale: active ? 1.0 : 0.4,
+                alignment: Alignment.centerLeft,
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+                curve: LiquidSpringCurve.buttonRebound,
+                child: Container(
+                  width: 3,
+                  decoration: BoxDecoration(
+                    color: ot.accent,
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(3),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    final showHoverPill = !active && _hovered;
+
+    Widget surface;
+    if (navTrack != null) {
+      // Active glass capsule is rendered continuously by LiquidGlassNavTrack
+      // underneath; inactive tiles fade a soft frosted pill on hover.
+      surface = AnimatedContainer(
+        duration: reduced ? Duration.zero : const Duration(milliseconds: 170),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: showHoverPill
+              ? (isDark
+                    ? Colors.white.withValues(alpha: 0.07)
+                    : Colors.white.withValues(alpha: 0.48))
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: showHoverPill
+                ? (isDark
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : Colors.white.withValues(alpha: 0.72))
+                : Colors.transparent,
+          ),
+        ),
+        child: tileContent,
+      );
+    } else {
+      // Standalone fallback outside LiquidGlassNavTrack: smooth cross-fade.
+      surface = Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: active ? 1.0 : 0.0,
+                duration: morphDuration,
+                curve: Curves.easeOutCubic,
+                child: LiquidGlassSurface(
+                  borderRadius: BorderRadius.circular(12),
+                  tone: LiquidGlassTone.clear,
+                  hovered: _hovered,
+                  pointerAlignment: _pointerAlignment,
+                  elevation: 0.52,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          AnimatedContainer(
             duration: reduced ? Duration.zero : OnetakeMotion.selection,
             curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
-              color: active
-                  ? ot.cardSurface
-                  : _hovered
-                  ? ot.ink.withValues(alpha: isDark ? 0.06 : 0.045)
+              color: showHoverPill
+                  ? (isDark
+                        ? Colors.white.withValues(alpha: 0.07)
+                        : Colors.white.withValues(alpha: 0.48))
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: active ? ot.hairline : Colors.transparent,
+                color: showHoverPill
+                    ? (isDark
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : Colors.white.withValues(alpha: 0.72))
+                    : Colors.transparent,
               ),
-              boxShadow: active
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.28 : 0.05,
-                        ),
-                        blurRadius: 10,
-                        spreadRadius: -5,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : const [],
             ),
-            child: Stack(
-              alignment: Alignment.centerLeft,
-              children: [
-                Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  child: ListTile(
-                    dense: true,
-                    visualDensity: const VisualDensity(vertical: -1.5),
-                    contentPadding: const EdgeInsets.only(left: 12, right: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    leading: Icon(
-                      widget.leadingIcon,
-                      size: 18,
-                      color: active
-                          ? ot.accent
-                          : _hovered
-                          ? ot.ink
-                          : ot.mute,
-                    ),
-                    title: AnimatedPadding(
-                      duration: reduced
-                          ? Duration.zero
-                          : const Duration(milliseconds: 150),
-                      curve: OnetakeSpringCurve.snappyBounce,
-                      padding: EdgeInsets.only(
-                        left: (!active && _hovered) ? 2.0 : 0,
-                      ),
-                      child: Text(
-                        widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: active
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: active || _hovered ? ot.ink : ot.mute,
-                        ),
-                      ),
-                    ),
-                    trailing: widget.trailing,
-                    selected: active,
-                    onTap: widget.onTap,
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  top: 8,
-                  bottom: 8,
-                  child: AnimatedOpacity(
-                    opacity: active ? 1.0 : 0.0,
-                    duration: reduced
-                        ? Duration.zero
-                        : const Duration(milliseconds: 160),
-                    curve: Curves.easeOutCubic,
-                    child: AnimatedScale(
-                      scale: active ? 1.0 : 0.4,
-                      alignment: Alignment.centerLeft,
-                      duration: reduced
-                          ? Duration.zero
-                          : const Duration(milliseconds: 180),
-                      curve: OnetakeSpringCurve.snappyBounce,
-                      child: Container(
-                        width: 3,
-                        decoration: BoxDecoration(
-                          color: ot.accent,
-                          borderRadius: const BorderRadius.horizontal(
-                            right: Radius.circular(3),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            child: tileContent,
           ),
-        ),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: MouseRegion(
+        // Keep the selection anchor outside the press-scale transform.
+        key: _tileKey,
+        onEnter: (event) {
+          if (!_hovered) setState(() => _hovered = true);
+          final box = context.findRenderObject() as RenderBox?;
+          if (box != null && box.hasSize) {
+            _updatePointer(event.localPosition, box.size);
+          }
+          if (active) {
+            navTrack?.updateActivePointer(
+              _tileKey,
+              hovered: true,
+              pointerAlignment: _pointerAlignment,
+            );
+          }
+        },
+        onHover: (event) {
+          final box = context.findRenderObject() as RenderBox?;
+          if (box != null && box.hasSize) {
+            _updatePointer(event.localPosition, box.size);
+          }
+        },
+        onExit: (_) {
+          if (_hovered || _pointerAlignment != null) {
+            setState(() {
+              _hovered = false;
+              _pointerAlignment = null;
+            });
+            if (active) {
+              navTrack?.updateActivePointer(
+                _tileKey,
+                hovered: false,
+                pointerAlignment: null,
+              );
+            }
+          }
+        },
+        child: OnetakePressScale(scaleDown: 0.98, child: surface),
       ),
     );
   }
@@ -534,22 +665,30 @@ enum OnetakePillTone { neutral, accent, danger }
 
 class _OnetakeMetricPillState extends State<OnetakeMetricPill> {
   bool _hovered = false;
+  bool _pressed = false;
+  Alignment? _pointerAlignment;
+
+  void _updatePointer(Offset localPosition, Size size) {
+    if (size.isEmpty) return;
+    final nx = (localPosition.dx / size.width) * 2.0 - 1.0;
+    final ny = (localPosition.dy / size.height) * 2.0 - 1.0;
+    final next = Alignment(nx.clamp(-1.0, 1.0), ny.clamp(-1.0, 1.0));
+    if (_pointerAlignment == null ||
+        (_pointerAlignment!.x - next.x).abs() > 0.03 ||
+        (_pointerAlignment!.y - next.y).abs() > 0.03) {
+      setState(() => _pointerAlignment = next);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final ot = OnetakeTheme.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final bg = switch (widget.tone) {
-      OnetakePillTone.neutral => ot.cardSurface,
-      OnetakePillTone.accent => ot.accentSoft,
-      OnetakePillTone.danger => ot.errorSoft,
-    };
-    final borderColor = switch (widget.tone) {
-      OnetakePillTone.neutral => _hovered ? ot.hairlineStrong : ot.hairline,
-      OnetakePillTone.accent =>
-        _hovered ? ot.accent : ot.accent.withValues(alpha: 0.28),
-      OnetakePillTone.danger =>
-        _hovered ? ot.error : ot.error.withValues(alpha: 0.30),
+    final interactive = widget.onPressed != null;
+    final glassTone = switch (widget.tone) {
+      OnetakePillTone.neutral => LiquidGlassTone.clear,
+      OnetakePillTone.accent => LiquidGlassTone.tinted,
+      OnetakePillTone.danger => LiquidGlassTone.danger,
     };
     final fg = switch (widget.tone) {
       OnetakePillTone.neutral => ot.ink,
@@ -562,95 +701,122 @@ class _OnetakeMetricPillState extends State<OnetakeMetricPill> {
       OnetakePillTone.danger => ot.error,
     };
 
+    final scale = reduced
+        ? 1.0
+        : (_pressed && interactive)
+        ? 0.955
+        : (_hovered && interactive ? 1.025 : 1.0);
+
     final body = MouseRegion(
-      cursor: widget.onPressed != null
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedSlide(
-        offset: (!reduced && _hovered)
-            ? const Offset(0, -0.035)
-            : Offset.zero,
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 160),
-        curve: OnetakeSpringCurve.snappyBounce,
-        child: AnimatedContainer(
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 160),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: borderColor, width: 1),
-            boxShadow: widget.tone == OnetakePillTone.neutral
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: Theme.of(context).brightness == Brightness.dark
-                            ? (_hovered ? 0.30 : 0.22)
-                            : (_hovered ? 0.07 : 0.04),
-                      ),
-                      blurRadius: _hovered ? 11 : 8,
-                      spreadRadius: -4,
-                      offset: Offset(0, _hovered ? 4 : 3),
+      cursor: interactive ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (event) {
+        setState(() => _hovered = true);
+        final box = context.findRenderObject() as RenderBox?;
+        if (box != null && box.hasSize) {
+          _updatePointer(event.localPosition, box.size);
+        }
+      },
+      onHover: (event) {
+        final box = context.findRenderObject() as RenderBox?;
+        if (box != null && box.hasSize) {
+          _updatePointer(event.localPosition, box.size);
+        }
+      },
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _pressed = false;
+        _pointerAlignment = null;
+      }),
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (event) {
+          if (!interactive) return;
+          final box = context.findRenderObject() as RenderBox?;
+          if (box != null && box.hasSize) {
+            _updatePointer(event.localPosition, box.size);
+          }
+          setState(() => _pressed = true);
+        },
+        onPointerUp: (_) {
+          if (_pressed) setState(() => _pressed = false);
+        },
+        onPointerCancel: (_) {
+          if (_pressed) setState(() => _pressed = false);
+        },
+        child: AnimatedScale(
+          scale: scale,
+          duration: reduced
+              ? Duration.zero
+              : (_pressed
+                    ? const Duration(milliseconds: 65)
+                    : const Duration(milliseconds: 260)),
+          curve: _pressed
+              ? Curves.easeOutCubic
+              : LiquidSpringCurve.buttonRebound,
+          child: LiquidGlassSurface(
+            tone: glassTone,
+            blurSigma: 14.0,
+            hovered: _hovered && interactive,
+            pressed: _pressed && interactive,
+            pointerAlignment: _pointerAlignment,
+            elevation: _hovered ? 0.72 : 0.45,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.dotColor != null) ...[
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: widget.dotColor,
+                      shape: BoxShape.circle,
                     ),
-                  ]
-                : const [],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.dotColor != null) ...[
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: widget.dotColor,
-                    shape: BoxShape.circle,
+                  ),
+                  const SizedBox(width: 7),
+                ] else if (widget.icon != null) ...[
+                  Icon(
+                    widget.icon,
+                    size: 15,
+                    color: _hovered ? ot.accent : fg.withValues(alpha: 0.85),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                if (widget.count != null) ...[
+                  Text(
+                    widget.count!,
+                    style: ot.monoStyle.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: widget.tone == OnetakePillTone.neutral
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                      color: labelColor,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 7),
-              ] else if (widget.icon != null) ...[
-                Icon(
-                  widget.icon,
-                  size: 15,
-                  color: _hovered ? ot.accent : fg.withValues(alpha: 0.85),
-                ),
-                const SizedBox(width: 6),
               ],
-              if (widget.count != null) ...[
-                Text(
-                  widget.count!,
-                  style: ot.monoStyle.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                  ),
-                ),
-                const SizedBox(width: 5),
-              ],
-              Text(
-                widget.label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: widget.tone == OnetakePillTone.neutral
-                      ? FontWeight.w500
-                      : FontWeight.w600,
-                  color: labelColor,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
 
-    return OnetakePressScale(
-      scaleDown: 0.975,
-      child: widget.onPressed == null
-          ? body
-          : GestureDetector(onTap: widget.onPressed, child: body),
-    );
+    return widget.onPressed == null
+        ? body
+        : GestureDetector(onTap: widget.onPressed, child: body);
   }
 }
 
