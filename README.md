@@ -1,38 +1,56 @@
-# Todorbit (Unofficial AI Fork)
+<div align="center">
 
-> **Unofficial Fork Notice**: This repository is a personal secondary-development fork of [2HIK4/Todorbit](https://github.com/2HIK4/Todorbit) (original creator: [Hussam Alkhatib](https://2hik4.github.io/), MIT License). It remains **offline-first** (SQLite schema 22 compatible with the native Windows widget) with an **optional, default-off AI assistant** (OpenAI-compatible / DeepSeek) and automatic upstream self-updates disabled.
+<img src="assets/navi_fairy.png" alt="TodoNavi" width="96" />
 
-[Official website](https://2hik4.github.io/Todorbit/) · [Privacy Policy](https://2hik4.github.io/Todorbit/privacy.html) · [Terms of Service](https://2hik4.github.io/Todorbit/terms.html)
+# TodoNavi
 
-![Todorbit icon](assets/app_icon.png)
+**An offline-first Windows productivity desktop app with a Liquid Glass interface, integrated Windows 11 chrome, native polyphonic sound cues, and an optional Navi AI planning companion.**
 
-![Todorbit Today view](docs/screenshots/todorbit-today.png)
+**English** · [简体中文](README.zh-CN.md)
 
-Todorbit is an offline Windows productivity app for tasks, calendar events, habits, goals, focus sessions, and a native desktop widget. It is built with Flutter and SQLite. Creator: [Hussam Alkhatib](https://2hik4.github.io/).
+</div>
 
-## What it does
+> **Unofficial Fork Notice**: **TodoNavi** is a personal secondary-development fork of [2HIK4/Todorbit](https://github.com/2HIK4/Todorbit) (original creator: [Hussam Alkhatib](https://2hik4.github.io/), MIT License). It stays **offline-first** with full SQLite **Schema 22** compatibility for the native Windows desktop widget, keeps the AI assistant **optional and disabled by default**, and disables automatic upstream self-updates.
 
-- Plan tasks and deadlines separately; track actual work with focus timers and sessions.
-- Organize categories, projects, subtasks, recurring tasks, and saved views.
-- View fixed events and tasks on the calendar; preview Smart Reschedule before applying it.
-- Track habits and goals, and review reports.
-- Use a native Windows desktop widget for Quick Add, task editing, and completion.
-- Keep data local, with managed backups, reviewed restore, and SQLite import/export.
-- Customize light and dark color palettes with a color wheel and share validated JSON themes through Settings → Appearance → Customize Theme.
+---
 
-## Windows installation
+## Highlights & What's New in TodoNavi
 
-Todorbit v1.0.18 is a free, MIT-licensed Windows x64 pre-release. Windows 11 is the main development and test platform; Windows 10 acceptance is limited. Download the unsigned installer or portable ZIP from [GitHub Releases](https://github.com/2HIK4/Todorbit/releases/tag/v1.0.18) and compare it with the published SHA-256 checksum. Run the installer or extract the portable ZIP and run `Todorbit.exe`. Keep the full extracted folder together, including `TodorbitWidget.exe`, DLLs, and the `data` folder. Neither package requires Flutter or Visual Studio on the user's computer.
+### ✨ Navi AI Planning Companion (Optional, Default-Off)
+- **Bilingual Persona & Persistent Fairy Choreography**: Navi perches beside the sidebar brand mark, glides into a 3D depth-sorted orbit around the chat composer when you open AI Assistant, dances beside replies while streaming, and returns home when you leave.
+- **Read-Only Schedule Grounding**: Inspects real local tasks, events, work sessions, categories, projects, and configured availability before answering—never invents dates or stats.
+- **Smart Slot Finding & Session Drafting**: Finds upcoming non-overlapping free slots (`find_free_slots`, rounded up cleanly to 5-minute boundaries) and drafts planned work sessions (`draft_schedule_session`), including chaining a newly drafted task (`$temp_ref`) and its session in a single batch with calendar and intra-batch overlap warnings.
+- **Safe Draft-and-Confirm Writes + Full Undo**: Every write goes through an immutable, SHA-256 hash-bound frosted glass preview card with per-item checkboxes, staleness checks (`updatedAt`), single-click explicit confirmation (including danger-styled Trash confirmations), an animated success check badge, and reversible operation-log **Undo**.
+- **Privacy & Security First**: Supports OpenAI-compatible / DeepSeek endpoints via your own API key stored in Windows Credential Manager (`flutter_secure_storage`), sends zero data when disabled or locked, and wraps user task content in `untrusted_user_content` fences against prompt injection.
 
-The portable ZIP does **not** store data beside the executable. Each extracted portable location uses its own `%APPDATA%\TodoPilot\portable-<location-id>` profile; copying or moving the extracted folder selects a new empty profile. An installer fresh profile uses `%APPDATA%\TodoPilot\life_manager.sqlite`. This legacy path remains stable through the rename. An older `%APPDATA%\Life Manager` database is never selected just because it exists; on first launch Todorbit offers a reviewed, explicit import. Upgrading an installed TodoPilot retains its existing profile and settings. Export/import data through Settings > Backups & Cloud before moving a portable folder, and do not delete either profile folder.
+### 🪟 Liquid Glass UI & Native Windows 11 Experience
+- **Apple-Inspired Liquid Glass Controls**: Translucent rim-lit buttons, water-droplet / metaball exuding popovers & menus, continuous gliding sidebar selection pill, and directional view transitions.
+- **Pre-Rasterized Frosted Workspace Background**: Bakes diffuse dual-source ambient light into a cached `320×200` offscreen texture per palette for zero per-frame blur overhead, with automatic solid-surface fallback in High Contrast mode.
+- **Integrated Windows 11 Custom Chrome**: Extends the workspace seamlessly into the title bar via Win32 `WM_NCCALCSIZE` + child-window subclassing, preserving native drag, 8-edge resize, double-click maximize within monitor work areas, and **Windows 11 Snap Layouts** on maximize-button hover.
+- **Bilingual Interface & Warm Themes**: Complete Simplified Chinese (`zh-CN`) and English (`en`) localization, warm Tabletop Light & Charcoal Dark default palettes, plus custom JSON theme import/export.
 
-Google Drive encrypted backup/restore is **enabled and experimental since v1.0.13**, with real full/settings recovery verification. The published packages bundle the tested Desktop application configuration; users do not need Google Cloud setup or a credentials JSON. Google branding verification and full public OAuth policy compliance remain unresolved; no Google approval or compatibility with every account is claimed. This is snapshot backup/restore, not automatic synchronization; linked external file contents are excluded. Local backups and settings JSON transfer remain available offline. Source builds keep a disabled/empty default configuration. See [backup contents and recovery](docs/GOOGLE_DRIVE_BACKUP.md), [publication evidence and limitations](docs/TODORBIT_1_0_17_PUBLICATION.md), and the [privacy disclosure](docs/PRIVACY.md).
+### 🔊 Native Win32 Sound System
+- **Zero-Dependency Polyphonic Audio**: Built directly on Win32 `winmm` (`waveOut`) with 23 bundled 16-bit PCM `.wav` cues.
+- **Restrained Sound Choreography**: High-frequency routine clicks stay quiet; audio cues are reserved for task completions, focus timers, direct Navi interactions, AI execution/undo/errors, and Settings preview, with master toggle and volume control.
 
-The native widget can be shown from the app sidebar. By default, it launches at Windows sign-in after Todorbit's first launch; Settings > Widget can turn this off. Right-click it for Refresh, appearance, layout lock, and Close Widget. The widget can run while the main window is closed. The optional PIN locks the UI; it does not encrypt the SQLite database. See [installation and portable upgrade instructions](docs/INSTALLATION.md).
+### 📋 Core Offline-First Productivity (Inherited & Enhanced from Todorbit)
+- **Separate Planning & Execution**: Track scheduled dates and deadlines independently from actual focus timers and work sessions.
+- **Enhanced Calendar Views**: Day, week, and month views with single-bar multi-day spanning tasks, fixed events, work sessions, and previewable **Smart Reschedule**.
+- **Full Life Organization**: Categories, projects, subtasks, recurring rules, habits, goals & milestones, reports, saved searches, archive & recoverable Trash.
+- **Native Windows Desktop Widget**: Companion `.NET 10` widget (`TodorbitWidget.exe`) for Quick Add, editing, completion, and calendar overview—runs independently even when the main window is closed.
+- **Local Data Ownership**: SQLite local storage, managed backups, reviewed restore, and SQLite/JSON import & export.
 
-## Source build
+---
 
-Install Flutter with Windows desktop support, Visual Studio C++ desktop tools, and .NET 10 SDK. Then run:
+## Building from Source (Windows x64)
+
+### Prerequisites
+- **Flutter SDK** (Windows desktop enabled, tested on Flutter 3.50+)
+- **Visual Studio 2022** with *Desktop development with C++* workload
+- **.NET 10 SDK** (for building the native `TodorbitWidget.exe` companion)
+- **Windows Developer Mode** enabled (required by Flutter plugin symlinks)
+
+### Commands
 
 ```powershell
 flutter pub get
@@ -41,18 +59,32 @@ flutter test
 ./tools/build-windows-release.ps1
 ```
 
-The Release bundle is `build\windows\x64\runner\Release`. See [Development](docs/DEVELOPMENT.md) for toolchain/profile setup, [Architecture](docs/ARCHITECTURE.md) for subsystem locations, and [Testing](docs/TESTING.md) for focused checks during development. The commands above are a full source-build baseline.
+The standalone Release bundle is emitted to `build\windows\x64\runner\Release`. Keep the entire folder together (`Todorbit.exe`, `TodorbitWidget.exe`, DLLs, `data/`, and `LICENSE`).
 
-If a moved portable copy looks empty, check Settings > Data profile and reopen the original extracted path or import its verified backup. Keep the full application bundle together. See [installation troubleshooting](docs/INSTALLATION.md) for recovery steps.
+---
 
-## Customization and contributions
+## Data Profiles & Portability
 
-See [theming](docs/THEMING.md), [customization extension points](docs/CUSTOMIZATION.md), and [contribution guidance](CONTRIBUTING.md).
+- **Installed profile**: `%APPDATA%\TodoPilot\life_manager.sqlite`
+- **Portable folder profile**: `%APPDATA%\TodoPilot\portable-<location-id>` (moving a portable folder creates a separate profile—export a backup from **Settings → Backups & Cloud** before moving).
+- **Schema compatibility**: Remains strictly compatible with SQLite **Schema 22** and the native Windows desktop widget.
+- **PIN lock note**: The optional PIN locks the UI and blocks AI tool execution while locked; it does not encrypt the underlying SQLite file.
 
-Creator: **Hussam Alkhatib**, Creator & Project Founder. Original concept, product direction, and development of Todorbit. [Email](mailto:hussamalkhatib24@gmail.com) · [Portfolio](https://2hik4.github.io/) · [LinkedIn](https://www.linkedin.com/in/hussam-alkhatib-dev).
+---
 
-## Current release status
+## Documentation
 
-The v1.0.18 pre-release fixes widget restoration after closing/updating, preserves explicit enabled preferences, stabilizes selected-navigation text during opacity changes, and replaces the Calendar planned-task square with an inset circle. It retains v1.0.17's presets, Undo/Redo, navigation, Calendar divider, reminders and direct item navigation. Google Drive snapshots remain experimental; the database stays at schema 22. Registered installer execution, physical GUI/input/DPI and clean-machine trust remain unverified. Packages are unsigned. See [release notes](docs/TODORBIT_1_0_18_RELEASE_NOTES.md), [publication checks](docs/TODORBIT_1_0_18_PUBLICATION.md), and the [preliminary naming review](docs/NAMING_REVIEW.md); formal trademark clearance remains open.
+- [AI Integration Architecture & Tool Map](docs/AI_INTEGRATION_MAP.md)
+- [Development & Toolchain Setup](docs/DEVELOPMENT.md)
+- [Architecture Overview](docs/ARCHITECTURE.md)
+- [Theming & Design System](docs/THEMING.md)
+- [Installation & Portable Usage](docs/INSTALLATION.md)
+- [Testing Guide](docs/TESTING.md)
+- [Development Progress Log](docs/PROGRESS.md)
 
-**License:** [MIT](LICENSE), approved by the creator for this project. Third-party terms remain separate in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the distributed Flutter and native notices.
+---
+
+## Credits & License
+
+- **Upstream Project**: [2HIK4/Todorbit](https://github.com/2HIK4/Todorbit) — created by **[Hussam Alkhatib](https://2hik4.github.io/)** (Original concept, architecture, and core implementation).
+- **License**: [MIT License](LICENSE). Third-party runtime and package notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
