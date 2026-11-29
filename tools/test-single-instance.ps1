@@ -1,10 +1,10 @@
 param(
-  [string]$Executable = 'build\windows\x64\runner\Release\Todorbit.exe'
+  [string]$Executable = 'build\windows\x64\runner\Release\TodoNavi.exe'
 )
 
 $ErrorActionPreference = 'Stop'
 $binary = (Resolve-Path -LiteralPath $Executable).Path
-$root = Join-Path $env:TEMP ('todorbit-instance-test-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path $env:TEMP ('todonavi-instance-test-' + [guid]::NewGuid().ToString('N'))
 $profiles = @(1, 2 | ForEach-Object {
   $base = Join-Path $root "profile-$_"
   $roaming = Join-Path $base 'Roaming'
@@ -60,7 +60,7 @@ try {
   }
   Write-Output "Single-instance and profile-isolation checks passed. Disposable data: $root"
 } finally {
-  $widget = Join-Path (Split-Path $binary) 'TodorbitWidget.exe'
+  $widget = Join-Path (Split-Path $binary) 'TodoNaviWidget.exe'
   if (Test-Path -LiteralPath $widget) {
     foreach ($profile in $profiles) {
       $info = [Diagnostics.ProcessStartInfo]::new()

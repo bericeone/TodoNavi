@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:life_manager/features/ai/navi_flight_particles.dart';
 import 'package:life_manager/features/ai/navi_stage.dart';
 
 class _FlightController extends NaviStageController {
@@ -10,6 +11,64 @@ class _FlightController extends NaviStageController {
 }
 
 void main() {
+  test(
+    'flight sheds varied sparks along the path and clears them after landing',
+    () {
+      final trail = NaviFlightTrail();
+      void frame(
+        double x,
+        double time, {
+        bool moving = true,
+        bool behind = false,
+      }) {
+        trail.update(
+          position: Offset(x, 30),
+          size: 40,
+          now: time,
+          emitting: moving,
+          behindComposer: behind,
+        );
+      }
+
+      frame(0, 0);
+      frame(0, 0.03);
+      expect(trail.particles, isEmpty);
+      frame(22, 0.10);
+      frame(44, 0.18);
+      expect(trail.particles.length, greaterThan(5));
+      expect(trail.particles.any((particle) => particle.glint), isTrue);
+      expect(trail.particles.any((particle) => !particle.glint), isTrue);
+      expect(
+        trail.particles.map((particle) => particle.radius).toSet().length,
+        greaterThan(2),
+      );
+      expect(
+        trail.particles.map((particle) => particle.origin.dy).toSet().length,
+        greaterThan(2),
+      );
+      expect(
+        trail.particles.every((particle) => particle.origin.dx < 44),
+        isTrue,
+      );
+      expect(
+        trail.particles.every((particle) => particle.drift.dx < 0),
+        isTrue,
+      );
+
+      final beforeTurn = trail.particles.length;
+      frame(70, 0.22, behind: true);
+      expect(trail.particles, hasLength(beforeTurn));
+      frame(90, 0.27, behind: true);
+      expect(
+        trail.particles.any((particle) => particle.behindComposer),
+        isTrue,
+      );
+
+      frame(90, 1.1, moving: false);
+      expect(trail.particles, isEmpty);
+    },
+  );
+
   testWidgets('Navi flight paints a new frame without rebuilding widgets', (
     tester,
   ) async {
@@ -88,21 +147,25 @@ void main() {
       expect(find.semantics.byLabel('Navi'), findsNothing);
       expect(await _alphaAt(tester, capture, 110, 55), 0);
 
-      controller.trail.addAll(const [
-        NaviTrailMote(
-          x: 77,
-          y: 120,
+      controller.trail.particles.addAll(const [
+        NaviFlightParticle(
+          origin: Offset(77, 120),
           bornAt: 0,
-          size: 4,
-          pink: true,
+          radius: 2,
+          lifetime: 0.7,
+          drift: Offset(-8, -10),
+          glint: true,
+          rotation: 0,
           behindComposer: true,
         ),
-        NaviTrailMote(
-          x: 122,
-          y: 120,
+        NaviFlightParticle(
+          origin: Offset(122, 120),
           bornAt: 0,
-          size: 4,
-          pink: false,
+          radius: 2,
+          lifetime: 0.7,
+          drift: Offset(-8, -10),
+          glint: false,
+          rotation: 0,
           behindComposer: false,
         ),
       ]);
@@ -117,10 +180,16 @@ void main() {
       expect(await _alphaAt(tester, capture, 122, 120), 0);
 
       controller
+        ..elapsed = 0.35
+        ..paintFrame();
+      await tester.pump();
+      expect(await _alphaAt(tester, capture, 74, 116), greaterThan(0));
+
+      controller
         ..elapsed = 0.90
         ..paintFrame();
       await tester.pump();
-      expect(await _alphaAt(tester, capture, 77, 129), 0);
+      expect(await _alphaAt(tester, capture, 74, 116), 0);
     } finally {
       semantics.dispose();
     }

@@ -32,6 +32,7 @@ migrate_working_dir/
 .pub/
 /build/
 /release/
+/config/local-release-directory.txt
 /coverage/
 /.vscode/
 *.sqlite

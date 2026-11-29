@@ -163,7 +163,7 @@ try {
 
   # 4. Sidebar top-left BrandMark (128x128 circular midnight-aurora badge)
   $brandBmp = Render-IconTile 128 $true
-  $brandBmp.Save((Join-Path $Root 'assets/todorbit_brand_mark.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+  $brandBmp.Save((Join-Path $Root 'assets/todonavi_brand_mark.png'), [System.Drawing.Imaging.ImageFormat]::Png)
   $brandBmp.Dispose()
   $sprite.Dispose()
 

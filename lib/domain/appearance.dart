@@ -94,7 +94,7 @@ class ThemePalette {
     'error': Color(0xFFB63B3B),
   });
 
-  /// Original Todorbit lavender light palette, kept as an optional preset.
+  /// Original lavender light palette, kept as an optional preset.
   static const classicLight = ThemePalette({
     'background': Color(0xFFF8F7FC),
     'surface': Color(0xFFFFFFFF),
@@ -107,7 +107,7 @@ class ThemePalette {
     'error': Color(0xFFB63B53),
   });
 
-  /// Original Todorbit deep lavender dark palette, kept as an optional preset.
+  /// Original deep lavender dark palette, kept as an optional preset.
   static const classicDark = ThemePalette({
     'background': Color(0xFF171420),
     'surface': Color(0xFF252131),

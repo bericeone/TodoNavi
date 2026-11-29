@@ -235,8 +235,8 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
                 children: [
                   Text(
                     tr(
-                      'Use your own recovery passphrase. Todorbit does not save it or upload it. Losing it makes this backup unrecoverable.',
-                      '请使用您自己的恢复口令。Todorbit 不会保存或上传该口令；一旦遗失，此备份将无法恢复。',
+                      'Use your own recovery passphrase. TodoNavi does not save it or upload it. Losing it makes this backup unrecoverable.',
+                      '请使用您自己的恢复口令。TodoNavi 不会保存或上传该口令；一旦遗失，此备份将无法恢复。',
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -385,20 +385,20 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         final approved = await _confirm(
           tr('Replace this local profile?', '替换当前本地数据配置？'),
           tr(
-            'Backup: ${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
+            'Backup: ${_date(object.createdAt)} • TodoNavi ${preview.manifest['appVersion']}\n'
                 'Source profile: ${preview.manifest['profileId']}\n'
                 'Target profile: ${service!.local.databaseFile.parent.path}\n\n'
                 '${backupSummaryLabel(preview.summary)}\n\n'
-                'This replaces all database records and the included personalization after you close and reopen Todorbit. It does not merge tasks. '
+                'This replaces all database records and the included personalization after you close and reopen TodoNavi. It does not merge tasks. '
                 'A verified local Before Restore database backup is created first. '
                 'Current personalization is saved separately as JSON. Credentials and privacy controls stay on this device. '
                 'Linked external files are not bundled and may need relinking. '
                 'Settings to replace: ${settings.categories.keys.map((item) => item.label).join(', ')}.',
-            '备份时间：${_date(object.createdAt)} • Todorbit ${preview.manifest['appVersion']}\n'
+            '备份时间：${_date(object.createdAt)} • TodoNavi ${preview.manifest['appVersion']}\n'
                 '来源配置：${preview.manifest['profileId']}\n'
                 '目标配置：${service!.local.databaseFile.parent.path}\n\n'
                 '${backupSummaryLabel(preview.summary)}\n\n'
-                '关闭并重新打开 Todorbit 后，此操作将替换所有数据库记录及所含个性化设置，不会合并任务。'
+                '关闭并重新打开 TodoNavi 后，此操作将替换所有数据库记录及所含个性化设置，不会合并任务。'
                 '系统会先自动创建一份经过校验的“恢复前”本地数据库备份，并将当前个性化设置另存为 JSON 文件。'
                 '登录凭据与隐私控制仍保留在本机。外部关联文件未打包在内，恢复后可能需要重新关联。'
                 '将替换的设置项：${settings.categories.keys.map((item) => item.label).join('、')}。',
@@ -417,8 +417,8 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         if (mounted) {
           setState(
             () => message = tr(
-              'Restore scheduled, not yet applied. Close Todorbit and its widget, then reopen. Review Local Backups for the actual restore result or to cancel.',
-              '恢复已排期，尚未生效。请关闭 Todorbit 及其桌面小组件后重新打开。可在“本地备份”中查看恢复结果或取消恢复。',
+              'Restore scheduled, not yet applied. Close TodoNavi and its widget, then reopen. Review Local Backups for the actual restore result or to cancel.',
+              '恢复已排期，尚未生效。请关闭 TodoNavi 及其桌面小组件后重新打开。可在“本地备份”中查看恢复结果或取消恢复。',
             ),
           );
         }
@@ -487,7 +487,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
     null => tr('Unknown', '未知'),
   };
   String _details(CloudObject item) =>
-      '${_kindLabel(item.kind)} • Todorbit ${item.properties['appVersion']} • '
+      '${_kindLabel(item.kind)} • TodoNavi ${item.properties['appVersion']} • '
       '${(item.bytes / 1024).toStringAsFixed(1)} KiB • '
       '${item.properties['verified'] == 'true' ? tr('Verified upload', '已校验上传') : tr('Unverified upload', '未校验上传')} • '
       '${_compatible(item) ? tr('Compatible', '兼容') : tr('Unsupported format/schema', '不支持的格式或数据库版本')}';
@@ -773,10 +773,10 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
             SettingsHelperText(
               tr(
                 'Includes every SQLite table and portable personalization. External linked files, PINs, credentials, per-widget customization, window position/startup and device-local controls are excluded. '
-                    'Backups stay in your Google account’s hidden app storage. Google receives encrypted contents and backup metadata. Todorbit reads account identity to show the connected account. '
+                    'Backups stay in your Google account’s hidden app storage. Google receives encrypted contents and backup metadata. TodoNavi reads account identity to show the connected account. '
                     'Delete snapshots before disconnecting; disconnect keeps cloud files. Full backups are limited to a 50 MiB database.',
                 '包含全部 SQLite 数据表与可迁移的个性化设置；不包含外部关联文件、PIN 码、登录凭据、单个小组件独立外观、窗口位置/开机启动及本机专属控制项。'
-                    '备份保存在您 Google 账号的隐藏应用存储空间中，Google 仅接收加密内容与备份元数据，Todorbit 仅读取账号身份用于展示当前连接账号。'
+                    '备份保存在您 Google 账号的隐藏应用存储空间中，Google 仅接收加密内容与备份元数据，TodoNavi 仅读取账号身份用于展示当前连接账号。'
                     '断开连接会保留云端文件，如需清理请先删除快照。完整备份支持最大 50 MiB 的数据库。',
               ),
             ),

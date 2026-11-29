@@ -48,7 +48,7 @@ running; without the executable variable it skips deliberately.
 For native checks, launch the built executable with `--self-test` **after**
 configuring an isolated child-process environment as in Development. Source
 build output is `experiments/widget-shell-probe/bin/Release/net10.0-windows/`;
-distribution checks use `build/windows/x64/runner/Release/TodorbitWidget.exe`.
+distribution checks use `build/windows/x64/runner/Release/TodoNaviWidget.exe`.
 Actual-HWND `--lifecycle-self-test` supplements the self-test on an interactive
 Windows desktop; neither establishes physical input/DPI acceptance.
 

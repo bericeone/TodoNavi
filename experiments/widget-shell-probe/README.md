@@ -39,7 +39,7 @@ desktop attachment; it does not prove shell-child composition.
 
 `--widget` launches the integrated native widget. The Windows build publishes
 it beside the main app as
-`TodorbitWidget.exe`. Its persistent display is one double-buffered, owner-drawn native
+`TodoNaviWidget.exe`. Its persistent display is one double-buffered, owner-drawn native
 HWND created directly under Explorer's existing `SHELLDLL_DefView`; its Quick
 Add editor is a temporary activatable top-level surface aligned over the
 painted field. The widget reads supported schema-v4 through schema-v20 task data, supports
@@ -61,7 +61,7 @@ Build and launch from the repository root:
 ```powershell
 dotnet build experiments\widget-shell-probe\widget-shell-probe.csproj -c Release
 dotnet run --project experiments\widget-shell-probe\widget-shell-probe.csproj -c Release -- --self-test
-dotnet run --project experiments\widget-shell-probe\widget-shell-probe.csproj -c Release -- --widget --app-exe build\windows\x64\runner\Debug\Todorbit.exe
+dotnet run --project experiments\widget-shell-probe\widget-shell-probe.csproj -c Release -- --widget --app-exe build\windows\x64\runner\Debug\TodoNavi.exe
 ```
 
 Use the tray Appearance submenu or a `--widget-command theme-light` command to

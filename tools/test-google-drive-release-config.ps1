@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'google-drive-release-config.ps1')
 $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
-$testRoot = Join-Path $tempRoot ('todorbit-oauth-package-test-' + [guid]::NewGuid().ToString('N'))
+$testRoot = Join-Path $tempRoot ('todonavi-oauth-package-test-' + [guid]::NewGuid().ToString('N'))
 if (-not [IO.Path]::GetFullPath($testRoot).StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase)) {
   throw 'Test path escaped temporary directory.'
 }
@@ -41,7 +41,7 @@ try {
   $checks++
   $bundle = Join-Path $testRoot 'bundle'
   $null = New-Item -ItemType Directory -Path (Join-Path $bundle 'data') -Force
-  Set-Content -LiteralPath (Join-Path $bundle 'Todorbit.exe') -Value 'fixture executable'
+  Set-Content -LiteralPath (Join-Path $bundle 'TodoNavi.exe') -Value 'fixture executable'
   Set-Content -LiteralPath (Join-Path $bundle 'data\app.so') -Value 'fixture compiled Dart'
   Expect-Rejected { Assert-GoogleDriveReleaseBundle $bundle $testRoot }
   $checks++
@@ -49,9 +49,9 @@ try {
     googleDriveEnabled = $true
     clientId = $config.GOOGLE_DRIVE_CLIENT_ID
     configSha256 = (Get-FileHash -LiteralPath $configPath -Algorithm SHA256).Hash
-    mainSha256 = (Get-FileHash -LiteralPath (Join-Path $bundle 'Todorbit.exe') -Algorithm SHA256).Hash
+    mainSha256 = (Get-FileHash -LiteralPath (Join-Path $bundle 'TodoNavi.exe') -Algorithm SHA256).Hash
     aotSha256 = (Get-FileHash -LiteralPath (Join-Path $bundle 'data\app.so') -Algorithm SHA256).Hash
-  } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bundle 'data\todorbit-build.json') -Encoding UTF8
+  } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bundle 'data\todonavi-build.json') -Encoding UTF8
   Assert-GoogleDriveReleaseBundle $bundle $testRoot
   $checks++
   $credentialFile = Join-Path $bundle 'credentials.json'

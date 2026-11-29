@@ -46,7 +46,7 @@ internal sealed class LifeManagerWidget : Form {
     if (hostMode == WidgetHostMode.LegacyReparent) {
       (shellParent, shellPosition) = ResolveDesktopIconHost();
     }
-    Text = WidgetLoc.Tr("Todorbit Desktop Widget", "Todorbit 桌面小组件");
+    Text = WidgetLoc.Tr("TodoNavi Desktop Widget", "TodoNavi 桌面小组件");
     FormBorderStyle = hostMode == WidgetHostMode.Standalone
       ? FormBorderStyle.FixedSingle
       : FormBorderStyle.None;
@@ -64,7 +64,7 @@ internal sealed class LifeManagerWidget : Form {
       ControlStyles.ResizeRedraw, true);
 
     var header = new Label {
-      Text = "Todorbit",
+      Text = "TodoNavi",
       Font = new Font(WidgetLoc.SemiboldFontFamily, 15, FontStyle.Bold),
       ForeColor = palette.Foreground,
       Location = new Point(16, 14),
@@ -121,7 +121,7 @@ internal sealed class LifeManagerWidget : Form {
         !AttachToDesktopIconHostLegacy()) {
       MessageBox.Show(
         WidgetLoc.Tr("Explorer's desktop icon host was not available. The widget was not attached.", "资源管理器桌面图标宿主不可用，无法挂载小组件。"),
-        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+        WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"), MessageBoxButtons.OK, MessageBoxIcon.Error);
       Close();
       return;
     }
@@ -271,7 +271,7 @@ internal sealed class LifeManagerWidget : Form {
       Process.Start(new ProcessStartInfo(path) { UseShellExecute = false });
       status.Text = WidgetLoc.Tr("Main app opened", "已打开主程序");
     } catch (Exception error) {
-      ShowError(WidgetLoc.FailureMessage(error, "Could not open Todorbit.", "无法打开 Todorbit。"));
+      ShowError(WidgetLoc.FailureMessage(error, "Could not open TodoNavi.", "无法打开 TodoNavi。"));
     }
   }
 
@@ -279,7 +279,7 @@ internal sealed class LifeManagerWidget : Form {
     if (!string.IsNullOrWhiteSpace(appExe) && File.Exists(appExe)) {
       return Path.GetFullPath(appExe);
     }
-    var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
+    var sibling = Path.Combine(AppContext.BaseDirectory, "TodoNavi.exe");
     if (File.Exists(sibling)) return sibling;
     throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
       "Pass --app-exe PATH when the main executable is not beside the widget.",
@@ -315,7 +315,7 @@ internal sealed class LifeManagerWidget : Form {
 
   private void ShowError(string message) {
     status.Text = WidgetLoc.Tr("Action failed", "操作失败");
-    MessageBox.Show(message, WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+    MessageBox.Show(message, WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"),
       MessageBoxButtons.OK, MessageBoxIcon.Error);
   }
 
@@ -352,7 +352,7 @@ internal sealed class QuickAddDialog : Form {
   internal string TaskTitle => editor.Text.Trim();
 
   internal QuickAddDialog(WidgetPalette palette) {
-    Text = WidgetLoc.Tr("Quick Add - Todorbit", "快速添加 - Todorbit");
+    Text = WidgetLoc.Tr("Quick Add - TodoNavi", "快速添加 - TodoNavi");
     FormBorderStyle = FormBorderStyle.FixedDialog;
     StartPosition = FormStartPosition.Manual;
     ClientSize = new Size(376, 142);

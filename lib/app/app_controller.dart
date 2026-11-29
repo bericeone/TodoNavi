@@ -916,6 +916,11 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> moveCalendarEvent(FixedEvent event, DateTime startsAt) async {
+    await repository.moveCalendarEvent(event, startsAt);
+    await refresh();
+  }
+
   Future<void> updateEventOccurrence(
     FixedEvent occurrence,
     EventDraft draft,
@@ -1090,6 +1095,11 @@ class AppController extends ChangeNotifier {
 
   Future<void> updateSession(WorkSession previous, SessionDraft draft) async {
     await repository.updateSession(previous, draft);
+    await refresh();
+  }
+
+  Future<void> moveCalendarSession(WorkSession session, DateTime startsAt) async {
+    await repository.moveCalendarSession(session, startsAt);
     await refresh();
   }
 

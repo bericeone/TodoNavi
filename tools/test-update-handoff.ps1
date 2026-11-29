@@ -1,10 +1,10 @@
 param(
-  [string]$Executable = 'build\windows\x64\runner\Release\Todorbit.exe'
+  [string]$Executable = 'build\windows\x64\runner\Release\TodoNavi.exe'
 )
 
 $ErrorActionPreference = 'Stop'
 $binary = (Resolve-Path -LiteralPath $Executable).Path
-$root = Join-Path $env:TEMP ('todorbit-update-handoff-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path $env:TEMP ('todonavi-update-handoff-' + [guid]::NewGuid().ToString('N'))
 $roaming = Join-Path $root 'Roaming'
 $local = Join-Path $root 'Local'
 New-Item -ItemType Directory -Path $roaming, $local -Force | Out-Null
@@ -61,7 +61,7 @@ try {
     }
     $process.Dispose()
   }
-  $widget = Join-Path (Split-Path $binary) 'TodorbitWidget.exe'
+  $widget = Join-Path (Split-Path $binary) 'TodoNaviWidget.exe'
   if (Test-Path -LiteralPath $widget) {
     $info = [System.Diagnostics.ProcessStartInfo]::new()
     $info.FileName = $widget

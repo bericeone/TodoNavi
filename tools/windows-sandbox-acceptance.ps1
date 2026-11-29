@@ -1,9 +1,9 @@
 # This runner intentionally refuses to install on the owner's normal account.
 $ErrorActionPreference = 'Stop'
-if ($env:USERNAME -cne 'WDAGUtilityAccount' -or $PSScriptRoot -cne 'C:\TodorbitPackages') {
+if ($env:USERNAME -cne 'WDAGUtilityAccount' -or $PSScriptRoot -cne 'C:\TodoNaviPackages') {
   throw 'Run only through the prepared Windows Sandbox configuration.'
 }
-$work = 'C:\TodorbitAcceptance'
+$work = 'C:\TodoNaviAcceptance'
 if (Test-Path -LiteralPath $work) { throw 'Acceptance requires a fresh Sandbox.' }
 $null = New-Item -ItemType Directory -Path $work
 $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'packages.json') -Raw | ConvertFrom-Json
@@ -16,7 +16,7 @@ try {
   $checks.Add('Both package SHA-256 values match the prepared manifest')
   $installed = Join-Path $work 'Installed'
   function Install-Candidate {
-    $setup = Join-Path $PSScriptRoot "Todorbit-$($manifest.version)-win-x64-setup.exe"
+    $setup = Join-Path $PSScriptRoot "TodoNavi-$($manifest.version)-win-x64-setup.exe"
     $process = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installed") -Wait -PassThru -WindowStyle Hidden
     if ($process.ExitCode -ne 0) { throw 'Sandbox installer failed.' }
   }
@@ -26,8 +26,8 @@ try {
   if ($registration.DisplayVersion -ne $manifest.version -or $registration.InstallLocation.TrimEnd('\') -ne $installed) { throw 'Installer registration mismatch.' }
   $checks.Add('Fresh per-user installer succeeds with matching registered version/path')
   $portableParent = Join-Path $work 'Portable With Spaces'
-  Expand-Archive -LiteralPath (Join-Path $PSScriptRoot "Todorbit-$($manifest.version)-win-x64-portable.zip") -DestinationPath $portableParent
-  $portable = Join-Path $portableParent 'Todorbit'
+  Expand-Archive -LiteralPath (Join-Path $PSScriptRoot "TodoNavi-$($manifest.version)-win-x64-portable.zip") -DestinationPath $portableParent
+  $portable = Join-Path $portableParent 'TodoNavi'
   Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -64,7 +64,7 @@ public static class SandboxSQLite {
     $db = Join-Path $item.profile 'life_manager.sqlite'
     for ($restart = 0; $restart -lt 2; $restart++) {
       $info = [Diagnostics.ProcessStartInfo]::new()
-      $info.FileName = Join-Path $item.folder 'Todorbit.exe'
+      $info.FileName = Join-Path $item.folder 'TodoNavi.exe'
       $info.WorkingDirectory = $item.folder
       $info.UseShellExecute = $false
       $info.WindowStyle = 'Hidden'
@@ -93,7 +93,7 @@ public static class SandboxSQLite {
     }
   }
   $checks.Add('Installer and path-with-spaces portable create/reopen separate schema-21, 44-table profiles with integrity OK')
-  $widget = Start-Process -FilePath (Join-Path $portable 'TodorbitWidget.exe') -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
+  $widget = Start-Process -FilePath (Join-Path $portable 'TodoNaviWidget.exe') -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
   if ($widget.ExitCode -ne 0) { throw 'Packaged widget self-test failed.' }
   $checks.Add('Packaged native widget self-test succeeds')
   $installedDb = Join-Path $profiles[0].profile 'life_manager.sqlite'
@@ -108,10 +108,10 @@ public static class SandboxSQLite {
   # only the stage/type, never application stdout, account labels or token data.
   $checks.Add('Stopped: ' + $_.Exception.GetType().Name)
 } finally {
-  @{status=$status; checks=@($checks); gui='UNVERIFIED'; google='UNVERIFIED'; cleanWindowsIdentity=$true} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath 'C:\TodorbitResults\acceptance.json' -Encoding UTF8
+  @{status=$status; checks=@($checks); gui='UNVERIFIED'; google='UNVERIFIED'; cleanWindowsIdentity=$true} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath 'C:\TodoNaviResults\acceptance.json' -Encoding UTF8
 }
-Write-Host "Sandbox process/schema smoke: $status. See C:\TodorbitResults\acceptance.json."
+Write-Host "Sandbox process/schema smoke: $status. See C:\TodoNaviResults\acceptance.json."
 Write-Host 'Manual GUI/OAuth checks are still required. No user tokens were copied into this VM.'
-Write-Host "Installer: $installed\Todorbit.exe"
-Write-Host "Portable: $portable\Todorbit.exe"
+Write-Host "Installer: $installed\TodoNavi.exe"
+Write-Host "Portable: $portable\TodoNavi.exe"
 Read-Host 'Press Enter to close this report; keep Sandbox open for manual acceptance'

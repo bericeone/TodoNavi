@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible Todorbit problem
+about: Report a reproducible TodoNavi problem
 ---
 
 **Version and Windows version**

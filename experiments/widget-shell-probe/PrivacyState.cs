@@ -8,7 +8,7 @@ internal sealed class PrivacyState {
   private readonly string sessionPath;
   private readonly string expectedProcessName;
 
-  internal PrivacyState(string directory, string expectedProcessName = "Todorbit") {
+  internal PrivacyState(string directory, string expectedProcessName = "TodoNavi") {
     settingsPath = Path.Combine(directory, "privacy-settings.json");
     sessionPath = Path.Combine(directory, "privacy-session.json");
     this.expectedProcessName = expectedProcessName;
@@ -50,7 +50,7 @@ internal sealed class PrivacyState {
 
   internal void RequireUnlocked() {
     if (IsLocked()) throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
-      "Todorbit is locked. Open the main app and enter your PIN.",
-      "Todorbit 已锁定，请打开主程序并输入 PIN 码解锁。")));
+      "TodoNavi is locked. Open the main app and enter your PIN.",
+      "TodoNavi 已锁定，请打开主程序并输入 PIN 码解锁。")));
   }
 }

@@ -66,7 +66,7 @@ Set-Content -LiteralPath \$ResultFile -Value 'finished'
       addTearDown(() => folder.delete(recursive: true));
       final target = Directory(path.join(folder.path, 'target'));
       await target.create();
-      await File(path.join(target.path, 'Todorbit.exe'))
+      await File(path.join(target.path, 'TodoNavi.exe'))
           .writeAsString('fixture');
       final package = File(path.join(folder.path, 'fixture.exe'));
       await package.writeAsString('fixture package');
@@ -102,7 +102,7 @@ Set-Content -LiteralPath \$ResultFile -Value 'finished'
       expect(await ready.exists(), isFalse);
       expect(
         await result.readAsString(),
-        contains('not the registered Todorbit installation'),
+        contains('not the registered TodoNavi installation'),
       );
     },
   );
@@ -115,7 +115,7 @@ Set-Content -LiteralPath \$ResultFile -Value 'finished'
     addTearDown(() => folder.delete(recursive: true));
     final target = Directory(path.join(folder.path, 'target'));
     await target.create();
-    final app = File(path.join(target.path, 'Todorbit.exe'));
+    final app = File(path.join(target.path, 'TodoNavi.exe'));
     await File(Platform.environment['ComSpec']!).copy(app.path);
     final conflicting = await Process.start(app.path, ['/k', 'echo ready']);
     addTearDown(() async {

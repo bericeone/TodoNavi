@@ -8,6 +8,15 @@ import 'package:life_manager/features/widget/native_widget_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('default companion path points to the packaged TodoNavi widget', () {
+    final appDirectory = File(Platform.resolvedExecutable).parent.path;
+    expect(
+      NativeWidgetService().executablePath,
+      '$appDirectory${Platform.pathSeparator}TodoNaviWidget.exe',
+    );
+  });
+
   test('live previews target the existing profile pipe without launching a process', () async {
     const channel = MethodChannel('life_manager/widget_preview');
     final messages = <List<dynamic>>[];
@@ -50,7 +59,7 @@ void main() {
       'todorbit-widget-routing-',
     );
     addTearDown(() => dir.delete(recursive: true));
-    final exe = File('${dir.path}/TodorbitWidget.exe');
+    final exe = File('${dir.path}/TodoNaviWidget.exe');
     await exe.writeAsBytes([]);
     final commands = <String>[];
     final service = NativeWidgetService(
@@ -77,13 +86,13 @@ void main() {
         'life-manager-native-widget-test-',
       );
       final widget = File(
-        '${directory.path}${Platform.pathSeparator}TodorbitWidget.exe',
+        '${directory.path}${Platform.pathSeparator}TodoNaviWidget.exe',
       );
       await widget.writeAsBytes(const []);
       final calls = <(String, List<String>)>[];
       final service = NativeWidgetService(
         widgetExecutable: widget.path,
-        appExecutable: r'C:\package\Todorbit.exe',
+        appExecutable: r'C:\package\TodoNavi.exe',
         launcher: (executable, arguments) async {
           calls.add((executable, arguments));
           return 0;
@@ -106,13 +115,13 @@ void main() {
         expect(calls.first.$2, [
           '--widget',
           '--app-exe',
-          r'C:\package\Todorbit.exe',
+          r'C:\package\TodoNavi.exe',
         ]);
         expect(calls[1].$2, [
           '--widget',
           '--background',
           '--app-exe',
-          r'C:\package\Todorbit.exe',
+          r'C:\package\TodoNavi.exe',
         ]);
         expect(calls[2].$2.take(2), ['--widget-command', 'quick-add']);
         expect(calls[3].$2.take(2), ['--widget-command', 'view-all']);

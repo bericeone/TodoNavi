@@ -224,7 +224,7 @@ Write-Ico `
   -withTile $false
 
 $brandBmp = Render-NaviBitmap 128 $false
-$brandBmp.Save((Join-Path $Root 'assets/todorbit_brand_mark.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$brandBmp.Save((Join-Path $Root 'assets/todonavi_brand_mark.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 $brandBmp.Dispose()
 
 Write-Host 'Generated ethereal OoT Navi icons successfully.' -ForegroundColor Green

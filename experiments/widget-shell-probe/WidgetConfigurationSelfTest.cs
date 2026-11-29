@@ -6,7 +6,7 @@ internal static partial class LifeManagerWidgetSelfTest
     {
         output = Path.GetFullPath(output); Directory.CreateDirectory(output);
         CaptureTooltipPreviews(output);
-        var profile = Path.Combine(Path.GetTempPath(), "todorbit-render-" + Guid.NewGuid());
+        var profile = Path.Combine(Path.GetTempPath(), "todonavi-render-" + Guid.NewGuid());
         Directory.CreateDirectory(profile);
         var previous = Environment.GetEnvironmentVariable("APPDATA");
         try
@@ -92,8 +92,8 @@ internal static partial class LifeManagerWidgetSelfTest
                 var migrated = WidgetConfiguration.Parse($"{{\"version\":1,\"calendarPresentation\":\"{mode}\",\"textScale\":1.3,\"layoutLocked\":true}}");
                 Require(migrated.TextScale == 1.3f && migrated.LayoutLocked, "Legacy mode reset unrelated settings.");
             }
-            Require(NativeDesktopWidgetHost.WidgetSettingsActivation("Todorbit.exe", true).ArgumentList.SequenceEqual(new[] { "--edit-widget", "calendar" }), "Calendar edit route selected the wrong widget.");
-            Require(NativeDesktopWidgetHost.WidgetSettingsActivation("Todorbit.exe", false).ArgumentList.SequenceEqual(new[] { "--edit-widget", "tasks" }), "Tasks edit route selected the wrong widget.");
+            Require(NativeDesktopWidgetHost.WidgetSettingsActivation("TodoNavi.exe", true).ArgumentList.SequenceEqual(new[] { "--edit-widget", "calendar" }), "Calendar edit route selected the wrong widget.");
+            Require(NativeDesktopWidgetHost.WidgetSettingsActivation("TodoNavi.exe", false).ArgumentList.SequenceEqual(new[] { "--edit-widget", "tasks" }), "Tasks edit route selected the wrong widget.");
             foreach (var scale in new[] { 1f, 1.25f, 1.5f, 2f }) Require(WidgetGeometry.Scale(new Size(300, 420), scale).Width == (int)(300 * scale), "DPI geometry changed.");
             Require(CalendarWidgetDates.GridStart(new DateTime(2026, 11, 1), 7) == new DateTime(2026, 11, 1), "Sunday week start failed.");
             Require(CalendarWidgetDates.GridStart(new DateTime(2026, 11, 1), 1) == new DateTime(2026, 10, 26), "Monday week start failed.");

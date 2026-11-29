@@ -5,7 +5,7 @@ internal static class TaskReminderSelfTest
 {
     internal static void Verify()
     {
-        var directory=Path.Combine(Path.GetTempPath(),"todorbit-task-reminder-"+Guid.NewGuid());
+        var directory=Path.Combine(Path.GetTempPath(),"todonavi-task-reminder-"+Guid.NewGuid());
         Directory.CreateDirectory(directory);
         try
         {

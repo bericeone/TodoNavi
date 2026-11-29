@@ -7,12 +7,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$profileRoot = Join-Path $env:TEMP ('todorbit-ai-dev-' + [guid]::NewGuid().ToString('N').Substring(0, 10))
+$profileRoot = Join-Path $env:TEMP ('todonavi-ai-dev-' + [guid]::NewGuid().ToString('N').Substring(0, 10))
 $appData = Join-Path $profileRoot 'AppData\Roaming'
 $localAppData = Join-Path $profileRoot 'AppData\Local'
 New-Item -ItemType Directory -Force -Path $appData, $localAppData | Out-Null
 
-Write-Host "=== Todorbit AI Isolated Profile ===" -ForegroundColor Cyan
+Write-Host "=== TodoNavi AI Isolated Profile ===" -ForegroundColor Cyan
 Write-Host "Repo        : $repo"
 Write-Host "APPDATA     : $appData"
 Write-Host "LOCALAPPDATA: $localAppData"
@@ -39,7 +39,7 @@ try {
       exit $LASTEXITCODE
     }
     'release' {
-      $exe = Join-Path $repo 'build\windows\x64\runner\Release\Todorbit.exe'
+      $exe = Join-Path $repo 'build\windows\x64\runner\Release\TodoNavi.exe'
       if (-not (Test-Path $exe)) {
         throw "Release executable not found: $exe. Run .\tools\build-windows-release.ps1 first."
       }

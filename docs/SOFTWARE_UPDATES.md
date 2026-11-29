@@ -98,8 +98,8 @@ or profile.
 publication authorization and public verification. Keep this updater contract:
 
 - Use `vX.Y.Z` or a valid semantic pre-release tag such as `vX.Y.Z-rc.1`.
-- Exact updater assets are `Todorbit-X.Y.Z-win-x64-setup.exe` and
-  `Todorbit-X.Y.Z-win-x64-portable.zip`, including any pre-release suffix.
+- Exact updater assets are `TodoNavi-X.Y.Z-win-x64-setup.exe` and
+  `TodoNavi-X.Y.Z-win-x64-portable.zip`, including any pre-release suffix.
 - Assets must be complete and uploaded with GitHub SHA-256 metadata; missing
   metadata blocks installation. Sidecars/manifest are additional public checks.
 - Mark pre-releases correctly; retain unsigned warnings until an approved

@@ -27,7 +27,7 @@ function Assert-GoogleDriveReleaseBundle([string]$Bundle, [string]$Repo) {
     $_.FullName -match '(?i)[\\/]backups[\\/]'
   }
   if ($privateFiles) { throw 'Release bundle contains private data, a user session or a downloaded credential file.' }
-  $manifestPath = Join-Path $Bundle 'data\todorbit-build.json'
+  $manifestPath = Join-Path $Bundle 'data\todonavi-build.json'
   if (-not (Test-Path -LiteralPath $manifestPath)) {
     throw 'OAuth build receipt missing. Build with tools/build-windows-release.ps1 before packaging.'
   }
@@ -36,7 +36,7 @@ function Assert-GoogleDriveReleaseBundle([string]$Bundle, [string]$Repo) {
   $config = Read-GoogleDriveReleaseConfig $configPath
   $aotHash = (Get-FileHash -LiteralPath (Join-Path $Bundle 'data\app.so') -Algorithm SHA256).Hash
   $configHash = (Get-FileHash -LiteralPath $configPath -Algorithm SHA256).Hash
-  $mainHash = (Get-FileHash -LiteralPath (Join-Path $Bundle 'Todorbit.exe') -Algorithm SHA256).Hash
+  $mainHash = (Get-FileHash -LiteralPath (Join-Path $Bundle 'TodoNavi.exe') -Algorithm SHA256).Hash
   if ($receipt.configSha256 -ne $configHash -or $receipt.aotSha256 -ne $aotHash -or
       $receipt.mainSha256 -ne $mainHash -or $receipt.googleDriveEnabled -ne $config.GOOGLE_DRIVE_ENABLED -or
       $receipt.clientId -cne $config.GOOGLE_DRIVE_CLIENT_ID) {

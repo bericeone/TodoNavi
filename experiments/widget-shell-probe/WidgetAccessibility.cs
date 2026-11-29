@@ -8,8 +8,8 @@ internal sealed partial class NativeDesktopWidgetHost
     private List<AccessibleAction> AccessibleActions()
     {
         var items = new List<AccessibleAction>();
-        if (configuration.ShowOpenButton) items.Add(new(WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), OpenRect, () => OpenMainApp()));
-        if (privacy.IsLocked()) { items.Add(new(WidgetLoc.Tr("Unlock in Todorbit", "在 Todorbit 中解锁"), AddRect, () => OpenMainApp())); return items; }
+        if (configuration.ShowOpenButton) items.Add(new(WidgetLoc.Tr("Open TodoNavi", "打开 TodoNavi"), OpenRect, () => OpenMainApp()));
+        if (privacy.IsLocked()) { items.Add(new(WidgetLoc.Tr("Unlock in TodoNavi", "在 TodoNavi 中解锁"), AddRect, () => OpenMainApp())); return items; }
         if (calendar)
         {
             items.Add(new(WidgetLoc.Tr("Previous month", "上个月"), MonthPrevious, () => CalendarClick(Center(MonthPrevious))));
@@ -75,8 +75,8 @@ internal sealed partial class NativeDesktopWidgetHost
     {
         public override string? Name {
             get => host.calendar
-                ? WidgetLoc.Tr("Todorbit Calendar Widget", "Todorbit 日历小组件")
-                : WidgetLoc.Tr("Todorbit Tasks Widget", "Todorbit 任务小组件");
+                ? WidgetLoc.Tr("TodoNavi Calendar Widget", "TodoNavi 日历小组件")
+                : WidgetLoc.Tr("TodoNavi Tasks Widget", "TodoNavi 任务小组件");
             set { }
         }
         public override AccessibleRole Role => AccessibleRole.Pane;

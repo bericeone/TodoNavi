@@ -179,7 +179,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
       throw const CloudFailure('Backup exceeds the 128 MiB cloud limit.', '备份超过 128 MiB 的云端大小限制。');
     }
     final name =
-        'todorbit-${properties['kind']}-${properties['backupId']}.tdbackup';
+        'todonavi-${properties['kind']}-${properties['backupId']}.tdbackup';
     final start = await _request(
       'POST',
       Uri.https('www.googleapis.com', '/upload/drive/v3/files', {

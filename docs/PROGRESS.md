@@ -1,5 +1,41 @@
 # Progress
 
+## Calendar week drag rescheduling (2026-11-29)
+
+- Timed events and unstarted sessions can be dragged across the week grid.
+  Drops snap to 15 minutes, preserve duration, and move reminders tied to the
+  changed time. Repeated events move by occurrence.
+- Passed 38 focused tests, the Release widget self-test, and isolated Windows
+  startup before deploying the local bundle.
+
+## Navi flight particles (2026-11-29)
+
+- Navi sheds cool-white glints and fine blue particles along its flight path.
+  The workspace and embedded orbit share a distance-based trail, with
+  light and dark palettes and part of the trail occluded by the composer.
+- Passed 11 focused Flutter tests, a two-theme offscreen preview, Windows
+  Release startup in an isolated profile, and the bundled widget self-test.
+  Deployed the verified local bundle and retained the preceding version.
+
+## TodoNavi Release and visual refinements (2026-11-29)
+
+- Week reminder markers sit to the left of timed entries.
+- Windows binaries, widget strings, and packages carry the TodoNavi name. The
+  local deploy command replaces the configured app directory with a verified
+  bundle and keeps the preceding version beside it.
+
+## Calendar week timeline (2026-11-29)
+
+- Week positions fixed events and planned work sessions by local time and
+  places overlapping items side by side. Date-only entries and multi-day task
+  bars sit above the grid.
+- Gold seed markers show saved event and task reminder times, follow the content
+  filter, and open the associated items. The original Korok Seed PNG is the
+  default icon, with the original Hestu's Gift PNG as an occasional Easter egg.
+- Built the local Windows x64 portable package at `1.0.18+19`. Verified the ZIP
+  against the Release bundle and checked both reminder PNGs, packaged widget
+  self-test, and isolated Windows startup.
+
 ## Navi planning and confirmation (2026-11-29)
 
 - Navi uses a bilingual persona and drafts clear requests without a separate

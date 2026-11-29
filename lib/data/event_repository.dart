@@ -366,6 +366,9 @@ extension EventRepository on LifeRepository {
                 template.reminderMinutes,
             repeat: repeat,
             nominalDate: slot.nominalDate,
+            occurrenceUpdatedAt: _parseNullable(
+              change?.read<String>('updated_at'),
+            ),
             cancelled: cancelled,
             activeFromDate: template.activeFromDate,
             activeThroughDate: template.activeThroughDate,
@@ -420,6 +423,7 @@ extension EventRepository on LifeRepository {
             reminderMinutes: override['reminderMinutes'] as int?,
             repeat: repeat,
             nominalDate: nominal,
+            occurrenceUpdatedAt: DateTime.parse(change.read<String>('updated_at')),
             cancelled: cancelled,
             activeFromDate: template.activeFromDate,
             activeThroughDate: template.activeThroughDate,
@@ -430,6 +434,83 @@ extension EventRepository on LifeRepository {
     }
     result.sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return result;
+  }
+
+  Future<void> moveCalendarEvent(FixedEvent event, DateTime startsAt) async {
+    final duration = event.endsAt.difference(event.startsAt);
+    if (event.allDay || event.cancelled || duration <= Duration.zero) {
+      throw StateError('Choose a timed event');
+    }
+    if (startsAt.isAtSameMomentAs(event.startsAt)) return;
+
+    final nextStart = startsAt.toUtc().toIso8601String();
+    final nextEnd = startsAt.toUtc().add(duration).toIso8601String();
+    final nominalDate = event.nominalDate;
+    if (nominalDate == null) {
+      final changed = await db.customUpdate(
+        '''UPDATE fixed_events SET starts_at=?,ends_at=?,updated_at=?
+        WHERE id=? AND updated_at=? AND starts_at=? AND ends_at=?
+          AND deleted_at IS NULL AND recurrence_kind IS NULL AND all_day=0''',
+        variables: [
+          Variable.withString(nextStart),
+          Variable.withString(nextEnd),
+          Variable.withString(DateTime.now().toUtc().toIso8601String()),
+          Variable.withString(event.id),
+          Variable.withString(event.updatedAt.toUtc().toIso8601String()),
+          Variable.withString(event.startsAt.toUtc().toIso8601String()),
+          Variable.withString(event.endsAt.toUtc().toIso8601String()),
+        ],
+      );
+      if (changed != 1) throw StateError('Event changed; reload it');
+      return;
+    }
+
+    await db.transaction(() async {
+      final sourceDate = localDate(event.startsAt.toLocal());
+      final occurrences = await eventOccurrences(
+        sourceDate,
+        RecurrenceRule.shiftDate(sourceDate, 1),
+        showCancelled: false,
+      );
+      final current = occurrences
+          .where((item) => item.id == event.id && item.nominalDate == nominalDate)
+          .firstOrNull;
+      if (current == null ||
+          current.allDay ||
+          current.updatedAt != event.updatedAt ||
+          current.occurrenceUpdatedAt != event.occurrenceUpdatedAt ||
+          !current.startsAt.isAtSameMomentAs(event.startsAt) ||
+          !current.endsAt.isAtSameMomentAs(event.endsAt)) {
+        throw StateError('Event occurrence changed; reload it');
+      }
+
+      // A new exception needs a full payload. A previous override retains its
+      // stored values, including fields with explicit nulls.
+      final payload = jsonEncode({
+        'title': current.title,
+        'notes': current.notes,
+        'startsAt': nextStart,
+        'endsAt': nextEnd,
+        'location': current.location,
+        'details': current.details.map((item) => item.toJson()).toList(),
+        'allDay': current.allDay,
+        'categoryId': current.categoryId,
+        'colorValue': current.colorValue,
+        'iconName': current.iconName,
+        'reminderMinutes': current.reminderMinutes,
+      });
+      final now = DateTime.now().toUtc().toIso8601String();
+      await db.customStatement(
+        r'''INSERT INTO event_occurrence_changes
+        (event_id,nominal_date,cancelled,payload_json,created_at,updated_at)
+        VALUES(?,?,0,?,?,?) ON CONFLICT(event_id,nominal_date) DO UPDATE SET
+        payload_json=json_set(
+          COALESCE(event_occurrence_changes.payload_json,excluded.payload_json),
+          '$.startsAt', ?, '$.endsAt', ?
+        ), updated_at=excluded.updated_at''',
+        [event.id, nominalDate, payload, now, now, nextStart, nextEnd],
+      );
+    });
   }
 
   Future<void> setEventOccurrenceCancelled(

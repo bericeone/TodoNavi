@@ -75,6 +75,7 @@ class FixedEvent {
     this.reminderMinutes,
     this.repeat,
     this.nominalDate,
+    this.occurrenceUpdatedAt,
     this.cancelled = false,
     this.activeFromDate,
     this.activeThroughDate,
@@ -98,6 +99,9 @@ class FixedEvent {
 
   /// Original local day of a projected recurring occurrence.
   final String? nominalDate;
+
+  /// Revision of an occurrence exception, independent of the series revision.
+  final DateTime? occurrenceUpdatedAt;
   final bool cancelled;
   final String? activeFromDate;
   final String? activeThroughDate;

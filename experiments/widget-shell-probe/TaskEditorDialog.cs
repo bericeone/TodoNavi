@@ -43,7 +43,7 @@ internal sealed class TaskEditorDialog : Form {
     this.palette = palette;
     projects = repository.LoadProjects();
     content = new WidgetEditorScrollPanel(palette);
-    Text = WidgetLoc.Tr("Edit task - Todorbit", "编辑任务 - Todorbit");
+    Text = WidgetLoc.Tr("Edit task - TodoNavi", "编辑任务 - TodoNavi");
     FormBorderStyle = FormBorderStyle.Sizable;
     StartPosition = FormStartPosition.Manual;
     ClientSize = new Size(550, 570);

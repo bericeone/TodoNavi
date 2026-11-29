@@ -16,6 +16,30 @@ setting reorders Calendar Week/Month, date pickers, recurrence weekday rows,
 habit weekly summaries, and weekly availability. Month has weekday headers;
 day details open in a centered dialog.
 
+Week shows a shared 24-hour local timeline. Fixed events and planned work
+sessions are positioned by start time and duration, and overlapping items
+appear side by side. Overnight items continue in the next day's column.
+All-day events, date-only tasks and multi-day task bars appear above the
+timeline. The week scrolls horizontally in narrow windows. Right-click an empty
+time slot and choose Add Event to prefill the start time at that quarter-hour.
+
+Drag a timed event or an unstarted work session to another day or time on the
+grid. The preview snaps to quarter-hour marks, and dropping preserves the
+original duration. Moving a repeated event changes the selected occurrence.
+Moving a block retains its reminder lead time. A task reminder configured for
+the next scheduled session follows the new session schedule, while a custom
+reminder uses its explicitly set date and time.
+
+Gold seed markers sit at the left of their day column and show saved event and task reminders at their trigger times,
+including alerts that fall on the previous date. The calendar uses the original
+Korok Seed icon from *Tears of the Kingdom* and occasionally shows the original
+Hestu's Gift icon from *Breath of the Wild* for a single reminder. Its icon stays
+the same for that trigger. [Korok Seed artwork](https://www.zeldadungeon.net/wiki/File:Korok_Seed_-_TotK_icon.png) · [Hestu's Gift artwork](https://zeldawiki.wiki/wiki/Hestu%27s_Gift)
+
+A task's relative reminder follows its next eligible work session. Clicking a marker opens the
+event or task. When nearby reminders share a marker, clicking it opens a list
+with each reminder's time and title. Markers follow the calendar content filter.
+
 Schema v16 adds recurring events to the existing fixed-event table. Daily,
 weekly, selected-weekday, monthly, and yearly rules use local nominal dates;
 selected weekdays and an inclusive last date support semester lectures. The

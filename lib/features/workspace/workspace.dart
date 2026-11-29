@@ -400,8 +400,8 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             ),
             content: Text(
               tr(
-                'Todorbit has started with an empty profile. Your older Life Manager data has not been opened or changed. You can review a verified import before choosing whether to replace this empty profile.',
-                'Todorbit 已使用空白配置启动。您旧版的 Life Manager 数据尚未被打开或修改。您可以先预览并校验导入内容，再决定是否替换当前空白配置。',
+                'TodoNavi has started with an empty profile. Your older Life Manager data has not been opened or changed. You can review a verified import before choosing whether to replace this empty profile.',
+                'TodoNavi 已使用空白配置启动。您旧版的 Life Manager 数据尚未被打开或修改。您可以先预览并校验导入内容，再决定是否替换当前空白配置。',
               ),
             ),
             actions: [

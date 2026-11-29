@@ -10,6 +10,7 @@ import 'package:flutter/semantics.dart' show SemanticsBinding;
 import '../../app/sound_service.dart';
 import '../branding/brand_mark.dart';
 import 'navi_avatar.dart';
+import 'navi_flight_particles.dart';
 
 /// Current choreography state of the single persistent Navi across the app.
 enum NaviStageMode {
@@ -21,25 +22,6 @@ enum NaviStageMode {
 
   /// Positioned on the left side of the latest AI reply, dancing while speaking.
   speaking,
-}
-
-/// Single fairy-dust particle emitted along Navi's flight and dance paths.
-class NaviTrailMote {
-  const NaviTrailMote({
-    required this.x,
-    required this.y,
-    required this.bornAt,
-    required this.size,
-    required this.pink,
-    required this.behindComposer,
-  });
-
-  final double x;
-  final double y;
-  final double bornAt;
-  final double size;
-  final bool pink;
-  final bool behindComposer;
 }
 
 /// Coordinates the single living Navi fairy across the entire [Workspace]:
@@ -84,13 +66,12 @@ class NaviStageController extends ChangeNotifier {
   bool renderBehindComposer = false;
   double elapsed = 0;
 
-  final List<NaviTrailMote> trail = [];
+  final trail = NaviFlightTrail();
 
   double _vx = 0;
   double _vy = 0;
   double _turnFlashAt = -10.0;
   double _sparkleUntil = -10.0;
-  double _lastTrailAt = -1.0;
   double _orbitPhase = 0.0;
   bool _isFlyingTransit = false;
 
@@ -420,35 +401,17 @@ class NaviStageController extends ChangeNotifier {
       awayFromPerch.value = away;
     }
 
-    // Emit pastel pink & cyan fairy dust motes during flight, orbit, and dance.
-    final shouldEmitTrail =
-        _isFlyingTransit ||
-        mode == NaviStageMode.orbit ||
-        dancing ||
-        sparkleBoost;
-    final trailInterval = _isFlyingTransit
-        ? 0.032
-        : dancing
-        ? 0.055
-        : 0.095;
-    if (shouldEmitTrail && elapsed - _lastTrailAt > trailInterval) {
-      _lastTrailAt = elapsed;
-      final spreadX = dancing ? math.sin(elapsed * 13.0) * 6.0 : 0.0;
-      trail.add(
-        NaviTrailMote(
-          x: x + spreadX,
-          y: y + size * 0.12,
-          bornAt: elapsed,
-          size: (_isFlyingTransit || dancing ? 4.8 : 4.0) * (size / 44.0),
-          pink: trail.length.isEven,
-          behindComposer: renderBehindComposer,
-        ),
-      );
-      if (trail.length > 22) {
-        trail.removeAt(0);
-      }
-    }
-    trail.removeWhere((m) => elapsed - m.bornAt > 0.90);
+    trail.update(
+      position: Offset(x, y),
+      size: size,
+      now: elapsed,
+      emitting:
+          _isFlyingTransit ||
+          mode == NaviStageMode.orbit ||
+          dancing ||
+          sparkleBoost,
+      behindComposer: renderBehindComposer,
+    );
 
     notifyListeners();
   }
@@ -922,49 +885,29 @@ class _NaviTrailPainter extends CustomPainter {
     required this.controller,
     required this.stageKey,
     required this.isDark,
-  }) : super(repaint: controller);
+  }) : _renderer = NaviFlightParticleRenderer(isDark: isDark),
+       super(repaint: controller);
 
   final NaviStageController controller;
   final GlobalKey? stageKey;
   final bool isDark;
-  final Paint _glow = Paint();
-  final Paint _core = Paint();
+  final NaviFlightParticleRenderer _renderer;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (!controller.initialized || controller.trail.isEmpty) return;
+    if (!controller.initialized || controller.trail.particles.isEmpty) return;
     final key = stageKey;
     final transform = key == null
         ? null
         : _hostToComposerTransform(controller, key);
     if (key != null && transform == null) return;
 
-    for (final mote in controller.trail) {
-      if (mote.behindComposer != (key != null)) continue;
-      final age = (controller.elapsed - mote.bornAt).clamp(0.0, 0.90);
-      final life = (1.0 - age / 0.90).clamp(0.0, 1.0);
-      if (life <= 0.02) continue;
-      final hostPoint = Offset(mote.x, mote.y);
+    for (final particle in controller.trail.particles) {
+      if (particle.behindComposer != (key != null)) continue;
       final origin = transform == null
-          ? hostPoint
-          : MatrixUtils.transformPoint(transform, hostPoint);
-      final center = origin.translate(0, age * 10);
-      final color = mote.pink
-          ? (isDark ? const Color(0xFFF5D0FE) : const Color(0xFFA855F7))
-          : (isDark ? const Color(0xFFBAE6FD) : const Color(0xFF3B82F6));
-      final radius = mote.size * (0.4 + 0.6 * life);
-      canvas.drawCircle(
-        center,
-        radius * 1.4,
-        _glow
-          ..color = color.withValues(alpha: life * 0.42)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius),
-      );
-      canvas.drawCircle(
-        center,
-        radius * 0.55,
-        _core..color = color.withValues(alpha: life * 0.85),
-      );
+          ? particle.origin
+          : MatrixUtils.transformPoint(transform, particle.origin);
+      _renderer.paint(canvas, particle, origin, controller.elapsed);
     }
   }
 

@@ -12,8 +12,8 @@ $version = $Matches[1]
 $bundle = Join-Path $repo 'build\windows\x64\runner\Release'
 . (Join-Path $repo 'tools\google-drive-release-config.ps1')
 Assert-GoogleDriveReleaseBundle $bundle $repo
-$mainExe = Join-Path $bundle 'Todorbit.exe'
-$widgetExe = Join-Path $bundle 'TodorbitWidget.exe'
+$mainExe = Join-Path $bundle 'TodoNavi.exe'
+$widgetExe = Join-Path $bundle 'TodoNaviWidget.exe'
 if (-not (Test-Path -LiteralPath $mainExe) -or -not (Test-Path -LiteralPath $widgetExe)) {
   throw 'Release bundle is missing. Run flutter build windows --release first.'
 }
@@ -29,7 +29,8 @@ if ($privateData) {
   throw 'Release bundle contains private data or secrets. Remove it before packaging.'
 }
 $obsoleteBinaries = Get-ChildItem -LiteralPath $bundle -Recurse -File | Where-Object {
-  $_.Name -in @('life_manager.exe', 'life_manager_widget.exe', 'TodoPilot.exe', 'TodoPilotWidget.exe')
+  $_.Name -in @('life_manager.exe', 'life_manager_widget.exe', 'TodoPilot.exe',
+    'TodoPilotWidget.exe', 'Todorbit.exe', 'TodorbitWidget.exe')
 }
 if ($obsoleteBinaries) { throw 'Release bundle contains obsolete executable names.' }
 
@@ -62,6 +63,6 @@ if ($compilerVersion -notmatch '^7\.') {
 
 & $Compiler "/DAppVersion=$version" (Join-Path $PSScriptRoot 'life_manager.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
-$artifact = Join-Path $repo "release\Todorbit-$version-win-x64-setup.exe"
+$artifact = Join-Path $repo "release\TodoNavi-$version-win-x64-setup.exe"
 if (-not (Test-Path -LiteralPath $artifact)) { throw 'Installer compiler did not create expected artifact.' }
 Get-FileHash -Algorithm SHA256 -LiteralPath $artifact

@@ -51,7 +51,7 @@
 - **计划与执行分离**：独立管理任务计划日期与截止日期，通过专注计时器和工作时段追踪实际投入。
 - **增强日历视图**：日 / 周 / 月视图支持多天任务单条跨天横条展示、固定日程、工作时段，以及可先预览再执行的**智能重排（Smart Reschedule）**。
 - **完整生活与工作管理**：分类、项目、子任务、重复规则、习惯打卡、目标与里程碑、统计报表、已保存筛选视图、归档与可恢复回收站。
-- **原生 Windows 桌面小组件**：内置 `.NET 10` 独立小组件（`TodorbitWidget.exe`），支持快速添加、编辑、勾选完成和日历概览，主窗口关闭时仍可独立运行。
+- **原生 Windows 桌面小组件**：内置 `.NET 10` 独立小组件（`TodoNaviWidget.exe`），支持快速添加、编辑、勾选完成和日历概览，主窗口关闭时仍可独立运行。
 - **本地数据完全自主**：SQLite 本地数据库、受管备份、校验后恢复、以及 SQLite / JSON 导入导出。
 
 ---
@@ -61,7 +61,7 @@
 ### 环境要求
 - **Flutter SDK**（开启 Windows 桌面支持，当前基于 Flutter 3.50+ 验证）
 - **Visual Studio 2022**（勾选「使用 C++ 的桌面开发」工作负载）
-- **.NET 10 SDK**（用于构建原生桌面小组件 `TodorbitWidget.exe`）
+- **.NET 10 SDK**（用于构建原生桌面小组件 `TodoNaviWidget.exe`）
 - 开启 **Windows 开发者模式**（Flutter 插件符号链接所需）
 
 ### 构建命令
@@ -73,7 +73,7 @@ flutter test
 ./tools/build-windows-release.ps1
 ```
 
-编译产物位于 `build\windows\x64\runner\Release`。分发或移动时请保留完整文件夹（包含 `Todorbit.exe`、`TodorbitWidget.exe`、各类 DLL、`data/` 目录与 `LICENSE`）。
+编译产物位于 `build\windows\x64\runner\Release`。分发或移动时请保留完整文件夹（包含 `TodoNavi.exe`、`TodoNaviWidget.exe`、各类 DLL、`data/` 目录与 `LICENSE`）。
 
 ---
 

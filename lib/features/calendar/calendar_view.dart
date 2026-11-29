@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +19,9 @@ import '../shared/icon_picker.dart';
 import '../shared/about_view_button.dart';
 import '../shared/weekdays.dart';
 import 'session_editor.dart';
+
+part 'week_timeline.dart';
+part 'week_timeline_drag.dart';
 
 enum CalendarMode { day, week, month }
 
@@ -42,6 +50,7 @@ class CalendarView extends ConsumerStatefulWidget {
 class _CalendarViewState extends ConsumerState<CalendarView> {
   DateTime selected = DateTime.now();
   CalendarMode mode = CalendarMode.week;
+  bool _savingWeekMove = false;
 
   @override
   void initState() {
@@ -110,7 +119,11 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     return DateTime(first.year, first.month, day.day.clamp(1, lastDay));
   }
 
-  Future<void> _editEvent([FixedEvent? event, DateTime? initialDate]) async {
+  Future<void> _editEvent([
+    FixedEvent? event,
+    DateTime? initialDate,
+    TimeOfDay? initialTime,
+  ]) async {
     await showDialog<void>(
       context: context,
       builder: (context) => Dialog(
@@ -120,6 +133,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
           child: EventEditor(
             event: event,
             initialDay: initialDate ?? day,
+            initialTime: initialTime,
             onClose: () => Navigator.pop(context),
           ),
         ),
@@ -128,7 +142,11 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     if (mounted) await _loadSelectedMonth();
   }
 
-  Future<void> _showCreateMenu(DateTime date, Offset position) async {
+  Future<void> _showCreateMenu(
+    DateTime date,
+    Offset position, {
+    TimeOfDay? time,
+  }) async {
     final action = await showLiquidGlassMenu<String>(
       context: context,
       anchorRect: Rect.fromCenter(center: position, width: 12, height: 12),
@@ -136,7 +154,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         LiquidGlassMenuItem(
           value: 'event',
           icon: Icons.event_outlined,
-          label: date.hour == 0
+          label: time == null && date.hour == 0
               ? tr('Add Event', '添加日程事件')
               : tr('Add Event at this time', '在此时间添加日程事件'),
         ),
@@ -148,8 +166,53 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       ],
     );
     if (!mounted) return;
-    if (action == 'event') await _editEvent(null, date);
+    if (action == 'event') await _editEvent(null, date, time);
     if (action == 'task') widget.onAddTask(date);
+  }
+
+  void _openEntry(_CalendarEntry entry) {
+    if (entry.event case final event?) {
+      _editEvent(event);
+    } else if (entry.session case final session?) {
+      _editSession(session);
+    } else {
+      widget.onTaskTap(entry.task!);
+    }
+  }
+
+  Future<void> _saveWeekMove(_WeekDragData data, DateTime segmentStart) async {
+    if (_savingWeekMove) return;
+    final startsAt = segmentStart.subtract(data.segmentOffset).toUtc();
+    final event = data.entry.event;
+    final session = data.entry.session;
+    if (startsAt.isAtSameMomentAs(event?.startsAt ?? session!.startsAt)) {
+      return;
+    }
+
+    final controller = ref.read(appControllerProvider);
+    setState(() => _savingWeekMove = true);
+    try {
+      if (event != null) {
+        await controller.moveCalendarEvent(event, startsAt);
+      } else {
+        await controller.moveCalendarSession(session!, startsAt);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            failureMessage(
+              error,
+              'Could not move this calendar item.',
+              '无法移动这条日历安排。',
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _savingWeekMove = false);
+    }
   }
 
   Future<void> _showDayPreview(DateTime date) async {
@@ -206,13 +269,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                       : Text(taskStatusLabel(entry.task!.status)),
                   onTap: () {
                     Navigator.pop(popupContext);
-                    if (entry.event != null) {
-                      _editEvent(entry.event);
-                    } else if (entry.session != null) {
-                      _editSession(entry.session);
-                    } else {
-                      widget.onTaskTap(entry.task!);
-                    }
+                    _openEntry(entry);
                   },
                 ),
               const Divider(height: 1),
@@ -488,113 +545,8 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     );
   }
 
-  Widget _weekGrid(AppController controller) => LayoutBuilder(
-    builder: (context, bounds) {
-      if (bounds.maxWidth < 650) {
-        return ListView(
-          children: List.generate(7, (index) {
-            final date = DateTime(
-              weekStart.year,
-              weekStart.month,
-              weekStart.day + index,
-            );
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GestureDetector(
-                  onSecondaryTapDown: (details) =>
-                      _showCreateMenu(date, details.globalPosition),
-                  child: InkWell(
-                    onTap: () => _showDayPreview(date),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-                      child: Text(
-                        MaterialLocalizations.of(context).formatFullDate(date),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                  ),
-                ),
-                ..._entries(controller, date).map(_entryTile),
-              ],
-            );
-          }),
-        );
-      }
-      final spanningBars = _spanningTaskBars(controller, weekStart);
-      final spanningIds = {for (final bar in spanningBars) bar.task.id};
-      final ot = OnetakeTheme.of(context);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: List.generate(7, (index) {
-              final date = DateTime(
-                weekStart.year,
-                weekStart.month,
-                weekStart.day + index,
-              );
-              return Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      right: BorderSide(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
-                  ),
-                  child: _weekDayHeader(date, ot),
-                ),
-              );
-            }),
-          ),
-          if (spanningBars.isNotEmpty)
-            _weekSpanningBand(spanningBars, bounds.maxWidth, ot),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: List.generate(7, (index) {
-                final date = DateTime(
-                  weekStart.year,
-                  weekStart.month,
-                  weekStart.day + index,
-                );
-                final entries = _entries(
-                  controller,
-                  date,
-                  excludeTaskIds: spanningIds,
-                );
-                return Expanded(
-                  child: GestureDetector(
-                    onSecondaryTapDown: (details) =>
-                        _showCreateMenu(date, details.globalPosition),
-                    onTap: () => _showDayPreview(date),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          right: BorderSide(
-                            color: Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                        ),
-                      ),
-                      child: ListView(
-                        children: entries
-                            .map((entry) => _entryTile(entry, compact: true))
-                            .toList(),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ],
-      );
-    },
-  );
-
   Widget _weekDayHeader(DateTime date, OnetakeTheme ot) {
-    final isToday = localDate(date) == localDate(DateTime.now());
+    final isToday = DateUtils.isSameDay(date, DateTime.now());
     return GestureDetector(
       onSecondaryTapDown: (details) =>
           _showCreateMenu(date, details.globalPosition),
@@ -611,10 +563,10 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 width: 2,
               ),
               bottom: BorderSide(color: ot.hairline),
+              right: BorderSide(color: ot.hairline),
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
@@ -625,7 +577,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                   color: isToday ? ot.accent : ot.mute,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(height: 2),
               Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: isToday ? 7 : 2,
@@ -640,7 +592,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 child: Text(
                   '${date.day}',
                   style: ot.monoStyle.copyWith(
-                    fontSize: 12.5,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: isToday
                         ? OnetakeTheme.readableOn(ot.accent)
@@ -674,7 +626,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         (laneCount > 1 ? (laneCount - 1) * laneGap : 0);
     final colWidth = totalWidth / 7;
 
-    final stack = SizedBox(
+    return SizedBox(
       height: contentHeight,
       child: Stack(
         children: [
@@ -709,16 +661,6 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
             ),
         ],
       ),
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        color: ot.deepSurface.withValues(alpha: 0.45),
-        border: Border(bottom: BorderSide(color: ot.hairline)),
-      ),
-      child: contentHeight > 148
-          ? SizedBox(height: 148, child: SingleChildScrollView(child: stack))
-          : stack,
     );
   }
 
@@ -1162,13 +1104,13 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     Set<String> excludeTaskIds = const {},
   }) {
     final key = localDate(date);
+    final dayStart = DateTime(date.year, date.month, date.day);
+    final dayEnd = DateTime(date.year, date.month, date.day + 1);
     final list = <_CalendarEntry>[];
     if (controller.calendarContent != CalendarContent.tasksOnly) {
       for (final event in controller.events) {
         final start = event.startsAt.toLocal();
         final end = event.endsAt.toLocal();
-        final dayStart = DateTime(date.year, date.month, date.day);
-        final dayEnd = DateTime(date.year, date.month, date.day + 1);
         if (start.isBefore(dayEnd) && end.isAfter(dayStart)) {
           final time = localDate(start) == key
               ? TimeOfDay.fromDateTime(start).format(context)
@@ -1215,8 +1157,6 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       for (final session in controller.sessions) {
         final start = session.startsAt.toLocal();
         final end = session.endsAt.toLocal();
-        final dayStart = DateTime(date.year, date.month, date.day);
-        final dayEnd = DateTime(date.year, date.month, date.day + 1);
         if (start.isBefore(dayEnd) && end.isAfter(dayStart)) {
           final task = controller.tasks
               .where((item) => item.id == session.taskId)
@@ -1230,6 +1170,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
             _CalendarEntry(
               '${tr('Work', '专注时段')} · ${task?.title ?? tr('Task', '任务')} · $state',
               session: session,
+              sessionTitle: task?.title ?? tr('Task', '任务'),
             ),
           );
         }
@@ -1255,15 +1196,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       child: GestureDetector(
         onSecondaryTapDown: (_) {},
         child: InkWell(
-          onTap: () {
-            if (event != null) {
-              _editEvent(event);
-            } else if (entry.session != null) {
-              _editSession(entry.session);
-            } else {
-              widget.onTaskTap(entry.task!);
-            }
-          },
+          onTap: () => _openEntry(entry),
           child: Container(
             height: 29 * MediaQuery.textScalerOf(context).scale(1),
             margin: const EdgeInsets.only(bottom: 2),
@@ -1355,7 +1288,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     );
   }
 
-  Widget _entryTile(_CalendarEntry entry, {bool compact = false}) {
+  Widget _entryTile(_CalendarEntry entry) {
     final event = entry.event;
     final session = entry.session;
     final conflicts = event == null || event.cancelled
@@ -1376,18 +1309,14 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
             ? BorderSide.none
             : BorderSide(color: accent.withValues(alpha: 0.55)),
       ),
-      margin: EdgeInsets.symmetric(horizontal: compact ? 3 : 10, vertical: 3),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       child: GestureDetector(
         onSecondaryTapDown: (_) {},
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: event != null
-              ? () => _editEvent(event)
-              : session != null
-              ? () => _editSession(session)
-              : () => widget.onTaskTap(entry.task!),
+          onTap: () => _openEntry(entry),
           child: Padding(
-            padding: EdgeInsets.all(compact ? 6 : 12),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 Icon(
@@ -1396,7 +1325,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                       : session != null
                       ? Icons.schedule
                       : Icons.check_circle_outline,
-                  size: compact ? 14 : 18,
+                  size: 18,
                   color: accent,
                 ),
                 const SizedBox(width: 6),
@@ -1407,10 +1336,8 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                           children: [
                             Text(
                               event.title,
-                              maxLines: compact ? 2 : null,
-                              overflow: compact ? TextOverflow.ellipsis : null,
                               style: TextStyle(
-                                fontSize: compact ? 11 : 14,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: event.cancelled
                                     ? Color.lerp(
@@ -1427,11 +1354,11 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                             Text(
                               '${event.allDay ? tr('All day', '全天') : TimeOfDay.fromDateTime(event.startsAt.toLocal()).format(context)}${event.cancelled ? ' · ${tr('Cancelled', '已取消')}' : ''}',
                               style: TextStyle(
-                                fontSize: compact ? 10 : 12,
+                                fontSize: 12,
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
-                            if (!compact && event.details.isNotEmpty)
+                            if (event.details.isNotEmpty)
                               Text(
                                 event.details
                                     .map(
@@ -1457,7 +1384,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: compact ? 11 : 14,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1466,18 +1393,13 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: compact ? 10 : 12,
+                                fontSize: 12,
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
                           ],
                         )
-                      : Text(
-                          entry.label,
-                          maxLines: compact ? 3 : null,
-                          overflow: compact ? TextOverflow.ellipsis : null,
-                          style: TextStyle(fontSize: compact ? 11 : 14),
-                        ),
+                      : Text(entry.label, style: const TextStyle(fontSize: 14)),
                 ),
                 if (conflicts > 0)
                   Tooltip(
@@ -1487,7 +1409,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                     ),
                     child: Icon(
                       Icons.warning_amber_rounded,
-                      size: compact ? 14 : 18,
+                      size: 18,
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
@@ -1550,10 +1472,12 @@ class _CalendarEntry {
     this.task,
     this.session,
     this.parentTitle,
+    this.sessionTitle,
   });
   final String label;
   final FixedEvent? event;
   final LifeTask? task;
   final WorkSession? session;
   final String? parentTitle;
+  final String? sessionTitle;
 }

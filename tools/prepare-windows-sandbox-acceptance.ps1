@@ -12,7 +12,7 @@ if ($versionText -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)') { throw 'Missing v
 $version = $Matches[1]
 $hashes = @{}
 foreach ($suffix in @('setup.exe','portable.zip')) {
-  $name = "Todorbit-$version-win-x64-$suffix"
+  $name = "TodoNavi-$version-win-x64-$suffix"
   $file = Join-Path $packages $name
   $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
   $sidecar = (Get-Content -LiteralPath "$file.sha256" -Raw).Trim()
@@ -30,12 +30,12 @@ $configuration = @"
 <Configuration>
   <Networking>Enable</Networking>
   <MappedFolders>
-    <MappedFolder><HostFolder>$escapedPayload</HostFolder><SandboxFolder>C:\TodorbitPackages</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
-    <MappedFolder><HostFolder>$escapedResults</HostFolder><SandboxFolder>C:\TodorbitResults</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$escapedPayload</HostFolder><SandboxFolder>C:\TodoNaviPackages</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$escapedResults</HostFolder><SandboxFolder>C:\TodoNaviResults</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
   </MappedFolders>
-  <LogonCommand><Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\TodorbitPackages\windows-sandbox-acceptance.ps1</Command></LogonCommand>
+  <LogonCommand><Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\TodoNaviPackages\windows-sandbox-acceptance.ps1</Command></LogonCommand>
 </Configuration>
 "@
-$configuration | Set-Content -LiteralPath (Join-Path $stage 'Todorbit-Acceptance.wsb') -Encoding UTF8
-Write-Output "Prepared (not executed): $(Join-Path $stage 'Todorbit-Acceptance.wsb')"
+$configuration | Set-Content -LiteralPath (Join-Path $stage 'TodoNavi-Acceptance.wsb') -Encoding UTF8
+Write-Output "Prepared (not executed): $(Join-Path $stage 'TodoNavi-Acceptance.wsb')"
 Write-Output "Bounded smoke result destination: $results"

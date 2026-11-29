@@ -4,7 +4,7 @@ project(life_manager LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "Todorbit")
+set(BINARY_NAME "TodoNavi")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -72,8 +72,8 @@ add_custom_target(life_manager_widget ALL
     -p:IncludeNativeLibrariesForSelfExtract=true
     -p:DebugType=None
     --output "${WIDGET_PUBLISH_DIR}"
-  BYPRODUCTS "${WIDGET_PUBLISH_DIR}/TodorbitWidget.exe"
-  COMMENT "Publishing native Todorbit widget companion"
+  BYPRODUCTS "${WIDGET_PUBLISH_DIR}/TodoNaviWidget.exe"
+  COMMENT "Publishing native TodoNavi widget companion"
   VERBATIM)
 add_dependencies(${BINARY_NAME} life_manager_widget)
 
@@ -93,7 +93,8 @@ set(CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD 1)
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT OR
    CMAKE_INSTALL_PREFIX STREQUAL "$<TARGET_FILE_DIR:life_manager>" OR
    CMAKE_INSTALL_PREFIX STREQUAL "$<TARGET_FILE_DIR:TodoPilot>" OR
-   CMAKE_INSTALL_PREFIX STREQUAL "$<TARGET_FILE_DIR:Todorbit>")
+   CMAKE_INSTALL_PREFIX STREQUAL "$<TARGET_FILE_DIR:Todorbit>" OR
+   CMAKE_INSTALL_PREFIX STREQUAL "$<TARGET_FILE_DIR:TodoNavi>")
   set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
 endif()
 
@@ -103,7 +104,7 @@ set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 
-install(FILES "${WIDGET_PUBLISH_DIR}/TodorbitWidget.exe"
+install(FILES "${WIDGET_PUBLISH_DIR}/TodoNaviWidget.exe"
   DESTINATION "${CMAKE_INSTALL_PREFIX}" COMPONENT Runtime)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

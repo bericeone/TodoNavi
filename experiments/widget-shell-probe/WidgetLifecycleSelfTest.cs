@@ -5,7 +5,7 @@ internal static partial class LifeManagerWidgetSelfTest
     /// Actual HWND lifecycle using disposable data. No simulated mouse/keyboard input.
     internal static bool TestWidgetLifecycle()
     {
-        var root = Path.Combine(Path.GetTempPath(), "todorbit-lifecycle-" + Guid.NewGuid());
+        var root = Path.Combine(Path.GetTempPath(), "todonavi-lifecycle-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         using var profile = new WidgetTestProfile(root);
         try

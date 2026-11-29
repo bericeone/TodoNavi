@@ -14,7 +14,7 @@ variables only to the child (requires a native Release build):
 ```powershell
 $checkRoot = Join-Path $env:TEMP ('todorbit-native-' + [guid]::NewGuid().ToString('N'))
 $checkInfo = [System.Diagnostics.ProcessStartInfo]::new()
-$checkInfo.FileName = (Resolve-Path 'experiments/widget-shell-probe/bin/Release/net10.0-windows/TodorbitWidget.exe').Path
+$checkInfo.FileName = (Resolve-Path 'experiments/widget-shell-probe/bin/Release/net10.0-windows/TodoNaviWidget.exe').Path
 $checkInfo.UseShellExecute = $false
 $checkInfo.CreateNoWindow = $true
 $checkInfo.Environment['APPDATA'] = Join-Path $checkRoot 'Roaming'
@@ -34,6 +34,12 @@ is useful for fast native diagnostics, not an extra distribution packaging step.
 Release builds synchronize the native widget's per-user Windows Run entry after opening the active profile. New widget settings default to startup on; an explicit saved off remains off. Debug builds skip this synchronization so isolated GUI work does not alter the developer account's startup entries. Test registration through the native self-test's private registry key; a real sign-in still requires separate Windows acceptance.
 
 The Inno Setup project is `installer/life_manager.iss` and retains its existing AppId and install path for upgrades. Run `installer/build-installer.ps1 -Compiler '<ISCC.exe path>'` only after a Release build. Portable packaging uses `tools/build-portable.ps1`. Packages and generated files under `release/` are ignored by Git.
+
+For a local Release replacement, save the absolute path to an existing app
+directory in `config/local-release-directory.txt` or pass it as `-Destination`.
+After building and verifying the Release, run `tools/deploy-local-release.ps1`.
+It stages the new bundle, backs up the existing directory beside it, and
+preserves the portable-profile marker when present.
 
 CI obtains Inno Setup 7.1.0 x64 directly from the official vendor GitHub release,
 verifies its pinned SHA-256, and installs it only in the hosted runner through

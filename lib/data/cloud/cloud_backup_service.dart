@@ -123,8 +123,8 @@ class CloudBackupService {
     final schema = manifest['schema'] as int;
     if (schema < 1 || schema > AppDatabase.currentSchemaVersion) {
       throw const CloudFailure(
-        'This database schema is not supported by this Todorbit version.',
-        '当前版本的 Todorbit 不支持此数据库结构。',
+        'This database schema is not supported by this TodoNavi version.',
+        '当前版本的 TodoNavi 不支持此数据库结构。',
       );
     }
     final directory = await Directory.systemTemp.createTemp(

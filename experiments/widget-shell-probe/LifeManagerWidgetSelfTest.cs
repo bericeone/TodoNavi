@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 internal static partial class LifeManagerWidgetSelfTest {
   private static void TestStartupRegistration(string directory) {
-    var keyPath = @"Software\Todorbit\StartupSelfTest\" + Guid.NewGuid().ToString("N");
+    var keyPath = @"Software\TodoNavi\StartupSelfTest\" + Guid.NewGuid().ToString("N");
     try {
       var store = new WidgetSettingsStore(Path.Combine(directory, "widget-settings.json"));
       if (!store.Load().LaunchAtSignIn) {
@@ -13,19 +13,23 @@ internal static partial class LifeManagerWidgetSelfTest {
       if (store.Load().LaunchAtSignIn) {
         throw new InvalidOperationException("Explicit startup off was not preserved.");
       }
+      using (var previous = Registry.CurrentUser.CreateSubKey(keyPath)) {
+        previous.SetValue("Todorbit Widget " + AppDataPaths.ChannelSuffix,
+          "\"C:\\old\\TodorbitWidget.exe\" --widget", RegistryValueKind.String);
+      }
       StartupRegistration.SetEnabled(true, keyPath);
       StartupRegistration.SetEnabled(true, keyPath);
       if (!StartupRegistration.IsEnabled(keyPath)) {
         throw new InvalidOperationException("Widget startup registration was not created.");
       }
       using (var key = Registry.CurrentUser.OpenSubKey(keyPath)) {
-        if (key?.GetValueNames().Length != 1) {
+        if (key?.GetValueNames().SingleOrDefault() != "TodoNavi Widget " + AppDataPaths.ChannelSuffix) {
           throw new InvalidOperationException("Widget startup registration was duplicated.");
         }
       }
       using (var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: true)) {
         key!.SetValue(key.GetValueNames().Single(),
-          "\"C:\\moved\\TodorbitWidget.exe\" --widget", RegistryValueKind.String);
+          "\"C:\\moved\\TodoNaviWidget.exe\" --widget", RegistryValueKind.String);
       }
       if (StartupRegistration.IsEnabled(keyPath)) {
         throw new InvalidOperationException("A stale startup path appeared current.");
@@ -71,7 +75,7 @@ internal static partial class LifeManagerWidgetSelfTest {
   internal static void PreviewEditor(bool light, string? capturePath = null,
       bool narrow = false, bool custom = false) {
     var directory = Path.Combine(Path.GetTempPath(),
-      $"todorbit-editor-preview-{Guid.NewGuid()}");
+      $"todonavi-editor-preview-{Guid.NewGuid()}");
     Directory.CreateDirectory(directory);
     try {
       var path = Path.Combine(directory, "preview.sqlite");
@@ -117,7 +121,7 @@ internal static partial class LifeManagerWidgetSelfTest {
       TestWidgetInteractions(directory);
       TestEditorControlGeometry();
       using (var menu = new ContextMenuStrip()) {
-        menu.Items.Add("Open Todorbit");
+        menu.Items.Add("Open TodoNavi");
         WidgetMenuStyle.Apply(menu, WidgetPalette.Dark);
         if (menu.BackColor != WidgetPalette.Dark.Panel ||
             menu.ForeColor != WidgetPalette.Dark.Foreground ||

@@ -68,8 +68,8 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
     schemaVersion = version;
     if (version < MinimumSchemaVersion || version > MaximumSchemaVersion) {
       throw WidgetLoc.UserError(new InvalidOperationException(WidgetLoc.Tr(
-        $"The Todorbit database schema is {version}; widget support requires schema {MinimumSchemaVersion}–{MaximumSchemaVersion}. Open the main app to migrate it first.",
-        $"Todorbit 数据库版本为 {version}，小组件需要版本 {MinimumSchemaVersion}–{MaximumSchemaVersion}。请先打开主程序完成数据迁移。")));
+        $"The TodoNavi database schema is {version}; widget support requires schema {MinimumSchemaVersion}–{MaximumSchemaVersion}. Open the main app to migrate it first.",
+        $"TodoNavi 数据库版本为 {version}，小组件需要版本 {MinimumSchemaVersion}–{MaximumSchemaVersion}。请先打开主程序完成数据迁移。")));
     }
   }
 
@@ -78,8 +78,8 @@ internal sealed partial class LifeManagerWidgetRepository : IDisposable {
       "life_manager.sqlite");
     if (!File.Exists(databasePath)) {
       throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
-        "The Todorbit database does not exist. Open the main app first.",
-        "Todorbit 数据库尚未创建，请先打开主程序。"),
+        "The TodoNavi database does not exist. Open the main app first.",
+        "TodoNavi 数据库尚未创建，请先打开主程序。"),
         databasePath));
     }
     return new LifeManagerWidgetRepository(databasePath, PrivacyState.OpenDefault());

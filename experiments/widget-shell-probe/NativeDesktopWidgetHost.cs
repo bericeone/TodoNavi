@@ -151,7 +151,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
         launch.Checked = StartupRegistration.IsEnabled();
         MessageBox.Show(WidgetLoc.FailureMessage(error,
           "Could not change widget startup settings.", "无法更改小组件启动设置。"),
-          WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+          WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"),
           MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     };
@@ -172,7 +172,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       if (menu.Font.Name != WidgetLoc.FontFamily) {
         menu.Font = new Font(WidgetLoc.FontFamily, 9f);
       }
-      openItem.Text = WidgetLoc.Tr("Open Todorbit", "打开 Todorbit");
+      openItem.Text = WidgetLoc.Tr("Open TodoNavi", "打开 TodoNavi");
       toggleTasksItem.Text = WidgetLoc.Tr("Show / hide widget", "显示 / 隐藏任务小组件");
       toggleCalendarItem.Text = WidgetLoc.Tr("Show / hide calendar widget", "显示 / 隐藏日历小组件");
       view.Text = WidgetLoc.Tr("Task view", "任务视图");
@@ -186,7 +186,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       themeDark.Text = WidgetLoc.Tr("Dark", "深色");
       launch.Text = WidgetLoc.Tr("Launch at Windows sign-in", "开机自动启动");
       exitWidgets.Text = WidgetLoc.Tr("Exit widgets", "退出小组件");
-      exitAll.Text = WidgetLoc.Tr("Exit Todorbit completely", "完全退出 Todorbit");
+      exitAll.Text = WidgetLoc.Tr("Exit TodoNavi completely", "完全退出 TodoNavi");
     };
     refreshTrayMenuLabels();
     menu.Opening += (_, _) => {
@@ -195,7 +195,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     };
     var icon = new NotifyIcon {
       Icon = ownedTrayIcon ?? SystemIcons.Application,
-      Text = "Todorbit",
+      Text = "TodoNavi",
       ContextMenuStrip = menu,
     };
     icon.DoubleClick += (_, _) => ExecuteCommand("toggle");
@@ -221,12 +221,12 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       if (messages.Count == 0) return;
       if (privacy.IsLocked() && privacy.SuppressLockedNotifications()) return;
       var body = privacy.IsLocked()
-        ? WidgetLoc.Tr("Reminders are available. Open Todorbit to unlock.", "有新的待办提醒，请打开 Todorbit 解锁查看。")
+        ? WidgetLoc.Tr("Reminders are available. Open TodoNavi to unlock.", "有新的待办提醒，请打开 TodoNavi 解锁查看。")
         : string.Join("\n", messages);
-      trayIcon.ShowBalloonTip(10000, "Todorbit", body,
+      trayIcon.ShowBalloonTip(10000, "TodoNavi", body,
         ToolTipIcon.Info);
     } catch (Exception error) {
-      Debug.WriteLine($"Todorbit notification check failed: {error}");
+      Debug.WriteLine($"TodoNavi notification check failed: {error}");
     }
   }
 
@@ -341,7 +341,7 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     } catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) {
       MessageBox.Show(WidgetLoc.FailureMessage(error,
         "Could not save the widget appearance.", "无法保存小组件外观设置。"),
-        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+        WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
       return false;
     }
@@ -435,8 +435,8 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
       Process.Start(new ProcessStartInfo(ResolveMainApp()) { UseShellExecute = false });
     } catch (Exception error) {
       MessageBox.Show(WidgetLoc.FailureMessage(error,
-        "Could not open Todorbit.", "无法打开 Todorbit。"),
-        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+        "Could not open TodoNavi.", "无法打开 TodoNavi。"),
+        WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
   }
@@ -445,22 +445,22 @@ internal sealed partial class NativeWidgetApplicationContext : ApplicationContex
     if (!string.IsNullOrWhiteSpace(appExe) && File.Exists(appExe)) {
       return Path.GetFullPath(appExe);
     }
-    var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
+    var sibling = Path.Combine(AppContext.BaseDirectory, "TodoNavi.exe");
     if (File.Exists(sibling)) return sibling;
     throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
-      "Todorbit is not beside the widget executable.",
-      "未在小组件程序旁找到 Todorbit 主程序。")));
+      "TodoNavi is not beside the widget executable.",
+      "未在小组件程序旁找到 TodoNavi 主程序。")));
   }
 
   private void ExitCompletely() {
     if (MessageBox.Show(
-        WidgetLoc.Tr("Close the widget and all running Todorbit windows?",
-          "确定要关闭小组件及所有正在运行的 Todorbit 窗口吗？"),
-        WidgetLoc.Tr("Exit Todorbit", "退出 Todorbit"), MessageBoxButtons.YesNo,
+        WidgetLoc.Tr("Close the widget and all running TodoNavi windows?",
+          "确定要关闭小组件及所有正在运行的 TodoNavi 窗口吗？"),
+        WidgetLoc.Tr("Exit TodoNavi", "退出 TodoNavi"), MessageBoxButtons.YesNo,
         MessageBoxIcon.Question) != DialogResult.Yes) return;
     try {
       var expected = Path.GetFullPath(ResolveMainApp());
-      foreach (var process in Process.GetProcessesByName("Todorbit")) {
+      foreach (var process in Process.GetProcessesByName("TodoNavi")) {
         try {
           if (string.Equals(process.MainModule?.FileName, expected,
               StringComparison.OrdinalIgnoreCase)) process.CloseMainWindow();
@@ -576,8 +576,8 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     var logicalSize = WidgetGeometry.LogicalSize(Math.Max(MinimumSize.Width,settings.Width),Math.Max(MinimumSize.Height,settings.Height));
     var parameters = new CreateParams {
       Caption = calendar
-        ? WidgetLoc.Tr("Todorbit Calendar Widget", "Todorbit 日历小组件")
-        : WidgetLoc.Tr("Todorbit Tasks Widget", "Todorbit 任务小组件"),
+        ? WidgetLoc.Tr("TodoNavi Calendar Widget", "TodoNavi 日历小组件")
+        : WidgetLoc.Tr("TodoNavi Tasks Widget", "TodoNavi 任务小组件"),
       Parent = parent,
       X = position.X,
       Y = position.Y,
@@ -740,17 +740,17 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     using var muted = new SolidBrush(SurfaceText("content",true));
 
     if (configuration.HasHeader) PaintSurface(graphics, "header", new RectangleF(16, 8, logicalWidth - 32, ContentTop-14), palette.Background);
-    if (configuration.ShowTitle) DrawText(graphics, calendar ? WidgetLoc.Tr("Calendar", "日历") : "Todorbit", titleFont, foreground,
+    if (configuration.ShowTitle) DrawText(graphics, calendar ? WidgetLoc.Tr("Calendar", "日历") : "TodoNavi", titleFont, foreground,
       new RectangleF(16, 16, Math.Max(80, logicalWidth - (configuration.ShowOpenButton ? 78 : 32)), Math.Max(28,20*configuration.TextScale+4)),surface:"header");
     if (configuration.ShowOpenButton) DrawIconButton(graphics, OpenRect, HeaderIcon.Open, hoverTarget == HitTarget.Open);
     if (privacy.IsLocked()) {
       using var format = CenterFormat();
-      DrawText(graphics, WidgetLoc.Tr("Todorbit is locked.\nOpen the main app to unlock.", "Todorbit 已锁定。\n请打开主程序解锁。"),
+      DrawText(graphics, WidgetLoc.Tr("TodoNavi is locked.\nOpen the main app to unlock.", "TodoNavi 已锁定。\n请打开主程序解锁。"),
         bodyFont, muted, new RectangleF(18, 65,
           logicalWidth - 36, logicalHeight - 155), format);
       using var button = new SolidBrush(palette.Panel);
       FillRoundedRectangle(graphics, button, AddRect, 7);
-      DrawText(graphics, WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), bodyFont, foreground,
+      DrawText(graphics, WidgetLoc.Tr("Open TodoNavi", "打开 TodoNavi"), bodyFont, foreground,
         AddRect, format);
       return;
     }
@@ -952,7 +952,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
   internal ContextMenuStrip CreateContextMenu() {
     var menu = new ContextMenuStrip();
     var committed = WidgetConfiguration.Load(calendar, settings);
-    menu.Items.Add(WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), null, (_, _) => OpenMainApp());
+    menu.Items.Add(WidgetLoc.Tr("Open TodoNavi", "打开 TodoNavi"), null, (_, _) => OpenMainApp());
     menu.Items.Add(WidgetLoc.Tr("Edit This Widget", "编辑此小组件"), null, (_, _) => OpenWidgetSettings());
     menu.Items.Add(WidgetLoc.Tr("Refresh", "刷新"), null, (_, _) => RefreshTasks());
     menu.Items.Add(new ToolStripSeparator());
@@ -992,7 +992,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       appearance.DropDownItems.Add(choice);
     }
     appearance.DropDownItems.Add(new ToolStripSeparator());
-    appearance.DropDownItems.Add(WidgetLoc.Tr("Customize theme in Todorbit", "在 Todorbit 中自定义主题"), null,
+    appearance.DropDownItems.Add(WidgetLoc.Tr("Customize theme in TodoNavi", "在 TodoNavi 中自定义主题"), null,
       (_, _) => OpenMainApp(appearanceSettings: true));
     menu.Items.Add(appearance);
     menu.Items.Add(new ToolStripSeparator());
@@ -1165,7 +1165,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     hoverTarget = target;
     hoverTask = task;
     if (target == HitTarget.Open) {
-      openTooltip.Show(WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"), this,
+      openTooltip.Show(WidgetLoc.Tr("Open TodoNavi", "打开 TodoNavi"), this,
         new Point(Pixel((int)OpenRect.X), Pixel((int)OpenRect.Bottom + 8)), 3000);
     }
     if (calendar && !privacy.IsLocked()) ShowCalendarTooltip(target,task);
@@ -1178,7 +1178,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     }
     statusText = target switch {
       HitTarget.Refresh => WidgetLoc.Tr("Refresh tasks", "刷新任务"),
-      HitTarget.Open => WidgetLoc.Tr("Open Todorbit", "打开 Todorbit"),
+      HitTarget.Open => WidgetLoc.Tr("Open TodoNavi", "打开 TodoNavi"),
       HitTarget.Close => WidgetLoc.Tr("Close widget", "关闭小组件"),
       HitTarget.TaskCheckbox => WidgetLoc.Tr("Complete task", "完成任务"),
       HitTarget.TaskRow => WidgetLoc.Tr("Edit task", "编辑任务"),
@@ -1358,7 +1358,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
     if (!string.IsNullOrWhiteSpace(appExe) && File.Exists(appExe)) {
       return Path.GetFullPath(appExe);
     }
-    var sibling = Path.Combine(AppContext.BaseDirectory, "Todorbit.exe");
+    var sibling = Path.Combine(AppContext.BaseDirectory, "TodoNavi.exe");
     if (File.Exists(sibling)) return sibling;
     throw WidgetLoc.UserError(new FileNotFoundException(WidgetLoc.Tr(
       "Pass --app-exe PATH when the main executable is not beside the widget.",
@@ -1372,7 +1372,7 @@ internal sealed partial class NativeDesktopWidgetHost : NativeWindow, IDisposabl
       statusText = WidgetLoc.Tr("Action failed", "操作失败");
       MessageBox.Show(WidgetLoc.FailureMessage(error,
         "The widget action failed.", "小组件操作失败。"),
-        WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+        WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"),
         MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
   }

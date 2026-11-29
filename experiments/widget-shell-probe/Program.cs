@@ -75,8 +75,8 @@ if (args.Length >= 1 && args[0] is "--widget" or "--widget-command") {
   } catch (Exception error) {
     Console.Error.WriteLine(error);
     MessageBox.Show(WidgetLoc.FailureMessage(error,
-      "Could not start the Todorbit widget.", "无法启动 Todorbit 小组件。"),
-      WidgetLoc.Tr("Todorbit widget", "Todorbit 小组件"),
+      "Could not start the TodoNavi widget.", "无法启动 TodoNavi 小组件。"),
+      WidgetLoc.Tr("TodoNavi widget", "TodoNavi 小组件"),
       MessageBoxButtons.OK, MessageBoxIcon.Error);
     Environment.ExitCode = 1;
   }
@@ -85,7 +85,7 @@ if (args.Length >= 1 && args[0] is "--widget" or "--widget-command") {
 if (args.Length >= 1 && args[0] is
     "--widget-standalone" or "--widget-legacy-reparent") {
   if (PrivacyState.OpenDefault().IsLocked()) {
-    Console.Error.WriteLine("Todorbit is locked. Open the main app to unlock.");
+    Console.Error.WriteLine("TodoNavi is locked. Open the main app to unlock.");
     Environment.ExitCode = 2;
     return;
   }
@@ -184,7 +184,7 @@ if (args is ["--inspect-pid", var delayedPidText, "--delay-seconds", var delayTe
   return;
 }
 if (args.Length != 0) {
-  Console.Error.WriteLine("Usage: TodorbitWidget [--widget [--render-diagnostics] [--app-exe PATH] | --widget-command show|hide|toggle|quick-add|refresh|exit | --self-test | diagnostic options]");
+  Console.Error.WriteLine("Usage: TodoNaviWidget [--widget [--render-diagnostics] [--app-exe PATH] | --widget-command show|hide|toggle|quick-add|refresh|exit | --self-test | diagnostic options]");
   return;
 }
 

@@ -3,7 +3,8 @@ using Microsoft.Win32;
 internal static class StartupRegistration {
   private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
   private const string LegacyValueName = "Life Manager Widget";
-  private const string ValuePrefix = "Todorbit Widget ";
+  private const string ValuePrefix = "TodoNavi Widget ";
+  private const string PreviousValuePrefix = "Todorbit Widget ";
   private static string ValueName => ValuePrefix + AppDataPaths.ChannelSuffix;
 
   private static string Command() {
@@ -31,8 +32,10 @@ internal static class StartupRegistration {
         key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
       }
     }
+    key.DeleteValue(PreviousValuePrefix + AppDataPaths.ChannelSuffix, throwOnMissingValue: false);
     foreach (var name in key.GetValueNames()) {
-      if (!name.StartsWith(ValuePrefix, StringComparison.OrdinalIgnoreCase) ||
+      if (!(name.StartsWith(ValuePrefix, StringComparison.OrdinalIgnoreCase) ||
+          name.StartsWith(PreviousValuePrefix, StringComparison.OrdinalIgnoreCase)) ||
           name == ValueName || key.GetValue(name) is not string command) continue;
       var quoted = command.StartsWith('"') ? command.Split('"').ElementAtOrDefault(1) : null;
       if (quoted != null && !File.Exists(quoted)) {

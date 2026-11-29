@@ -113,17 +113,17 @@ void main() {
       }
       final firstProfile = ProfilePaths.activeDirectoryIn(
         root.path,
-        executablePath: '${first.path}${Platform.pathSeparator}Todorbit.exe',
+        executablePath: '${first.path}${Platform.pathSeparator}TodoNavi.exe',
       );
       final secondProfile = ProfilePaths.activeDirectoryIn(
         root.path,
-        executablePath: '${second.path}${Platform.pathSeparator}Todorbit.exe',
+        executablePath: '${second.path}${Platform.pathSeparator}TodoNavi.exe',
       );
       expect(firstProfile.path, isNot(secondProfile.path));
       expect(
         ProfilePaths.activeDirectoryIn(
           root.path,
-          executablePath: '${first.path}${Platform.pathSeparator}Todorbit.exe',
+          executablePath: '${first.path}${Platform.pathSeparator}TodoNavi.exe',
         ).path,
         firstProfile.path,
       );

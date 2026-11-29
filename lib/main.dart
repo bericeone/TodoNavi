@@ -320,8 +320,8 @@ class _MigrationApprovalAppState extends State<_MigrationApprovalApp> {
                 const SizedBox(height: 12),
                 Text(
                   tr(
-                    'This database uses schema ${widget.olderSchema}. Todorbit will create and verify a Before upgrade backup, then migrate it to schema ${AppDatabase.currentSchemaVersion}. If backup or migration fails, the workspace will not open. Your data will not be reset.',
-                    '当前数据库结构版本为 ${widget.olderSchema}。Todorbit 将先创建并校验一份「升级前」备份，再将其迁移至版本 ${AppDatabase.currentSchemaVersion}。若备份或迁移失败，工作区将不会打开，你的数据也不会被重置。',
+                    'This database uses schema ${widget.olderSchema}. TodoNavi will create and verify a Before upgrade backup, then migrate it to schema ${AppDatabase.currentSchemaVersion}. If backup or migration fails, the workspace will not open. Your data will not be reset.',
+                    '当前数据库结构版本为 ${widget.olderSchema}。TodoNavi 将先创建并校验一份「升级前」备份，再将其迁移至版本 ${AppDatabase.currentSchemaVersion}。若备份或迁移失败，工作区将不会打开，你的数据也不会被重置。',
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -416,8 +416,8 @@ class _StartupFailureAppState extends State<_StartupFailureApp> {
                         '数据库已打开，但无法应用恢复的个性化设置，主程序未启动。你的「恢复前」数据库与设置恢复文件仍然保留可用。',
                       )
                     : tr(
-                        'Todorbit could not prepare its database. The main app was not started. Review the error below before retrying.',
-                        'Todorbit 无法准备数据库，主程序未启动。请先查看下方错误信息后再重试。',
+                        'TodoNavi could not prepare its database. The main app was not started. Review the error below before retrying.',
+                        'TodoNavi 无法准备数据库，主程序未启动。请先查看下方错误信息后再重试。',
                       ),
               ),
               const SizedBox(height: 12),

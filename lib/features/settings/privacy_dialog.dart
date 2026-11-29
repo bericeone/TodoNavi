@@ -105,8 +105,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               const SizedBox(height: 16),
               SettingsHelperText(
                 tr(
-                  'Forgot your PIN? Close Todorbit, then use Settings > Data profile to locate privacy-settings.json and rename that file. This resets only app lock; your database remains intact. App lock protects the UI, not files accessible through your Windows account.',
-                  '忘记 PIN 码？请关闭 Todorbit，前往“设置 > 数据配置与存储位置”找到 privacy-settings.json 并重命名该文件。此操作仅重置应用锁，数据库内容完好无损。应用锁仅保护界面访问，不会加密您 Windows 账户下可直接访问的本地文件。',
+                  'Forgot your PIN? Close TodoNavi, then use Settings > Data profile to locate privacy-settings.json and rename that file. This resets only app lock; your database remains intact. App lock protects the UI, not files accessible through your Windows account.',
+                  '忘记 PIN 码？请关闭 TodoNavi，前往“设置 > 数据配置与存储位置”找到 privacy-settings.json 并重命名该文件。此操作仅重置应用锁，数据库内容完好无损。应用锁仅保护界面访问，不会加密您 Windows 账户下可直接访问的本地文件。',
                 ),
               ),
             ],
@@ -180,8 +180,8 @@ class _PrivacyDialogState extends ConsumerState<PrivacyDialog> {
             children: [
               SettingsHelperText(
                 tr(
-                  'App lock hides Todorbit content in the app and native widget. It does not encrypt the SQLite database or protect files from someone with access to your Windows account.',
-                  '应用锁可在主程序与桌面原生小组件中隐藏 Todorbit 内容，但不会加密 SQLite 数据库，也无法防止拥有当前 Windows 账户访问权限的人读取文件。',
+                  'App lock hides TodoNavi content in the app and native widget. It does not encrypt the SQLite database or protect files from someone with access to your Windows account.',
+                  '应用锁可在主程序与桌面原生小组件中隐藏 TodoNavi 内容，但不会加密 SQLite 数据库，也无法防止拥有当前 Windows 账户访问权限的人读取文件。',
                 ),
               ),
               const SizedBox(height: 12),

@@ -20,7 +20,7 @@ void main() {
     final directory = Directory.systemTemp.createTempSync(
       'life-notification-ui-',
     );
-    final widgetFile = File('${directory.path}/TodorbitWidget.exe');
+    final widgetFile = File('${directory.path}/TodoNaviWidget.exe');
     widgetFile.writeAsBytesSync(const []);
     final launched = <List<String>>[];
     final service = NativeWidgetService(

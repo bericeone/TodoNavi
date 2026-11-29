@@ -11,7 +11,7 @@ void main() {
   test('Update Channel opens in a narrow Windows window', () async {
     await Future<void>.delayed(const Duration(seconds: 4));
     await driver.waitFor(find.text('Settings'));
-    final executable = '${Directory.current.path}\\build\\windows\\x64\\runner\\Debug\\Todorbit.exe';
+    final executable = '${Directory.current.path}\\build\\windows\\x64\\runner\\Debug\\TodoNavi.exe';
     final script = '''
 Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr h, System.IntPtr after, int x, int y, int w, int hgt, uint flags);' -Name WindowApi -Namespace TodorbitTest
 \$app = Get-Process -Name Todorbit | Where-Object { \$_.Path -eq '$executable' } | Select-Object -First 1

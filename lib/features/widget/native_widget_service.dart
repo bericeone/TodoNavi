@@ -44,7 +44,7 @@ class NativeWidgetService {
 
   String get executablePath =>
       widgetExecutable ??
-      '${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}TodorbitWidget.exe';
+      '${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}TodoNaviWidget.exe';
 
   String get appExecutablePath => appExecutable ?? Platform.resolvedExecutable;
 
@@ -146,8 +146,8 @@ class NativeWidgetService {
     if (!File(executablePath).existsSync()) {
       throw UserFacingStateError(
         tr(
-          'Native widget companion was not found beside Todorbit: $executablePath',
-          '未在 Todorbit 同级目录找到原生小组件程序：$executablePath',
+          'Native widget companion was not found beside TodoNavi: $executablePath',
+          '未在 TodoNavi 同级目录找到原生小组件程序：$executablePath',
         ),
       );
     }

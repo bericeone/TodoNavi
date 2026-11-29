@@ -51,7 +51,7 @@
 - **Separate Planning & Execution**: Track scheduled dates and deadlines independently from actual focus timers and work sessions.
 - **Enhanced Calendar Views**: Day, week, and month views with single-bar multi-day spanning tasks, fixed events, work sessions, and previewable **Smart Reschedule**.
 - **Full Life Organization**: Categories, projects, subtasks, recurring rules, habits, goals & milestones, reports, saved searches, archive & recoverable Trash.
-- **Native Windows Desktop Widget**: Companion `.NET 10` widget (`TodorbitWidget.exe`) for Quick Add, editing, completion, and calendar overview—runs independently even when the main window is closed.
+- **Native Windows Desktop Widget**: Companion `.NET 10` widget (`TodoNaviWidget.exe`) for Quick Add, editing, completion, and calendar overview—runs independently even when the main window is closed.
 - **Local Data Ownership**: SQLite local storage, managed backups, reviewed restore, and SQLite/JSON import & export.
 
 ---
@@ -61,7 +61,7 @@
 ### Prerequisites
 - **Flutter SDK** (Windows desktop enabled, tested on Flutter 3.50+)
 - **Visual Studio 2022** with *Desktop development with C++* workload
-- **.NET 10 SDK** (for building the native `TodorbitWidget.exe` companion)
+- **.NET 10 SDK** (for building the native `TodoNaviWidget.exe` companion)
 - **Windows Developer Mode** enabled (required by Flutter plugin symlinks)
 
 ### Commands
@@ -73,7 +73,7 @@ flutter test
 ./tools/build-windows-release.ps1
 ```
 
-The standalone Release bundle is emitted to `build\windows\x64\runner\Release`. Keep the entire folder together (`Todorbit.exe`, `TodorbitWidget.exe`, DLLs, `data/`, and `LICENSE`).
+The standalone Release bundle is emitted to `build\windows\x64\runner\Release`. Keep the entire folder together (`TodoNavi.exe`, `TodoNaviWidget.exe`, DLLs, `data/`, and `LICENSE`).
 
 ---
 

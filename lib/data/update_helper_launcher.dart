@@ -46,7 +46,7 @@ Future<void> startUpdateHelper({
     if (DateTime.now().isAfter(deadline)) {
       process.kill();
       throw StateError(
-        'Update helper did not become ready. Todorbit is still running.',
+        'Update helper did not become ready. TodoNavi is still running.',
       );
     }
     await Future<void>.delayed(const Duration(milliseconds: 100));

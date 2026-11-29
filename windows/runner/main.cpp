@@ -90,7 +90,7 @@ bool LaunchNativeWidgetCompanion() {
     return false;
   }
   const std::wstring directory = app_path.substr(0, separator);
-  const std::wstring widget_path = directory + L"\\TodorbitWidget.exe";
+  const std::wstring widget_path = directory + L"\\TodoNaviWidget.exe";
   const DWORD widget_attributes = ::GetFileAttributesW(widget_path.c_str());
   if (widget_attributes == INVALID_FILE_ATTRIBUTES ||
       (widget_attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
@@ -160,9 +160,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (!launched) {
       ::MessageBoxW(nullptr,
                     L"The packaged native widget could not be started. "
-                    L"Rebuild or reinstall Todorbit so "
-                    L"TodorbitWidget.exe is beside Todorbit.exe.",
-                    L"Todorbit widget", MB_OK | MB_ICONERROR);
+                    L"Rebuild or reinstall TodoNavi so "
+                    L"TodoNaviWidget.exe is beside TodoNavi.exe.",
+                    L"TodoNavi widget", MB_OK | MB_ICONERROR);
     }
     ::OleUninitialize();
     return launched ? EXIT_SUCCESS : EXIT_FAILURE;

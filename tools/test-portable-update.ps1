@@ -6,10 +6,10 @@ if ($versionText -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)') {
   throw 'Could not read application version.'
 }
 $version = $Matches[1]
-if (-not $Package) { $Package = "release\Todorbit-$version-win-x64-portable.zip" }
+if (-not $Package) { $Package = "release\TodoNavi-$version-win-x64-portable.zip" }
 $zip = (Resolve-Path -LiteralPath $Package).Path
 $script = (Resolve-Path -LiteralPath 'tools\update-helper.ps1').Path
-$root = Join-Path $env:TEMP ('todorbit-portable-update-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path $env:TEMP ('todonavi-portable-update-' + [guid]::NewGuid().ToString('N'))
 $roaming = Join-Path $root 'Roaming'
 $local = Join-Path $root 'Local'
 $initial = Join-Path $root 'Initial'
@@ -35,17 +35,17 @@ function Start-Isolated([string]$file, [string]$arguments) {
 try {
   Expand-Archive -LiteralPath $zip -DestinationPath $initial
   Expand-Archive -LiteralPath $zip -DestinationPath $next
-  $target = Join-Path $initial 'Todorbit'
-  $stage = Join-Path $initial 'Staged-Todorbit'
+  $target = Join-Path $initial 'TodoNavi'
+  $stage = Join-Path $initial 'Staged-TodoNavi'
   $safeRoot = [IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
-  foreach ($movePath in @((Join-Path $next 'Todorbit'), $stage)) {
+  foreach ($movePath in @((Join-Path $next 'TodoNavi'), $stage)) {
     if (-not [IO.Path]::GetFullPath($movePath).StartsWith(
         $safeRoot, [StringComparison]::OrdinalIgnoreCase)) {
       throw "Move path escaped temporary directory: $movePath"
     }
   }
-  Move-Item -LiteralPath (Join-Path $next 'Todorbit') -Destination $stage
-  $binary = Join-Path $target 'Todorbit.exe'
+  Move-Item -LiteralPath (Join-Path $next 'TodoNavi') -Destination $stage
+  $binary = Join-Path $target 'TodoNavi.exe'
   $normalized = [IO.Path]::GetFullPath($target).ToLowerInvariant()
   $hasher = [Security.Cryptography.SHA256]::Create()
   try { $bytes = $hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($normalized)) }
@@ -86,11 +86,11 @@ db.close()
   Set-Content -LiteralPath $seedTaskFile -Value $seedTask -Encoding utf8
   & python $seedTaskFile $database
   if ($LASTEXITCODE -ne 0) { throw 'Could not seed disposable task.' }
-  $widgetBinary = Join-Path $target 'TodorbitWidget.exe'
+  $widgetBinary = Join-Path $target 'TodoNaviWidget.exe'
   $widgetProcess = Start-Isolated $widgetBinary "--widget --app-exe $binary"
   Start-Sleep -Seconds 1
   if ($widgetProcess.HasExited -and $widgetProcess.ExitCode -ne 0) { throw 'The disposable widget command failed.' }
-  $companions = @(Get-Process -Name TodorbitWidget -ErrorAction SilentlyContinue | Where-Object {
+  $companions = @(Get-Process -Name TodoNaviWidget -ErrorAction SilentlyContinue | Where-Object {
     try { $_.Path -and [IO.Path]::GetFullPath($_.Path) -ieq $widgetBinary } catch { $false }
   })
   if ($companions.Count -ne 1) { throw "Expected one companion after main startup and repeated launch; found $($companions.Count)." }
@@ -157,7 +157,7 @@ sys.exit(0 if task == 1 and integrity == 'ok' else 1)
   Set-Content -LiteralPath $verifyTaskFile -Value $verifyTask -Encoding utf8
   & python $verifyTaskFile $database
   if ($LASTEXITCODE -ne 0) { throw 'The disposable task or SQLite integrity did not survive.' }
-  $running = @(Get-Process -Name Todorbit -ErrorAction SilentlyContinue | Where-Object {
+  $running = @(Get-Process -Name TodoNavi -ErrorAction SilentlyContinue | Where-Object {
     try { $_.Path -and [IO.Path]::GetFullPath($_.Path) -ieq $binary } catch { $false }
   })
   if ($running.Count -ne 1) { throw "Expected one restarted app; found $($running.Count)." }
@@ -173,7 +173,7 @@ sys.exit(0 if task == 1 and integrity == 'ok' else 1)
   if ($app -and -not $app.HasExited) { $app.Kill() }
   if ($widgetProcess -and -not $widgetProcess.HasExited) { $widgetProcess.Kill() }
   if (Test-Path -LiteralPath $initial) {
-    Get-Process -Name Todorbit,TodorbitWidget -ErrorAction SilentlyContinue | Where-Object {
+    Get-Process -Name TodoNavi,TodoNaviWidget -ErrorAction SilentlyContinue | Where-Object {
       try { $_.Path -and $_.Path.StartsWith($initial + '\', [StringComparison]::OrdinalIgnoreCase) } catch { $false }
     } | Stop-Process -Force
   }

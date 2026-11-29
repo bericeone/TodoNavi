@@ -47,8 +47,8 @@ String _backupFailureMessage(Object failure, String en, String zh) {
     'Import file is missing' => tr('The import file is missing.', '找不到导入文件。'),
     'Choose a .sqlite filename' =>
       tr('Choose a .sqlite filename.', '请选择扩展名为 .sqlite 的文件。'),
-    'Snapshot is not a Todorbit database' =>
-      tr('This backup is not a Todorbit database.', '此备份不是 Todorbit 数据库。'),
+    'Snapshot is not a TodoNavi database' =>
+      tr('This backup is not a TodoNavi database.', '此备份不是 TodoNavi 数据库。'),
     'A restore is already scheduled. Cancel it first.' =>
       tr('Cancel the existing scheduled restore first.', '请先取消已安排的恢复。'),
     'Backup changed. Reload the list.' =>
@@ -213,11 +213,11 @@ class _BackupDialogState extends State<BackupDialog> {
           tr(
             '${importedFrom == null ? 'Stored backup' : 'Imported backup'} from ${_date(dialogContext, record.createdAt)}.\n\n'
                 '${backupSummaryLabel(summary)}.\n\n'
-                'When you next start Todorbit, this backup replaces your current tasks, events, and other database records. It does not merge them. Todorbit first saves your current database as a Before Restore backup so you can recover it.\n\n'
+                'When you next start TodoNavi, this backup replaces your current tasks, events, and other database records. It does not merge them. TodoNavi first saves your current database as a Before Restore backup so you can recover it.\n\n'
                 'Changes made since this backup will no longer appear in the active database.',
             '${importedFrom == null ? '已保存的备份' : '导入的备份'}（创建时间：${_date(dialogContext, record.createdAt)}）。\n\n'
                 '${backupSummaryLabel(summary)}。\n\n'
-                '下次启动 Todorbit 时，此备份将替换您当前的任务、日程及其他所有数据库记录，不会进行合并。Todorbit 会先将当前数据库自动保存为一份“恢复前”备份，以便随时找回。\n\n'
+                '下次启动 TodoNavi 时，此备份将替换您当前的任务、日程及其他所有数据库记录，不会进行合并。TodoNavi 会先将当前数据库自动保存为一份“恢复前”备份，以便随时找回。\n\n'
                 '在此备份之后所做的更改将不再显示在当前数据库中。',
           ),
         ),
@@ -337,8 +337,8 @@ class _BackupDialogState extends State<BackupDialog> {
             ),
             Text(
               tr(
-                'Restoring replaces the current database after you close and reopen Todorbit.',
-                '恢复操作将在您关闭并重新打开 Todorbit 后替换当前数据库。',
+                'Restoring replaces the current database after you close and reopen TodoNavi.',
+                '恢复操作将在您关闭并重新打开 TodoNavi 后替换当前数据库。',
               ),
             ),
             const SizedBox(height: 8),
@@ -388,8 +388,8 @@ class _BackupDialogState extends State<BackupDialog> {
                       ),
                       Text(
                         tr(
-                          'Close Todorbit and its widget, then reopen Todorbit to apply the backup. Your current database will first be saved as a Before Restore backup. This restore has not happened yet.',
-                          '请关闭 Todorbit 及其桌面小组件，然后重新打开 Todorbit 以应用该备份。当前数据库会先保存为一份“恢复前”备份。目前恢复尚未执行。',
+                          'Close TodoNavi and its widget, then reopen TodoNavi to apply the backup. Your current database will first be saved as a Before Restore backup. This restore has not happened yet.',
+                          '请关闭 TodoNavi 及其桌面小组件，然后重新打开 TodoNavi 以应用该备份。当前数据库会先保存为一份“恢复前”备份。目前恢复尚未执行。',
                         ),
                       ),
                       TextButton(

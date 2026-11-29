@@ -95,7 +95,7 @@ BEGIN
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "TodoNavi" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Hussam Alkhatib." "\0"
-            VALUE "OriginalFilename", "Todorbit.exe" "\0"
+            VALUE "OriginalFilename", "TodoNavi.exe" "\0"
             VALUE "ProductName", "TodoNavi" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

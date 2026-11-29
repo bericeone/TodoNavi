@@ -51,10 +51,12 @@ class EventEditor extends ConsumerStatefulWidget {
     super.key,
     this.event,
     required this.initialDay,
+    this.initialTime,
     required this.onClose,
   });
   final FixedEvent? event;
   final DateTime initialDay;
+  final TimeOfDay? initialTime;
   final VoidCallback onClose;
 
   @override
@@ -123,8 +125,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
           widget.initialDay.year,
           widget.initialDay.month,
           widget.initialDay.day,
-          widget.initialDay.hour == 0 ? 9 : widget.initialDay.hour,
-          widget.initialDay.minute,
+          widget.initialTime?.hour ??
+              (widget.initialDay.hour == 0 ? 9 : widget.initialDay.hour),
+          widget.initialTime?.minute ?? widget.initialDay.minute,
         );
     end = widget.event?.endsAt.toLocal() ?? start.add(const Duration(hours: 1));
   }
@@ -1004,8 +1007,8 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                   helperText:
                       Platform.isWindows && NativeWidgetService().isAvailable
                       ? tr(
-                          'Delivered by the Todorbit tray companion while it runs.',
-                          '由运行中的 Todorbit 托盘助手发送提醒。',
+                          'Delivered by the TodoNavi tray companion while it runs.',
+                          '由运行中的 TodoNavi 托盘助手发送提醒。',
                         )
                       : tr(
                           'Requires the packaged Windows tray companion.',

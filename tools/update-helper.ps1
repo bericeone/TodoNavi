@@ -38,8 +38,8 @@ try {
       $actualDigest -ine $Digest) {
     throw 'The staged package changed after verification.'
   }
-  if (-not (Test-Path -LiteralPath (Join-Path $targetPath 'Todorbit.exe') -PathType Leaf)) {
-    throw 'The current Todorbit installation is missing.'
+  if (-not (Test-Path -LiteralPath (Join-Path $targetPath 'TodoNavi.exe') -PathType Leaf)) {
+    throw 'The current TodoNavi installation is missing.'
   }
   if ($Mode -eq 'installed') {
     if ([IO.Path]::GetExtension($packagePath) -ine '.exe') {
@@ -48,17 +48,17 @@ try {
     $registration = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C3E7B4A-17A4-42D7-8C45-EBB4C79B6941}_is1' -ErrorAction SilentlyContinue
     if (-not $registration -or
         [IO.Path]::GetFullPath($registration.InstallLocation).TrimEnd('\') -ine $targetPath) {
-      throw 'This copy is not the registered Todorbit installation. The existing installation was left in place.'
+      throw 'This copy is not the registered TodoNavi installation. The existing installation was left in place.'
     }
   }
-  $appPath = Join-Path $targetPath 'Todorbit.exe'
+  $appPath = Join-Path $targetPath 'TodoNavi.exe'
   $updateMutex = [System.Threading.Mutex]::new($false, 'Local\TodorbitUpdateHandoff')
   $ownsUpdateMutex = $updateMutex.WaitOne(0)
   if (-not $ownsUpdateMutex) {
-    throw 'Another Todorbit update is already running. Wait for it to finish, then retry.'
+    throw 'Another TodoNavi update is already running. Wait for it to finish, then retry.'
   }
   for ($attempt = 0; $attempt -lt 20; $attempt++) {
-    $otherApps = @(Get-Process -Name Todorbit -ErrorAction SilentlyContinue | Where-Object {
+    $otherApps = @(Get-Process -Name TodoNavi -ErrorAction SilentlyContinue | Where-Object {
       try {
         $_.Id -ne $ParentPid -and $_.Path -and
           [IO.Path]::GetFullPath($_.Path) -ieq $appPath
@@ -69,7 +69,7 @@ try {
   }
   if ($otherApps.Count -gt 0) {
     $ids = ($otherApps | ForEach-Object { $_.Id }) -join ', '
-    throw "Another Todorbit process is using this installation (PID $ids). Close it and retry."
+    throw "Another TodoNavi process is using this installation (PID $ids). Close it and retry."
   }
   # The app must observe this file before closing. Without the handshake a
   # failed PowerShell startup leaves no visible explanation or recovery path.
@@ -79,7 +79,7 @@ try {
     $oldProcess | Wait-Process -Timeout 90
   }
   for ($attempt = 0; $attempt -lt 20; $attempt++) {
-    $apps = @(Get-Process -Name Todorbit -ErrorAction SilentlyContinue | Where-Object {
+    $apps = @(Get-Process -Name TodoNavi -ErrorAction SilentlyContinue | Where-Object {
       try { $_.Path -and [IO.Path]::GetFullPath($_.Path) -ieq $appPath } catch { $false }
     })
     if ($apps.Count -eq 0) { break }
@@ -87,15 +87,15 @@ try {
   }
   if ($apps.Count -gt 0) {
     $ids = ($apps | ForEach-Object { $_.Id }) -join ', '
-    throw "A Todorbit process started during the update handoff (PID $ids). Close it and retry."
+    throw "A TodoNavi process started during the update handoff (PID $ids). Close it and retry."
   }
   $handedOff = $true
   # The widget is a separate process and can keep files in the bundle locked
   # after its IPC exit command has returned.
-  $widgetPath = Join-Path $targetPath 'TodorbitWidget.exe'
+  $widgetPath = Join-Path $targetPath 'TodoNaviWidget.exe'
   $widgetDeadline = (Get-Date).AddSeconds(15)
   do {
-    $widgets = @(Get-Process -Name TodorbitWidget -ErrorAction SilentlyContinue | Where-Object {
+    $widgets = @(Get-Process -Name TodoNaviWidget -ErrorAction SilentlyContinue | Where-Object {
       try { $_.Path -and [IO.Path]::GetFullPath($_.Path) -ieq $widgetPath } catch { $false }
     })
     if ($widgets.Count -eq 0) { break }
@@ -124,11 +124,11 @@ try {
     $parent = [IO.Path]::GetDirectoryName($targetPath)
     if ([IO.Path]::GetDirectoryName($stagePath) -ine $parent -or
         $stagePath -ieq $targetPath -or
-        -not (Test-Path -LiteralPath (Join-Path $stagePath 'Todorbit.exe') -PathType Leaf) -or
+        -not (Test-Path -LiteralPath (Join-Path $stagePath 'TodoNavi.exe') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $stagePath 'PORTABLE-MODE') -PathType Leaf)) {
       throw 'The staged portable folder is invalid.'
     }
-    $rollback = Join-Path $parent ('.todorbit-rollback-' + [guid]::NewGuid().ToString('N'))
+    $rollback = Join-Path $parent ('.todonavi-rollback-' + [guid]::NewGuid().ToString('N'))
     Move-Item -LiteralPath $targetPath -Destination $rollback
     try {
       Move-Item -LiteralPath $stagePath -Destination $targetPath
@@ -138,38 +138,38 @@ try {
     }
   }
   try {
-    $installedVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $targetPath 'Todorbit.exe')).ProductVersion
+    $installedVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $targetPath 'TodoNavi.exe')).ProductVersion
     if ($installedVersion -ne $ExpectedVersion -and
         -not $installedVersion.StartsWith($ExpectedVersion + '+')) {
       throw "Installed version $installedVersion does not match expected $ExpectedVersion."
     }
-    $started = Start-Process -FilePath (Join-Path $targetPath 'Todorbit.exe') -ArgumentList '--update-restart' -WorkingDirectory $targetPath -PassThru
+    $started = Start-Process -FilePath (Join-Path $targetPath 'TodoNavi.exe') -ArgumentList '--update-restart' -WorkingDirectory $targetPath -PassThru
     Start-Sleep -Seconds 3
     $started.Refresh()
     if ($started.HasExited) {
-      throw "Updated Todorbit exited immediately (code $($started.ExitCode))."
+      throw "Updated TodoNavi exited immediately (code $($started.ExitCode))."
     }
   } catch {
     if ($Mode -eq 'portable' -and $rollback -and
         (Test-Path -LiteralPath $rollback -PathType Container)) {
-      $failed = Join-Path ([IO.Path]::GetDirectoryName($targetPath)) ('.todorbit-failed-' + [guid]::NewGuid().ToString('N'))
+      $failed = Join-Path ([IO.Path]::GetDirectoryName($targetPath)) ('.todonavi-failed-' + [guid]::NewGuid().ToString('N'))
       Move-Item -LiteralPath $targetPath -Destination $failed
       Move-Item -LiteralPath $rollback -Destination $targetPath
     }
     throw
   }
-  Set-Content -LiteralPath $status -Value "Update installed: $installedVersion. Todorbit restart requested."
+  Set-Content -LiteralPath $status -Value "Update installed: $installedVersion. TodoNavi restart requested."
 } catch {
   $failureMessage = $_.Exception.Message
   Set-Content -LiteralPath $status -Value ('Update failed: ' + $failureMessage)
   if ($targetPath -and
-      (Test-Path -LiteralPath (Join-Path $targetPath 'Todorbit.exe') -PathType Leaf)) {
+      (Test-Path -LiteralPath (Join-Path $targetPath 'TodoNavi.exe') -PathType Leaf)) {
     try {
-      $running = @(Get-Process -Name Todorbit -ErrorAction SilentlyContinue | Where-Object {
-        try { $_.Path -and [IO.Path]::GetFullPath($_.Path) -ieq (Join-Path $targetPath 'Todorbit.exe') } catch { $false }
+      $running = @(Get-Process -Name TodoNavi -ErrorAction SilentlyContinue | Where-Object {
+        try { $_.Path -and [IO.Path]::GetFullPath($_.Path) -ieq (Join-Path $targetPath 'TodoNavi.exe') } catch { $false }
       })
       if ($running.Count -eq 0) {
-        Start-Process -FilePath (Join-Path $targetPath 'Todorbit.exe') -ArgumentList '--update-restart' -WorkingDirectory $targetPath | Out-Null
+        Start-Process -FilePath (Join-Path $targetPath 'TodoNavi.exe') -ArgumentList '--update-restart' -WorkingDirectory $targetPath | Out-Null
       }
     } catch {}
   }
@@ -178,10 +178,10 @@ try {
       Add-Type -AssemblyName System.Windows.Forms
       [System.Windows.Forms.MessageBox]::Show(
         "Update failed: $failureMessage`r`n`r`n" +
-        'Todorbit attempted to reopen the available installation. ' +
-        'Open Settings > Software Updates to retry. If Todorbit does not open, ' +
+        'TodoNavi attempted to reopen the available installation. ' +
+        'Open Settings > Software Updates to retry. If TodoNavi does not open, ' +
         'run a verified installer manually and keep the profile data untouched.',
-        'Todorbit update failed',
+        'TodoNavi update failed',
         [System.Windows.Forms.MessageBoxButtons]::OK,
         [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
     } catch {}

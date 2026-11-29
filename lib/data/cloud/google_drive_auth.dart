@@ -84,13 +84,13 @@ class LoopbackGoogleAuthorization implements GoogleAuthorizationFlow {
           request.uri.queryParameters['state'] != expectedState) {
         request.response.statusCode = HttpStatus.badRequest;
         request.response.write(
-          tr('Invalid sign-in response. Return to Todorbit.', '登录响应无效，请返回 Todorbit。'),
+          tr('Invalid sign-in response. Return to TodoNavi.', '登录响应无效，请返回 TodoNavi。'),
         );
       } else {
         request.response.write(
           tr(
-            'You can close this tab and return to Todorbit.',
-            '现在可以关闭此标签页并返回 Todorbit。',
+            'You can close this tab and return to TodoNavi.',
+            '现在可以关闭此标签页并返回 TodoNavi。',
           ),
         );
         if (!result.isCompleted) result.complete(request.uri.queryParameters);
@@ -310,8 +310,8 @@ class GoogleDriveAuth {
         /* Keep the fixed HTTP status diagnostic. */
       }
       throw CloudFailure(
-        'Google authorization failed ($reason). Reconnect Google Drive. If this continues, contact the Todorbit publisher.',
-        'Google 授权失败（$reason）。请重新连接 Google Drive。如仍失败，请联系 Todorbit 发布者。',
+        'Google authorization failed ($reason). Reconnect Google Drive. If this continues, contact the TodoNavi publisher.',
+        'Google 授权失败（$reason）。请重新连接 Google Drive。如仍失败，请联系 TodoNavi 发布者。',
       );
     }
     final data = jsonDecode(response.body) as Map<String, dynamic>;

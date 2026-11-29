@@ -279,7 +279,7 @@ class SoftwareUpdateService {
       HttpHeaders.acceptHeader,
       'application/vnd.github+json',
     );
-    request.headers.set(HttpHeaders.userAgentHeader, 'Todorbit-Update-Checker');
+    request.headers.set(HttpHeaders.userAgentHeader, 'TodoNavi-Update-Checker');
     request.headers.set('X-GitHub-Api-Version', '2022-11-28');
     final response = await request.close().timeout(const Duration(seconds: 15));
     if (response.statusCode == 403 || response.statusCode == 429) {
@@ -323,7 +323,7 @@ class SoftwareUpdateService {
         request.followRedirects = false;
         request.headers.set(
           HttpHeaders.userAgentHeader,
-          'Todorbit-Update-Checker',
+          'TodoNavi-Update-Checker',
         );
         response = await request.close().timeout(const Duration(seconds: 20));
         if (response.isRedirect) {

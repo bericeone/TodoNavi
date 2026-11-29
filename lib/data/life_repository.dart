@@ -464,7 +464,31 @@ class LifeRepository {
     return (await sessions()).firstWhere((session) => session.id == id);
   }
 
-  Future<void> updateSession(WorkSession previous, SessionDraft draft) async {
+  Future<void> moveCalendarSession(WorkSession session, DateTime startsAt) async {
+    if (session.outcome != SessionOutcome.upcoming ||
+        session.actualStartedAt != null) {
+      throw StateError('Choose an unstarted work session');
+    }
+    if (startsAt.isAtSameMomentAs(session.startsAt)) return;
+    await _updateSession(
+      session,
+      SessionDraft(
+        taskId: session.taskId,
+        startsAt: startsAt,
+        endsAt: startsAt.add(session.endsAt.difference(session.startsAt)),
+      ),
+      requireUnstarted: true,
+    );
+  }
+
+  Future<void> updateSession(WorkSession previous, SessionDraft draft) =>
+      _updateSession(previous, draft);
+
+  Future<void> _updateSession(
+    WorkSession previous,
+    SessionDraft draft, {
+    bool requireUnstarted = false,
+  }) async {
     _validateSession(draft);
     final now = DateTime.now().toUtc().toIso8601String();
     final actualStart =
@@ -475,6 +499,7 @@ class LifeRepository {
         '''
       UPDATE work_sessions SET task_id=?,starts_at=?,ends_at=?,outcome=?,actual_started_at=?,updated_at=?
       WHERE id=? AND updated_at=? AND deleted_at IS NULL
+      ${requireUnstarted ? "AND outcome='upcoming' AND actual_started_at IS NULL" : ''}
     ''',
         variables: [
           Variable.withString(draft.taskId),

@@ -65,6 +65,7 @@ void main() {
                   widgetExecutable: 'unavailable.exe',
                 ),
                 preferenceStore: store,
+                updateService: FixtureUpdateService(),
               ),
             ),
           ),
@@ -79,6 +80,42 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect((await store.load()).automaticChecks, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TodoNavi withholds upstream updates in production', (
+    tester,
+  ) async {
+    final store = MemoryUpdateStore()
+      ..value = const UpdatePreferences(automaticChecks: true);
+    const channel = MethodChannel('life_manager/window_theme');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => '1.0.5+6');
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: SoftwareUpdatesPage(
+              nativeWidget: NativeWidgetService(),
+              preferenceStore: store,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1.0.5+6'), findsOneWidget);
+    expect(
+      find.text('Software updates are disabled for this build.'),
+      findsOneWidget,
+    );
+    expect(find.text('Check for Updates'), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
   });
 
   testWidgets(
@@ -133,6 +170,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Check for Updates'));
       await tester.pumpAndSettle();
+      expect(find.text('TodoNavi v1.0.7'), findsOneWidget);
       expect(find.text('Download update'), findsOneWidget);
       expect(find.byType(MarkdownBody), findsNothing);
       expect(find.text('Verification limits'), findsNothing);

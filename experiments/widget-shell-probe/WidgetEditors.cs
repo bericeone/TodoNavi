@@ -19,7 +19,7 @@ internal sealed class InlineQuickAddForm : Form {
     if(WidgetEditorStyle.Contrast(ink,background)<4.5) ink = WidgetEditorStyle.Contrast(Color.Black,background)>WidgetEditorStyle.Contrast(Color.White,background)?Color.Black:Color.White;
     this.palette = palette;
     this.submit = submit;
-    Text = WidgetLoc.Tr("Quick Add - Todorbit", "快速添加 - Todorbit");
+    Text = WidgetLoc.Tr("Quick Add - TodoNavi", "快速添加 - TodoNavi");
     FormBorderStyle = FormBorderStyle.None;
     StartPosition = FormStartPosition.Manual;
     ShowInTaskbar = false;

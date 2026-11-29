@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'navi_flight_particles.dart';
 import 'navi_stage.dart';
 
 /// Lifelike animated Navi fairy avatar powered by the HD fairy sprite
@@ -276,30 +277,12 @@ class _NaviAuraPainter extends CustomPainter {
       oldDelegate.isDark != isDark;
 }
 
-class _TrailMote {
-  _TrailMote({
-    required this.x,
-    required this.y,
-    required this.z,
-    required this.bornAt,
-    required this.size,
-    required this.pink,
-  });
-
-  final double x;
-  final double y;
-  final double z;
-  final double bornAt;
-  final double size;
-  final bool pink;
-}
-
 /// Wraps [child] (such as the floating AI composer) so an animated HD Navi
 /// organically flies around it in simulated 3D space:
 /// - Smoothly mirrors horizontally (`scaleX` + banking tilt) to match left/right flight direction.
 /// - Splits rendering into a BACK layer (`z < 0`, occluded behind [child]) and a
 ///   FRONT layer (`z >= 0`, soaring in front of [child]) with perspective scaling
-///   and a trailing pastel fairy-dust ribbon.
+///   and a trail of blue-white flight particles.
 /// - Fully non-interactive (`IgnorePointer`) so typing & clicking [child] are never blocked.
 class NaviOrbitStage extends StatefulWidget {
   const NaviOrbitStage({
@@ -331,8 +314,9 @@ class _NaviOrbitStageState extends State<NaviOrbitStage>
   // flattens like paper during turnarounds.
   double _facingSign = 1.0;
   double _turnFlashAt = -10.0;
-  double _lastTrailAt = -1;
-  final List<_TrailMote> _trail = [];
+  final _trail = NaviFlightTrail();
+  final _lightTrailRenderer = NaviFlightParticleRenderer(isDark: false);
+  final _darkTrailRenderer = NaviFlightParticleRenderer(isDark: true);
 
   late final double _seedA;
   late final double _seedB;
@@ -503,24 +487,14 @@ class _NaviOrbitStageState extends State<NaviOrbitStage>
         final bankTilt = (vx * 0.10 + vy * 0.05).clamp(-0.20, 0.20);
         final shimmer = 0.5 + 0.5 * math.sin(_elapsed * 5.2);
 
-        // Emit sparkling fairy dust along the 3D trajectory.
-        if (_elapsed - _lastTrailAt > (widget.active ? 0.055 : 0.095)) {
-          _lastTrailAt = _elapsed;
-          _trail.add(
-            _TrailMote(
-              x: offsetX,
-              y: offsetY + 6,
-              z: p.nz,
-              bornAt: _elapsed,
-              size: (widget.active ? 5.2 : 4.2) * depthScale,
-              pink: _trail.length.isEven,
-            ),
-          );
-          if (_trail.length > 14) {
-            _trail.removeAt(0);
-          }
-        }
-        _trail.removeWhere((m) => _elapsed - m.bornAt > 0.95);
+        final isBehind = p.nz < 0;
+        _trail.update(
+          position: Offset(offsetX, offsetY),
+          size: widget.naviBaseSize * depthScale,
+          now: _elapsed,
+          emitting: true,
+          behindComposer: isBehind,
+        );
 
         Widget buildNaviSprite() {
           final size = widget.naviBaseSize * depthScale;
@@ -599,23 +573,27 @@ class _NaviOrbitStageState extends State<NaviOrbitStage>
           );
         }
 
-        final backMotes = _trail.where((m) => m.z < 0).toList();
-        final frontMotes = _trail.where((m) => m.z >= 0).toList();
-        final isBehind = p.nz < 0;
+        final backParticles = _trail.particles
+            .where((particle) => particle.behindComposer)
+            .toList();
+        final frontParticles = _trail.particles
+            .where((particle) => !particle.behindComposer)
+            .toList();
+        final trailRenderer = isDark ? _darkTrailRenderer : _lightTrailRenderer;
 
         return Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
             // BACK LAYER (z < 0): occluded behind the floating composer!
-            if (backMotes.isNotEmpty)
+            if (backParticles.isNotEmpty)
               Positioned.fill(
                 child: IgnorePointer(
                   child: CustomPaint(
                     painter: _OrbitTrailPainter(
-                      motes: backMotes,
+                      particles: backParticles,
                       now: _elapsed,
-                      isDark: isDark,
+                      renderer: trailRenderer,
                     ),
                   ),
                 ),
@@ -625,15 +603,15 @@ class _NaviOrbitStageState extends State<NaviOrbitStage>
             // CENTER LAYER (z = 0): the actual floating chat box / composer.
             widget.child,
 
-            // FRONT LAYER (z >= 0): Navi & motes soaring in front of the chat box!
-            if (frontMotes.isNotEmpty)
+            // FRONT LAYER (z >= 0): Navi and particles in front of the composer.
+            if (frontParticles.isNotEmpty)
               Positioned.fill(
                 child: IgnorePointer(
                   child: CustomPaint(
                     painter: _OrbitTrailPainter(
-                      motes: frontMotes,
+                      particles: frontParticles,
                       now: _elapsed,
-                      isDark: isDark,
+                      renderer: trailRenderer,
                     ),
                   ),
                 ),
@@ -648,40 +626,20 @@ class _NaviOrbitStageState extends State<NaviOrbitStage>
 
 class _OrbitTrailPainter extends CustomPainter {
   const _OrbitTrailPainter({
-    required this.motes,
+    required this.particles,
     required this.now,
-    required this.isDark,
+    required this.renderer,
   });
 
-  final List<_TrailMote> motes;
+  final List<NaviFlightParticle> particles;
   final double now;
-  final bool isDark;
+  final NaviFlightParticleRenderer renderer;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    for (final mote in motes) {
-      final age = (now - mote.bornAt).clamp(0.0, 0.95);
-      final life = (1.0 - age / 0.95).clamp(0.0, 1.0);
-      if (life <= 0.02) continue;
-      final center = Offset(cx + mote.x, cy + mote.y + age * 10);
-      final color = mote.pink
-          ? (isDark ? const Color(0xFFF5D0FE) : const Color(0xFFA855F7))
-          : (isDark ? const Color(0xFFBAE6FD) : const Color(0xFF3B82F6));
-      final r = mote.size * (0.4 + 0.6 * life);
-      canvas.drawCircle(
-        center,
-        r * 1.4,
-        Paint()
-          ..color = color.withValues(alpha: life * 0.42)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r),
-      );
-      canvas.drawCircle(
-        center,
-        r * 0.55,
-        Paint()..color = color.withValues(alpha: life * 0.85),
-      );
+    final center = size.center(Offset.zero);
+    for (final particle in particles) {
+      renderer.paint(canvas, particle, center + particle.origin, now);
     }
   }
 

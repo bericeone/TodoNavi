@@ -66,10 +66,15 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
   bool _installing = false;
   bool _detailsExpanded = false;
 
+  bool get _updatesEnabled =>
+      !SoftwareUpdateService.forkUpdatesDisabled || widget.updateService != null;
+
   @override
   void initState() {
     super.initState();
-    _store = widget.preferenceStore ?? UpdatePreferenceStore.forActiveProfile();
+    if (_updatesEnabled) {
+      _store = widget.preferenceStore ?? UpdatePreferenceStore.forActiveProfile();
+    }
     _initialize();
   }
 
@@ -79,6 +84,10 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
           ? await const MethodChannel('life_manager/window_theme')
                 .invokeMethod<String>('getVersion')
           : null;
+      if (!_updatesEnabled) {
+        if (mounted) setState(() => _version = version ?? 'Unknown');
+        return;
+      }
       final preferences = await _store.load();
       final portable = File(
         path.join(
@@ -154,7 +163,8 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
   }
 
   Future<void> _check() async {
-    if (_status == UpdateStatus.checking ||
+    if (!_updatesEnabled ||
+        _status == UpdateStatus.checking ||
         _status == UpdateStatus.downloading ||
         _version == 'Loading…') {
       return;
@@ -245,14 +255,14 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(tr('Install Todorbit ${release.tag}?', '安装 Todorbit ${release.tag}？')),
+        title: Text(tr('Install TodoNavi ${release.tag}?', '安装 TodoNavi ${release.tag}？')),
         content: Text(
           tr(
             'The package matches the SHA-256 digest published by GitHub, but '
-                'Todorbit releases are currently unsigned. A checksum does not prove '
-                'publisher identity. The app and widget will close, then Todorbit '
+                'TodoNavi releases are currently unsigned. A checksum does not prove '
+                'publisher identity. The app and widget will close, then TodoNavi '
                 'will restart. Keep your backup before continuing.',
-            '安装包已通过 GitHub 发布的 SHA-256 校验，但当前 Todorbit 发布版本暂未进行数字签名（校验和无法证明发布者身份）。继续安装将关闭主程序与桌面小组件，并在更新完成后重启 Todorbit。建议在继续前保留数据备份。',
+            '安装包已通过 GitHub 发布的 SHA-256 校验，但当前 TodoNavi 发布版本暂未进行数字签名（校验和无法证明发布者身份）。继续安装将关闭主程序与桌面小组件，并在更新完成后重启 TodoNavi。建议在继续前保留数据备份。',
           ),
         ),
         actions: [
@@ -310,7 +320,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
       final parent = target.parent;
       final nonce = DateTime.now().microsecondsSinceEpoch;
       final container = Directory(
-        path.join(parent.path, '.todorbit-extract-$nonce'),
+        path.join(parent.path, '.todonavi-extract-$nonce'),
       );
       await container.create();
       try {
@@ -318,9 +328,11 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         await Isolate.run(
           () => _extractPortable(package.path, container.path, isZh),
         );
-        final extracted = Directory(path.join(container.path, 'Todorbit'));
-        if (!await File(path.join(extracted.path, 'Todorbit.exe')).exists() ||
-            !await File(path.join(extracted.path, 'TodorbitWidget.exe'))
+        final extracted = Directory(
+          path.join(container.path, _portableArchiveDirectory),
+        );
+        if (!await File(path.join(extracted.path, 'TodoNavi.exe')).exists() ||
+            !await File(path.join(extracted.path, 'TodoNaviWidget.exe'))
                 .exists() ||
             !await File(path.join(extracted.path, 'PORTABLE-MODE')).exists() ||
             !await File(path.join(extracted.path, 'flutter_windows.dll'))
@@ -333,7 +345,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
             ),
           );
         }
-        stage = path.join(parent.path, '.todorbit-stage-$nonce');
+        stage = path.join(parent.path, '.todonavi-stage-$nonce');
         await extracted.rename(stage);
       } finally {
         if (await container.exists()) await container.delete(recursive: true);
@@ -383,7 +395,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
 
   @override
   void dispose() {
-    _service.close();
+    if (_updatesEnabled) _service.close();
     super.dispose();
   }
 
@@ -409,13 +421,31 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         : _version == 'Unknown'
         ? tr('Unknown', '未知')
         : _version;
+    final installedVersion = ListTile(
+      title: Text(tr('Installed version', '当前安装版本')),
+      subtitle: Text(versionText),
+    );
+    if (!_updatesEnabled) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          installedVersion,
+          ListTile(
+            title: Text(tr('Status', '状态')),
+            subtitle: Text(
+              tr(
+                'Software updates are disabled for this build.',
+                '此版本已禁用软件更新。',
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          title: Text(tr('Installed version', '当前安装版本')),
-          subtitle: Text(versionText),
-        ),
+        installedVersion,
         ListTile(
           title: Text(tr('Status', '状态')),
           subtitle: Text(statusText),
@@ -431,7 +461,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
         if (release != null) ...[
           ListTile(
             title: Text(tr('Available update', '可用更新')),
-            subtitle: Text('Todorbit ${release.tag}'),
+            subtitle: Text('TodoNavi ${release.tag}'),
           ),
           if (_status == UpdateStatus.downloading)
             LinearProgressIndicator(
@@ -581,6 +611,8 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
   }
 }
 
+const _portableArchiveDirectory = 'TodoNavi';
+
 void _extractPortable(String archivePath, String containerPath, bool isZh) {
   final input = InputFileStream(archivePath);
   try {
@@ -589,7 +621,7 @@ void _extractPortable(String archivePath, String containerPath, bool isZh) {
     var total = 0;
     for (final file in archive) {
       final name = file.name.replaceAll('\\', '/');
-      if (!name.startsWith('Todorbit/') ||
+      if (!name.startsWith('$_portableArchiveDirectory/') ||
           name.contains('..') ||
           name.contains(':') ||
           file.isSymbolicLink ||

@@ -1,4 +1,4 @@
-/// Bilingual system prompt templates for the in-app Todorbit AI assistant.
+/// Bilingual system prompt templates for the in-app TodoNavi AI assistant.
 class AiSystemPrompt {
   const AiSystemPrompt._();
 

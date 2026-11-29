@@ -1,12 +1,12 @@
-# Todorbit working rules
+# TodoNavi working rules
 
 ## Scope and safety
 
-- Todorbit is a local-first Flutter productivity app targeting Windows 10/11; Windows 11 is the primary test platform. Keep the Android scaffold intact; no Android UI now.
+- TodoNavi is a local-first Flutter productivity app targeting Windows 10/11; Windows 11 is the primary test platform. Keep the Android scaffold intact; no Android UI now.
 - Optional Google Drive snapshot backup/restore already exists. Preserve it; do not introduce synchronization, new cloud services, accounts or telemetry without a product decision.
 - Preserve tasks, events, preferences, backups and widget configurations. Never reset/delete data as an error fallback. Use compatible forward migrations and transactions for multi-record edits.
 - Keep planned dates, deadlines, sessions, actual work and fixed events separate. Never auto-complete or silently reschedule tasks.
-- Public brand is Todorbit. Preserve `%APPDATA%\TodoPilot`, legacy `%APPDATA%\Life Manager` compatibility, native IPC names and installer AppId until a reviewed migration exists.
+- Public brand is TodoNavi. Preserve `%APPDATA%\TodoPilot`, legacy `%APPDATA%\Life Manager` compatibility, native IPC names and installer AppId until a reviewed migration exists.
 
 ## Implementation
 
