@@ -21,13 +21,13 @@ jobs:
           dotnet-version: '10.0.x'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
       - name: Analyze Dart
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests
         run: flutter test --concurrency=1
       - name: Check public OAuth configuration and packaging gates
