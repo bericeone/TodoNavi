@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,7 +72,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
       error = null;
     });
     try {
-      if (settings.enabled && companion.isAvailable) {
+      if (settings.enabled && companion.supportsReminders) {
         await companion.ensureRemindersRunning();
       }
       await ref
@@ -353,7 +354,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                       ),
                     ],
                   ),
-                  if (!companion.isAvailable) ...[
+                  if (!companion.supportsReminders && !Platform.isMacOS) ...[
                     const SizedBox(height: 6),
                     Text(
                       tr(
@@ -361,6 +362,15 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                         '打包的 Windows 托盘伴侣程序不可用。',
                       ),
                       style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (Platform.isMacOS && !companion.supportsReminders) ...[
+                    const SizedBox(height: 6),
+                    SettingsHelperText(
+                      tr(
+                        'macOS floating windows do not deliver background system notifications after quitting yet; in-app Navi reminders still work while TodoNavi is running.',
+                        'macOS 悬浮窗暂不提供退出应用后的系统后台通知；应用运行时仍可接收 Navi 应用内飞出提醒。',
+                      ),
                     ),
                   ],
                   if (error != null) ...[

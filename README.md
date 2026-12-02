@@ -4,7 +4,7 @@
 
 # TodoNavi
 
-**An offline-first Windows productivity desktop app with a Liquid Glass interface, integrated Windows 11 chrome, native polyphonic sound cues, and an optional Navi AI planning companion.**
+**An offline-first Windows and macOS productivity desktop app with a shared Liquid Glass interface and task logic, platform-native windows, widgets or floating panels, sound cues, and an optional Navi AI planning companion.**
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -55,6 +55,23 @@
 - **Local Data Ownership**: SQLite local storage, managed backups, reviewed restore, and SQLite/JSON import & export.
 
 ---
+
+## Windows and macOS support
+
+One repository and branch contain both platform implementations. Clone the same source and build on the target operating system; no source edits or platform branch switching are required. The running app selects its native implementation automatically.
+
+| Platform | Build entry point | Native integration |
+| --- | --- | --- |
+| Windows | `./tools/build-windows-release.ps1` | Existing Windows runner, Win32 audio and .NET desktop widget |
+| macOS | `./tools/build-macos.sh` | AppKit windows/file panels, AVFoundation audio and NSPanel floating windows |
+
+Both share the Flutter UI, task logic and SQLite schema 22. Each produces a separate application and has its own GitHub Actions checks. The Mac build was verified locally; the Windows build for these changes still needs verification on Windows or CI. Mac background system reminders remain unimplemented; see [platform differences](docs/MACOS.md).
+
+Use backup export/restore to move tasks between operating systems. Automatic platform selection does not automatically synchronize data between computers.
+
+## macOS desktop
+
+A native macOS runner supports Command shortcuts, file panels and sound effects. Build with `./tools/build-macos.sh`; output: `build/macos/Build/Products/Release/TodoNavi.app`. Mac adds AppKit floating task/calendar panels, a menu bar entry, and live focus timing that continues after closing the main window. Background system reminders remain unavailable. See [macOS development and limitations](docs/MACOS.md).
 
 ## Building from Source (Windows x64)
 

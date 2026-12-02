@@ -151,7 +151,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Walk 2 km'), findsOneWidget);
         final englishDate = MaterialLocalizations.of(
-          tester.element(find.text('Walk 2 km')),
+          tester.element(find.text('Walk 2 km').first),
         ).formatCompactDate(parsed);
         expect(find.text('$englishDate · Target met · 2.5 km'), findsOneWidget);
         expect(find.text('Week 1/1 · 100%'), findsOneWidget);

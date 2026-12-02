@@ -36,6 +36,7 @@ import 'features/settings/privacy_dialog.dart';
 import 'features/settings/settings_transfer.dart';
 import 'features/widget/desktop_widget.dart';
 import 'features/widget/native_widget_service.dart';
+import 'features/widget/macos_widget_bridge.dart';
 import 'domain/widget_configuration.dart';
 
 Future<void> main(List<String> args) => _startApplication(args);
@@ -186,6 +187,18 @@ Future<void> _startApplication(
   }
   if (Platform.isWindows && !SoftwareUpdateService.forkUpdatesDisabled) {
     unawaited(_checkUpdatesInBackground());
+  }
+  if (Platform.isMacOS) {
+    try {
+      await MacOSWidgetBridge(
+        controller,
+        privacy,
+        WidgetConfigurationStore(databaseFile.parent),
+      ).start();
+    } catch (failure) {
+      debugPrint('Could not initialize macOS floating widgets: $failure');
+      stderr.writeln('Could not initialize macOS floating widgets: $failure');
+    }
   }
   if (Platform.isWindows) {
     final companion = NativeWidgetService();

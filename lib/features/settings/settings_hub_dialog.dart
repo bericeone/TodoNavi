@@ -579,7 +579,7 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
               Icons.lock_outline,
               () => _open(const PrivacyDialog()),
             ),
-            if (Platform.isWindows)
+            if (Platform.isWindows || Platform.isMacOS)
               _action(
                 tr('Data profile and location', '数据配置与存储位置'),
                 tr('See which local profile is active', '查看当前使用的本地数据配置及路径'),

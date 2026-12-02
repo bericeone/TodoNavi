@@ -24,7 +24,9 @@ class SecureCloudTokenStore implements CloudTokenStore {
     : key =
           'todorbit.drive.${sha256.convert(utf8.encode(profilePath))}.$purpose';
   final String key;
-  final FlutterSecureStorage storage = const FlutterSecureStorage();
+  final FlutterSecureStorage storage = const FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   @override
   Future<String?> read() => storage.read(key: key);
   @override

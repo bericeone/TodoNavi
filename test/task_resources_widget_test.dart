@@ -10,6 +10,7 @@ import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/domain/task_resources.dart';
 import 'package:life_manager/features/workspace/task_resources_section.dart';
 import 'package:life_manager/features/workspace/windows_resource_dialog.dart';
+
 import 'test_locale.dart';
 
 class _FileDialog extends WindowsResourceDialog {
@@ -82,7 +83,7 @@ void main() {
       directory.deleteSync(recursive: true);
       await tester.binding.setSurfaceSize(null);
     }
-  });
+  }, skip: !Platform.isWindows);
 
   testWidgets('missing external file stays visible as unavailable', (
     tester,

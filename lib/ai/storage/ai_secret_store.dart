@@ -19,7 +19,11 @@ class SecureAiSecretStore implements AiSecretStore {
   SecureAiSecretStore(String profilePath, {FlutterSecureStorage? storage})
     : storageKey =
           'todorbit.ai.${sha256.convert(utf8.encode(profilePath))}.api_key',
-      _storage = storage ?? const FlutterSecureStorage();
+      _storage =
+          storage ??
+          const FlutterSecureStorage(
+            mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+          );
 
   factory SecureAiSecretStore.forActiveProfile() =>
       SecureAiSecretStore(ProfilePaths.activeDirectory().path);

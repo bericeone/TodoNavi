@@ -1,5 +1,18 @@
 # Decisions
 
+- **macOS desktop runner (2026-12-02):** reuse the Flutter UI, repository,
+  schema v22 and portable settings formats. Add AppKit file panels and
+  AVFoundation sound behind the existing desktop channels; retain the native
+  macOS title bar and Command shortcuts. Use Application Support with the
+  existing `TodoPilot` profile identity. The local desktop build is unsandboxed
+  to preserve linked-file and backup access; App Store sandboxing, WidgetKit
+  and native UserNotifications require separate implementation and acceptance.
+  Native macOS NSPanel windows share one Flutter engine via snapshots and
+  revision-checked commands; no separate native SQLite writer is introduced.
+  Closing the main window leaves the process running; explicit Quit exits all
+  panels. Locking redacts all native panels and blocks their data mutations.
+  Do not invoke the Windows companion or Windows updater on macOS.
+
 - **Optional AI Assistant in Unofficial Fork (2026-11-26):** keep Todorbit
   offline-first and freeze SQLite schema at version 22 so the native `.NET`
   Windows widget (`MinimumSchemaVersion = 4`, `MaximumSchemaVersion = 22`) and

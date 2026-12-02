@@ -12,11 +12,24 @@ class ProfilePaths {
   static const portableMarkerName = 'PORTABLE-MODE';
 
   static String dataRoot() {
+    final override = Platform.environment['TODONAVI_DATA_HOME'];
+    if (Platform.isMacOS && override != null) {
+      if (!path.isAbsolute(override)) {
+        throw StateError('TODONAVI_DATA_HOME must be an absolute directory');
+      }
+      return override;
+    }
     if (Platform.isWindows) {
       return Platform.environment['APPDATA'] ??
           (throw StateError('Windows APPDATA directory is unavailable'));
     }
     final home = Platform.environment['HOME'];
+    if (Platform.isMacOS) {
+      if (home == null || home.isEmpty) {
+        throw StateError('macOS home directory is unavailable');
+      }
+      return path.join(home, 'Library', 'Application Support');
+    }
     return Platform.environment['XDG_DATA_HOME'] ??
         (home == null
             ? throw StateError('User data directory is unavailable')

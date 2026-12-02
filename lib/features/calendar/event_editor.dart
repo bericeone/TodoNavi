@@ -486,7 +486,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       final controller = ref.read(appControllerProvider);
       if (reminderMinutes != null && Platform.isWindows) {
         final companion = NativeWidgetService();
-        if (companion.isAvailable) {
+        if (companion.supportsReminders) {
           try {
             await companion.ensureRemindersRunning();
           } catch (_) {

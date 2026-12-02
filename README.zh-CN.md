@@ -4,7 +4,7 @@
 
 # TodoNavi
 
-**离线优先的 Windows 桌面效率应用：融合 Liquid Glass 液态玻璃界面、Windows 11 原生一体化标题栏、Win32 多声道音效系统，以及可选的 Navi AI 计划搭档。**
+**离线优先的 Windows / macOS 双平台桌面效率应用：共享 Liquid Glass 界面与任务数据逻辑，分别提供原生窗口、小组件或悬浮窗、音效，以及可选的 Navi AI 计划搭档。**
 
 [English](README.md) · **简体中文**
 
@@ -55,6 +55,23 @@
 - **本地数据完全自主**：SQLite 本地数据库、受管备份、校验后恢复、以及 SQLite / JSON 导入导出。
 
 ---
+
+## Windows / macOS 双平台支持
+
+同一个仓库、同一个分支同时包含两个平台的实现。克隆后在对应系统安装开发环境并构建，无需修改源码或切换平台分支；程序运行时自动选择当前系统的实现。
+
+| 平台 | 构建入口 | 原生实现 |
+| --- | --- | --- |
+| Windows | `./tools/build-windows-release.ps1` | 保留 Windows runner、Win32 音效与 .NET 桌面小组件 |
+| macOS | `./tools/build-macos.sh` | AppKit 窗口与文件面板、AVFoundation 音效、NSPanel 悬浮窗 |
+
+Flutter 界面、任务逻辑和 SQLite Schema 22 由两个平台共享。两个平台分别生成 Windows 应用和 Mac `.app`，各有独立的 GitHub Actions 检查；当前 Mac 构建已在本地验证，本次修改的 Windows 构建仍需在 Windows 或 GitHub CI 上复验。Mac 系统后台提醒暂未实现，其他差异见 [macOS 说明](docs/MACOS.md)。
+
+跨系统迁移任务请使用应用的备份导出与恢复功能。平台自动选择不代表两台电脑的数据会自动同步。
+
+## macOS 版本
+
+已添加 macOS 主应用工程，支持 Command 快捷键、原生文件选择和音效。构建命令：`./tools/build-macos.sh`。运行产物为 `build/macos/Build/Products/Release/TodoNavi.app`。Mac 提供 AppKit 悬浮任务窗与日历窗、菜单栏入口和实时专注计时，关闭主窗口后可继续使用。系统后台通知暂未适配；详细环境、数据路径和功能边界见 [macOS 说明](docs/MACOS.md)。
 
 ## 从源码构建（Windows x64）
 

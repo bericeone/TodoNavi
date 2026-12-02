@@ -778,7 +778,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       }
       if (notificationChanged && notification.enabled) {
         final companion = NativeWidgetService();
-        if (companion.isAvailable) {
+        if (companion.supportsReminders) {
           try {
             await companion.ensureRemindersRunning();
           } catch (e) {

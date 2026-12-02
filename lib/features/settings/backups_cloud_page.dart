@@ -75,7 +75,7 @@ class _BackupsCloudPageState extends ConsumerState<BackupsCloudPage> {
         );
     unawaited(
       _run(() async {
-        if (widget.service == null && Platform.isWindows) {
+        if (widget.service == null && (Platform.isWindows || Platform.isMacOS)) {
           final version = await const MethodChannel('life_manager/window_theme')
               .invokeMethod<String>('getVersion');
           service = CloudBackupService(
