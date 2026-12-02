@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 
 import '../l10n/app_locale.dart';
 
@@ -32,7 +33,8 @@ extension HotkeyActionInfo on HotkeyAction {
 
   String get group => switch (this) {
     HotkeyAction.newTask || HotkeyAction.focus => tr('Tasks', '任务'),
-    HotkeyAction.quickSearch || HotkeyAction.advancedSearch => tr('Search', '搜索'),
+    HotkeyAction.quickSearch ||
+    HotkeyAction.advancedSearch => tr('Search', '搜索'),
     HotkeyAction.settings || HotkeyAction.refresh => tr('Application', '应用'),
     _ => tr('Navigation', '导航'),
   };
@@ -60,10 +62,25 @@ class HotkeyBinding {
     '0': LogicalKeyboardKey.digit0,
   };
 
-  SingleActivator get activator =>
-      SingleActivator(supported[key]!, control: true, shift: shift);
+  static bool get usesCommand => defaultTargetPlatform == TargetPlatform.macOS;
+  static String get modifierLabel => usesCommand ? 'Cmd' : 'Ctrl';
 
-  String get display => 'Ctrl+${shift ? 'Shift+' : ''}$key';
+  static bool get primaryModifierPressed {
+    final keyboard = HardwareKeyboard.instance;
+    return usesCommand
+        ? keyboard.isMetaPressed && !keyboard.isControlPressed
+        : keyboard.isControlPressed && !keyboard.isMetaPressed;
+  }
+
+  SingleActivator get activator => SingleActivator(
+    supported[key]!,
+    control: !usesCommand,
+    meta: usesCommand,
+    shift: shift,
+  );
+
+  String get display => '$modifierLabel+${shift ? 'Shift+' : ''}$key';
+  // Keep the persisted format portable between Windows and macOS.
   String get encoded => '${shift ? 'Ctrl+Shift+' : 'Ctrl+'}$key';
 
   static HotkeyBinding? parse(String value) {
@@ -76,9 +93,7 @@ class HotkeyBinding {
   static HotkeyBinding? fromKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return null;
     final keyboard = HardwareKeyboard.instance;
-    if (!keyboard.isControlPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed) {
+    if (!primaryModifierPressed || keyboard.isAltPressed) {
       return null;
     }
     for (final entry in supported.entries) {
@@ -95,6 +110,7 @@ class HotkeyBinding {
 
   bool get isSupported =>
       supported.containsKey(key) &&
+      !(usesCommand && const {'Q', 'W', 'H', 'M'}.contains(key)) &&
       !(key == 'C' ||
           key == 'V' ||
           key == 'X' ||

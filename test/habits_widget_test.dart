@@ -150,7 +150,9 @@ void main() {
         await controller.setLanguage(AppLanguage.en);
         await tester.pumpAndSettle();
         expect(find.text('Walk 2 km'), findsOneWidget);
-        final englishDate = '${parsed.month}/${parsed.day}/${parsed.year}';
+        final englishDate = MaterialLocalizations.of(
+          tester.element(find.text('Walk 2 km').first),
+        ).formatCompactDate(parsed);
         expect(find.text('$englishDate · Target met · 2.5 km'), findsOneWidget);
         expect(find.text('Week 1/1 · 100%'), findsOneWidget);
         expect((await repository.habits()).single.rule.weekdays, {now.weekday});

@@ -13,11 +13,11 @@ class WindowsDatabaseFileDialog {
   Future<File?> chooseExport() => _choose('saveDatabase');
 
   Future<File?> _choose(String method) async {
-    if (!Platform.isWindows) {
+    if (!Platform.isWindows && !Platform.isMacOS) {
       throw UnsupportedError(
         tr(
-          'Database file dialogs are Windows only.',
-          '数据库文件对话框仅支持 Windows 系统。',
+          'Database file dialogs are available on Windows and macOS.',
+          '数据库文件对话框支持 Windows 和 macOS 系统。',
         ),
       );
     }

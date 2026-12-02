@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../domain/hotkeys.dart';
+
 /// Lets the focused EditableText retain its platform undo/redo bindings.
 class SettingsHistoryScope extends StatelessWidget {
   const SettingsHistoryScope({
@@ -16,7 +18,8 @@ class SettingsHistoryScope extends StatelessWidget {
     autofocus: true,
     onKeyEvent: (_, event) {
       if (event is! KeyDownEvent ||
-          !HardwareKeyboard.instance.isControlPressed) {
+          !HotkeyBinding.primaryModifierPressed ||
+          HardwareKeyboard.instance.isAltPressed) {
         return KeyEventResult.ignored;
       }
       final editing = FocusManager.instance.primaryFocus?.context;

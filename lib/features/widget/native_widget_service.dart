@@ -40,7 +40,11 @@ class NativeWidgetService {
   final String? appExecutable;
 
   bool get isAvailable =>
-      Platform.isWindows && File(executablePath).existsSync();
+      Platform.isMacOS ||
+      (Platform.isWindows && File(executablePath).existsSync());
+
+  bool get supportsReminders => Platform.isWindows && isAvailable;
+  static const _macChannel = MethodChannel('life_manager/macos_widgets');
 
   String get executablePath =>
       widgetExecutable ??
@@ -52,8 +56,14 @@ class NativeWidgetService {
 
   Future<void> restoreEnabledWidgets() => _command('restore');
 
-  Future<void> ensureRemindersRunning() =>
-      _run(['--widget', '--background', '--app-exe', appExecutablePath]);
+  Future<void> ensureRemindersRunning() {
+    if (Platform.isMacOS) {
+      throw UnsupportedError(
+        'Background reminders are not yet available on macOS.',
+      );
+    }
+    return _run(['--widget', '--background', '--app-exe', appExecutablePath]);
+  }
 
   Future<void> reloadConfiguration() => _command('reload-configuration');
 
@@ -108,6 +118,16 @@ class NativeWidgetService {
   }
 
   Future<WidgetControlState> readSettings() async {
+    if (Platform.isMacOS) {
+      final values = await _macChannel.invokeMapMethod<String, dynamic>(
+        'readSettings',
+      );
+      return WidgetControlState(
+        layoutLocked: values?['layoutLocked'] == true,
+        launchAtSignIn: values?['launchAtSignIn'] == true,
+        backgroundOpacity: (values?['backgroundOpacity'] as int?) ?? 100,
+      );
+    }
     final database = await AppDatabase.defaultFile();
     final file = File(
       '${database.parent.path}${Platform.pathSeparator}widget-settings.json',
@@ -131,10 +151,15 @@ class NativeWidgetService {
     }
   }
 
-  Future<void> _command(String command) =>
-      _run(['--widget-command', command, '--app-exe', appExecutablePath]);
+  Future<void> _command(String command) => Platform.isMacOS
+      ? _macChannel.invokeMethod<void>('command', command)
+      : _run(['--widget-command', command, '--app-exe', appExecutablePath]);
 
   Future<void> _run(List<String> arguments) async {
+    if (Platform.isMacOS) {
+      await _command(arguments.contains('--background') ? 'restore' : 'show');
+      return;
+    }
     if (!Platform.isWindows) {
       throw UnsupportedError(
         tr(

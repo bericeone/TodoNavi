@@ -1,9 +1,11 @@
+import '../../domain/hotkeys.dart';
 import '../shared/scroll_edge_fade.dart';
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
@@ -87,13 +89,19 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
       }
       if (!mounted) return;
       setState(() {});
-      if (widget.initialKind != null) await _edit(widget.initialKind!);
+      if (widget.initialKind != null && defaultTargetPlatform != TargetPlatform.macOS) {
+        await _edit(widget.initialKind!);
+      }
     } catch (e) {
       if (mounted) setState(() => error = '$e');
     }
   }
 
   Future<void> _edit(DesktopWidgetKind kind) async {
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      await widget.service.setWidgetVisible(kind, true);
+      return;
+    }
     final navigator = Navigator.of(context, rootNavigator: true);
     if (editorRoute?.isActive == true) {
       if (editingKind == kind) return;
@@ -251,7 +259,7 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
                 : (v) => _visibility(kind, v),
           ),
         ),
-        Align(
+        if (defaultTargetPlatform != TargetPlatform.macOS) Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             onPressed: busy || configs[kind] == null ? null : () => _edit(kind),
@@ -263,18 +271,23 @@ class _WidgetSettingsPageState extends State<WidgetSettingsPage> {
           ),
         ),
       ],
+      if (defaultTargetPlatform == TargetPlatform.macOS)
+        SettingsHelperText(tr(
+          'Use the TodoNavi menu bar icon to pin windows, lock their position, change opacity, or recover hidden windows. Closing the main window keeps widgets running; Quit TodoNavi exits all windows.',
+          '点击菜单栏 TodoNavi 图标可置顶、锁定位置、调整透明度或找回隐藏窗口。关闭主窗口后小窗继续运行；选择“退出 TodoNavi”才会退出全部窗口。',
+        )),
       const SizedBox(height: 16),
       SettingsHelperText(
         tr(
-          'Both widgets share one companion process and Windows startup entry. Each keeps its own size, position and visibility. Right-click either widget to edit it or recover hidden controls.',
-          '两个小组件共用同一个伴侣进程与 Windows 开机启动项，并各自保留独立的大小、位置与可见性。右键点击任一小组件即可编辑外观或找回隐藏控件。',
+          'Both widgets share one companion process. Each keeps its own size, position and visibility. Use the menu bar on macOS or right-click a Windows widget to manage them.',
+          '两个小组件共用应用进程，并各自保留独立的大小、位置与可见性。Mac 请使用菜单栏入口管理，Windows 可右键点击小组件。',
         ),
       ),
       FutureBuilder<WidgetControlState>(
         future: widget.service.readSettings(),
         builder: (context, snapshot) => SwitchListTile(
           title: Text(
-            tr('Launch widgets at Windows startup', '随 Windows 开机启动小组件'),
+            tr('Launch widgets at sign-in', '登录时启动小组件'),
           ),
           value: snapshot.data?.launchAtSignIn ?? true,
           onChanged: widget.service.isAvailable
@@ -479,12 +492,12 @@ class _WidgetConfigurationEditorState extends State<WidgetConfigurationEditor> {
                 ],
               ),
             IconButton(
-              tooltip: tr('Undo setting (Ctrl+Z)', '撤销设置 (Ctrl+Z)'),
+              tooltip: tr('Undo setting (${HotkeyBinding.modifierLabel}+Z)', '撤销设置 (${HotkeyBinding.modifierLabel}+Z)'),
               onPressed: history.canUndo ? () => travel(false) : null,
               icon: const Icon(Icons.undo),
             ),
             IconButton(
-              tooltip: tr('Redo setting (Ctrl+Shift+Z)', '重做设置 (Ctrl+Shift+Z)'),
+              tooltip: tr('Redo setting (${HotkeyBinding.modifierLabel}+Shift+Z)', '重做设置 (${HotkeyBinding.modifierLabel}+Shift+Z)'),
               onPressed: history.canRedo ? () => travel(true) : null,
               icon: const Icon(Icons.redo),
             ),

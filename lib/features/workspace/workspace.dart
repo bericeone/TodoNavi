@@ -488,14 +488,14 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         title: Text(tr('Data profile', '数据配置档案')),
         content: SelectableText(
           tr(
-            'TodoNavi stores this Windows user’s tasks and settings in the '
+            'TodoNavi stores this user’s tasks and settings in the '
                 'per-user data folder. Updating or reinstalling the app keeps this '
-                'profile. A different Windows user starts with an empty profile.\n\n'
+                'profile. A different OS user starts with an empty profile.\n\n'
                 'Database: ${file.path}\n\n'
                 'To move data to another computer, use Settings > Backups & Cloud and Export. '
                 'This screen does not change any records.',
-            'TodoNavi 将当前 Windows 用户的任务和设置保存在用户专属数据文件夹中。'
-                '更新或重新安装应用都会保留此配置档案；其他 Windows 用户登录时将使用独立的空白配置。\n\n'
+            'TodoNavi 将当前系统用户的任务和设置保存在用户专属数据文件夹中。'
+                '更新或重新安装应用都会保留此配置档案；其他系统用户登录时将使用独立的空白配置。\n\n'
                 '数据库路径：${file.path}\n\n'
                 '如需将数据迁移到另一台电脑，请前往“设置 > 备份与云同步”并导出备份。此窗口不会修改任何记录。',
           ),
@@ -1542,7 +1542,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
             child: LiquidGlassMenuButton<String>(
               tooltip: nativeWidget.isAvailable
-                  ? tr('Native Windows widget', 'Windows 原生小组件')
+                  ? Platform.isMacOS ? tr('Mac floating windows', 'Mac 桌面悬浮窗') : tr('Native Windows widget', 'Windows 原生小组件')
                   : tr(
                       'Native widget companion is unavailable in this build',
                       '当前构建版本未包含原生小组件配套程序',
@@ -1619,7 +1619,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 active: open,
                 onTap: nativeWidget.isAvailable ? openMenu : null,
                 leading: const Icon(Icons.widgets_outlined),
-                title: Text(tr('Windows widget', 'Windows 小组件')),
+                title: Text(Platform.isMacOS ? tr('Floating windows', '桌面悬浮窗') : tr('Windows widget', 'Windows 小组件')),
                 trailing: AnimatedRotation(
                   turns: open ? 0.5 : 0.0,
                   duration: MediaQuery.disableAnimationsOf(context)

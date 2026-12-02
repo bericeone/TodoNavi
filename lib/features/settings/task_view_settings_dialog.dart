@@ -1,3 +1,4 @@
+import '../../domain/hotkeys.dart';
 import 'package:life_manager/features/shared/anchored_select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,12 +156,12 @@ class _TaskViewSettingsDialogState
         ),
         actions: [
           IconButton(
-            tooltip: tr('Undo setting (Ctrl+Z)', '撤销设置 (Ctrl+Z)'),
+            tooltip: tr('Undo setting (${HotkeyBinding.modifierLabel}+Z)', '撤销设置 (${HotkeyBinding.modifierLabel}+Z)'),
             onPressed: history.canUndo ? () => travel(false) : null,
             icon: const Icon(Icons.undo),
           ),
           IconButton(
-            tooltip: tr('Redo setting (Ctrl+Shift+Z)', '重做设置 (Ctrl+Shift+Z)'),
+            tooltip: tr('Redo setting (${HotkeyBinding.modifierLabel}+Shift+Z)', '重做设置 (${HotkeyBinding.modifierLabel}+Shift+Z)'),
             onPressed: history.canRedo ? () => travel(true) : null,
             icon: const Icon(Icons.redo),
           ),

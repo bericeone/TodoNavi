@@ -1,5 +1,24 @@
 # Progress
 
+## macOS desktop and floating windows (2026-12-02)
+
+- Added the macOS runner, native file panels/resource opening, AVFoundation
+  sounds, standard Keychain storage, Application Support profiles and Command
+  shortcuts. Windows profile identities and SQLite schema v22 stay intact.
+- Added native NSPanel task/calendar windows and menu-bar/Window-menu controls.
+  One Flutter engine owns repository writes, privacy and focus timing. Main
+  window close keeps the process alive; explicit Quit exits the app.
+- Release built for arm64/x86_64. The 427-test serial suite passed with 4
+  platform/environment skips. Analysis has no errors/warnings; upstream
+  informational lints remain. No Windows build or release publication.
+- Isolated Release UI verified task add/rename/complete and focus controls;
+  calendar remained usable and accepted a Chinese task after closing main.
+  Physical geometry/display options, real calendar content, native dialogs,
+  audible sound and sign-in startup still need manual acceptance. Background
+  macOS system notifications remain unimplemented.
+- See [macOS development and verification](MACOS.md) for paths, commands,
+  architecture, and the explicit acceptance limits.
+
 ## Calendar week drag rescheduling (2026-11-29)
 
 - Timed events and unstarted sessions can be dragged across the week grid.

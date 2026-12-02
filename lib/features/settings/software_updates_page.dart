@@ -80,7 +80,7 @@ class _SoftwareUpdatesPageState extends ConsumerState<SoftwareUpdatesPage> {
 
   Future<void> _initialize() async {
     try {
-      final version = Platform.isWindows
+      final version = (Platform.isWindows || Platform.isMacOS)
           ? await const MethodChannel('life_manager/window_theme')
                 .invokeMethod<String>('getVersion')
           : null;

@@ -86,8 +86,8 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
       pending = binding;
       warning = binding == null
           ? tr(
-              'Use Ctrl with a letter or digit. Windows and editing shortcuts are reserved.',
-              '请使用 Ctrl 加字母或数字。系统快捷键与文本编辑快捷键已被保留。',
+              'Use ${HotkeyBinding.modifierLabel} with a letter or digit. System and editing shortcuts are reserved.',
+              '请使用 ${HotkeyBinding.modifierLabel} 加字母或数字。系统快捷键与文本编辑快捷键已被保留。',
             )
           : ref
                 .read(appControllerProvider)
@@ -236,8 +236,8 @@ class _HotkeysDialogState extends ConsumerState<HotkeysDialog> {
                         child: Text(
                           warning ??
                               tr(
-                                'Press a new combination for ${recording!.label}: ${pending?.display ?? 'Ctrl+…'}',
-                                '请按下“${recording!.label}”的新组合键：${pending?.display ?? 'Ctrl+…'}',
+                                'Press a new combination for ${recording!.label}: ${pending?.display ?? '${HotkeyBinding.modifierLabel}+…'}',
+                                '请按下“${recording!.label}”的新组合键：${pending?.display ?? '${HotkeyBinding.modifierLabel}+…'}',
                               ),
                         ),
                       ),

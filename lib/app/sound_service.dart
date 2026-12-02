@@ -46,7 +46,7 @@ enum AppSound {
   final int minGapMs;
 }
 
-/// Low-level playback sink (defaults to Windows native MethodChannel;
+/// Low-level playback sink (defaults to the desktop native MethodChannel;
 /// replaceable in unit tests).
 abstract interface class SoundBackend {
   Future<void> play(String assetName, double volume);
@@ -60,7 +60,7 @@ class _MethodChannelSoundBackend implements SoundBackend {
 
   @override
   Future<void> play(String assetName, double volume) async {
-    if (!Platform.isWindows) return;
+    if (!Platform.isWindows && !Platform.isMacOS) return;
     try {
       await _channel.invokeMethod<bool>('play', <String, Object>{
         'name': assetName,
@@ -73,7 +73,7 @@ class _MethodChannelSoundBackend implements SoundBackend {
 
   @override
   Future<void> stopAll() async {
-    if (!Platform.isWindows) return;
+    if (!Platform.isWindows && !Platform.isMacOS) return;
     try {
       await _channel.invokeMethod<bool>('stopAll');
     } catch (_) {

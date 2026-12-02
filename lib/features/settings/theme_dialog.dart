@@ -1,3 +1,4 @@
+import '../../domain/hotkeys.dart';
 import '../shared/scroll_edge_fade.dart';
 
 import 'dart:convert';
@@ -606,12 +607,12 @@ class _ThemeDialogState extends ConsumerState<ThemeDialog> {
         ),
         actions: [
           IconButton(
-            tooltip: tr('Undo setting (Ctrl+Z)', '撤销设置 (Ctrl+Z)'),
+            tooltip: tr('Undo setting (${HotkeyBinding.modifierLabel}+Z)', '撤销设置 (${HotkeyBinding.modifierLabel}+Z)'),
             onPressed: history.canUndo ? () => travel(false) : null,
             icon: const Icon(Icons.undo),
           ),
           IconButton(
-            tooltip: tr('Redo setting (Ctrl+Shift+Z)', '重做设置 (Ctrl+Shift+Z)'),
+            tooltip: tr('Redo setting (${HotkeyBinding.modifierLabel}+Shift+Z)', '重做设置 (${HotkeyBinding.modifierLabel}+Shift+Z)'),
             onPressed: history.canRedo ? () => travel(true) : null,
             icon: const Icon(Icons.redo),
           ),

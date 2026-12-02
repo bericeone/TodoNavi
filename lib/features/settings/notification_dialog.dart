@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,7 +48,11 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
     } catch (failure) {
       if (mounted) {
         setState(() {
-          error = failureMessage(failure, 'Could not load notification settings.', '无法加载通知设置。');
+          error = failureMessage(
+            failure,
+            'Could not load notification settings.',
+            '无法加载通知设置。',
+          );
           loading = false;
         });
       }
@@ -69,7 +75,11 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
       if (mounted) {
         setState(() {
           saving = false;
-          error = failureMessage(failure, 'Could not save notification settings.', '无法保存通知设置。');
+          error = failureMessage(
+            failure,
+            'Could not save notification settings.',
+            '无法保存通知设置。',
+          );
         });
       }
     }
@@ -109,7 +119,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                       ),
                     ),
                     value: settings.dueReminders,
-                    onChanged: companion.isAvailable && !saving
+                    onChanged: companion.supportsReminders && !saving
                         ? (value) => setState(
                             () => settings = NotificationSettings(
                               dueReminders: value,
@@ -126,7 +136,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                       tr('Counts of planned and due tasks.', '汇总今日计划与到期任务数量。'),
                     ),
                     value: settings.dailySummary,
-                    onChanged: companion.isAvailable && !saving
+                    onChanged: companion.supportsReminders && !saving
                         ? (value) => setState(
                             () => settings = NotificationSettings(
                               dueReminders: settings.dueReminders,
@@ -137,7 +147,7 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                         : null,
                   ),
                   TextButton.icon(
-                    onPressed: companion.isAvailable && !saving
+                    onPressed: companion.supportsReminders && !saving
                         ? () async {
                             final picked = await showTimePicker(
                               context: context,
@@ -168,11 +178,18 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
                       '每种提醒在每个本地自然日最多发送一次（在所选时间后一小时内推送）。系统通知是否显示可能受 Windows 通知设置影响。',
                     ),
                   ),
-                  if (!companion.isAvailable)
+                  if (!companion.supportsReminders)
                     Text(
                       tr(
                         'The packaged Windows tray companion is unavailable.',
                         '打包的 Windows 托盘伴侣程序不可用。',
+                      ),
+                    ),
+                  if (Platform.isMacOS && !companion.supportsReminders)
+                    SettingsHelperText(
+                      tr(
+                        'macOS floating windows do not deliver background system notifications yet.',
+                        'macOS 悬浮窗暂不提供系统后台通知。',
                       ),
                     ),
                   if (error != null)
@@ -192,7 +209,9 @@ class _NotificationDialogState extends ConsumerState<NotificationDialog> {
         ),
         FilledButton(
           onPressed:
-              loading || saving || (!companion.isAvailable && settings.enabled)
+              loading ||
+                  saving ||
+                  (!companion.supportsReminders && settings.enabled)
               ? null
               : _save,
           child: Text(tr('Save', '保存')),

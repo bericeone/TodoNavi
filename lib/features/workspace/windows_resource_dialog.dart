@@ -9,9 +9,9 @@ class WindowsResourceDialog {
   static const _channel = MethodChannel('life_manager/file_dialog');
 
   Future<File?> chooseFile() async {
-    if (!Platform.isWindows) {
+    if (!Platform.isWindows && !Platform.isMacOS) {
       throw UnsupportedError(
-        tr('Windows file picker only', '仅支持 Windows 文件选择器'),
+        tr('File picker requires Windows or macOS', '文件选择器支持 Windows 和 macOS'),
       );
     }
     final selected = await _channel.invokeMethod<String>('openFile');
@@ -19,9 +19,9 @@ class WindowsResourceDialog {
   }
 
   Future<Directory?> chooseFolder() async {
-    if (!Platform.isWindows) {
+    if (!Platform.isWindows && !Platform.isMacOS) {
       throw UnsupportedError(
-        tr('Windows folder picker only', '仅支持 Windows 文件夹选择器'),
+        tr('Folder picker requires Windows or macOS', '文件夹选择器支持 Windows 和 macOS'),
       );
     }
     final selected = await _channel.invokeMethod<String>('openFolder');
@@ -29,9 +29,9 @@ class WindowsResourceDialog {
   }
 
   Future<void> open(String target) async {
-    if (!Platform.isWindows) {
+    if (!Platform.isWindows && !Platform.isMacOS) {
       throw UnsupportedError(
-        tr('Windows resource opening only', '仅支持在 Windows 上打开资源'),
+        tr('Resource opening requires Windows or macOS', '支持在 Windows 和 macOS 上打开资源'),
       );
     }
     await _channel.invokeMethod<void>('openResource', target);

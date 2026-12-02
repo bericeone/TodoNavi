@@ -13,11 +13,11 @@ class WindowsSettingsFileDialog {
   Future<File?> chooseExport() => _choose('saveSettings');
 
   Future<File?> _choose(String method) async {
-    if (!Platform.isWindows) {
+    if (!Platform.isWindows && !Platform.isMacOS) {
       throw UnsupportedError(
         tr(
-          'Settings file dialogs are Windows only.',
-          '设置文件对话框仅支持 Windows 系统。',
+          'Settings file dialogs are available on Windows and macOS.',
+          '设置文件对话框支持 Windows 和 macOS 系统。',
         ),
       );
     }
