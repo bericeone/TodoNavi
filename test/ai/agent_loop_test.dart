@@ -12,6 +12,7 @@ import 'package:life_manager/ai/core/usage_meter.dart';
 import 'package:life_manager/ai/providers/fake_model_provider.dart';
 import 'package:life_manager/ai/providers/model_provider.dart';
 import 'package:life_manager/ai/tools/read_tools.dart';
+import 'package:life_manager/domain/habits.dart';
 import 'package:life_manager/domain/models.dart';
 import 'package:life_manager/domain/scheduling_models.dart';
 import 'package:life_manager/domain/task_composition.dart';
@@ -37,6 +38,12 @@ class _InMemoryReadDataSource implements AiReadDataSource {
   final Map<String, String> taskParents = const {};
   @override
   final List<TaskDependency> dependencies = const [];
+  @override
+  final List<Habit> habits = const [];
+  @override
+  final List<HabitEntry> habitEntries = const [];
+  @override
+  final List<HabitRestDay> habitRestDays = const [];
   @override
   final AvailabilityPlan availability = const AvailabilityPlan(weekly: {});
   @override

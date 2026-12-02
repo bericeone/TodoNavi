@@ -11,6 +11,9 @@ enum ChangeKind {
   createEvent,
   scheduleSession,
   moveToTrash,
+  createHabit,
+  updateHabit,
+  archiveHabit,
 }
 
 /// A single immutable proposed mutation rendered by UI code (never by model prose).

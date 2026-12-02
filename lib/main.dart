@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app_controller.dart';
 import 'app/privacy_manager.dart';
+import 'app/reminder_coordinator.dart';
 import 'app/sound_service.dart';
 import 'data/app_database.dart';
 import 'data/widget_configuration_store.dart';
@@ -217,11 +218,19 @@ Future<void> _startApplication(
   }
   final legacyWidgetMode =
       Platform.isWindows && args.contains('--legacy-flutter-widget');
+  final reminderCoordinator = ReminderCoordinator(
+    appController: controller,
+    privacyManager: privacy,
+  );
+  if (!legacyWidgetMode) {
+    unawaited(reminderCoordinator.initialize());
+  }
   runApp(
     ProviderScope(
       overrides: [
         appControllerProvider.overrideWith((ref) => controller),
         privacyManagerProvider.overrideWith((ref) => privacy),
+        reminderCoordinatorProvider.overrideWith((ref) => reminderCoordinator),
       ],
       child: legacyWidgetMode && !privacy.enabled
           ? DesktopWidgetApp(
@@ -556,6 +565,8 @@ class _LifeManagerAppState extends ConsumerState<LifeManagerApp>
       unawaited(privacy.resumed());
       ref.read(appControllerProvider).refresh();
       ref.read(appControllerProvider).checkAutomaticBackup();
+      final reminders = ref.read(reminderCoordinatorProvider);
+      if (reminders != null) unawaited(reminders.checkNow());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {

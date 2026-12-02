@@ -484,17 +484,15 @@ class _EventEditorState extends ConsumerState<EventEditor> {
               ),
       );
       final controller = ref.read(appControllerProvider);
-      if (reminderMinutes != null) {
+      if (reminderMinutes != null && Platform.isWindows) {
         final companion = NativeWidgetService();
-        if (!Platform.isWindows || !companion.isAvailable) {
-          throw UserFacingStateError(
-            tr(
-              'Event reminders require the packaged Windows tray companion',
-              '日程事件提醒需要打包版 Windows 托盘助手支持',
-            ),
-          );
+        if (companion.isAvailable) {
+          try {
+            await companion.ensureRemindersRunning();
+          } catch (_) {
+            // In-app Navi reminders still deliver while TodoNavi is open.
+          }
         }
-        await companion.ensureRemindersRunning();
       }
       if (widget.event == null) {
         await controller.addEvent(draft);
@@ -1038,10 +1036,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
                     child: Text(tr('1 hour before', '提前 1 小时')),
                   ),
                 ],
-                onChanged:
-                    Platform.isWindows && NativeWidgetService().isAvailable
-                    ? (value) => setState(() => reminderMinutes = value)
-                    : null,
+                onChanged: (value) => setState(() => reminderMinutes = value),
               ),
               const SizedBox(height: 12),
               AnchoredSelectField<EventRepeatKind?>(

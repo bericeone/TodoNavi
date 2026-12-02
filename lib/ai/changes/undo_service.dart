@@ -1,8 +1,10 @@
 import '../../app/app_controller.dart';
 import '../../data/life_repository.dart';
+import '../../domain/habits.dart';
 import '../../domain/models.dart';
 import '../../domain/trash.dart';
 import '../storage/ai_operation_log.dart';
+import 'apply_service.dart';
 import 'change_draft.dart';
 
 /// Result of attempting to undo an applied AI change batch.
@@ -85,6 +87,43 @@ class UndoService {
           );
         }
       }
+      if (record.kind == ChangeKind.createHabit && record.createdId != null) {
+        final current = _findHabit(record.createdId!);
+        if (current != null &&
+            record.afterUpdatedAtUtc != null &&
+            current.updatedAt.toUtc().toIso8601String() !=
+                record.afterUpdatedAtUtc) {
+          return UndoResult(
+            ok: false,
+            errorCode: 'modified_since_apply',
+            errorMessage:
+                'Cannot undo because habit "${current.title}" was edited after AI created it.',
+          );
+        }
+      }
+      if ((record.kind == ChangeKind.updateHabit ||
+              record.kind == ChangeKind.archiveHabit) &&
+          record.targetId != null) {
+        final current = _findHabit(record.targetId!);
+        if (current == null) {
+          return const UndoResult(
+            ok: false,
+            errorCode: 'modified_since_apply',
+            errorMessage:
+                'Cannot undo because the habit no longer exists.',
+          );
+        }
+        if (record.afterUpdatedAtUtc != null &&
+            current.updatedAt.toUtc().toIso8601String() !=
+                record.afterUpdatedAtUtc) {
+          return UndoResult(
+            ok: false,
+            errorCode: 'modified_since_apply',
+            errorMessage:
+                'Cannot undo because habit "${current.title}" was edited after AI applied changes.',
+          );
+        }
+      }
     }
 
     // Reverse applied items in reverse order.
@@ -144,6 +183,29 @@ class UndoService {
               record.beforeSnapshot['completed'] == true,
             );
           }
+        case ChangeKind.createHabit:
+          if (record.createdId != null) {
+            final current = _findHabit(record.createdId!);
+            if (current != null) {
+              await controller.repository.deleteHabitIfUnused(current);
+            }
+          }
+        case ChangeKind.updateHabit:
+          final current = _findHabit(record.targetId!);
+          if (current != null) {
+            await controller.repository.updateHabit(
+              current,
+              ApplyService.habitDraftFromSnapshot(record.beforeSnapshot),
+            );
+          }
+        case ChangeKind.archiveHabit:
+          final current = _findHabit(record.targetId!);
+          if (current != null) {
+            await controller.repository.setHabitArchived(
+              current,
+              record.beforeSnapshot['archived'] == true,
+            );
+          }
       }
     }
 
@@ -155,6 +217,13 @@ class UndoService {
   LifeTask? _findTask(String id) {
     for (final task in controller.tasks) {
       if (task.id == id) return task;
+    }
+    return null;
+  }
+
+  Habit? _findHabit(String id) {
+    for (final habit in controller.habits) {
+      if (habit.id == id) return habit;
     }
     return null;
   }

@@ -258,4 +258,128 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+
+  test(
+    'habit reminder plans persist, evaluate windows/intervals/fixed rules, and respect rest days & completion',
+    () async {
+      final plan = HabitReminderPlan(
+        enabled: true,
+        windows: const [
+          HabitTimeWindow(540, 700), // 09:00-11:40
+          HabitTimeWindow(840, 1080), // 14:00-18:00
+        ],
+        rules: const [
+          HabitReminderRule(
+            id: 'stand-up',
+            mode: HabitReminderMode.interval,
+            intervalMinutes: 45,
+            label: 'Stand up',
+          ),
+          HabitReminderRule(
+            id: 'morning-check',
+            mode: HabitReminderMode.fixed,
+            localMinute: 510, // 08:30
+            label: 'Morning water',
+          ),
+        ],
+      );
+      final added = await repository.addHabit(
+        HabitDraft(
+          title: 'Workday health',
+          kind: HabitKind.binary,
+          rule: RecurrenceRule(
+            kind: RecurrenceKind.weekdays,
+            startDate: '2026-11-30', // Monday
+            weekdays: {1, 2, 3, 4, 5},
+          ),
+          reminderPlan: plan,
+        ),
+      );
+      final loaded = (await repository.habits()).single;
+      expect(loaded.id, added.id);
+      expect(loaded.reminderPlan, plan);
+
+      // Monday: 1 fixed (08:30) + 8 interval slots (09:45,10:30,11:15,14:45,15:30,16:15,17:00,17:45)
+      final monAll = HabitReminderSchedule.occurrencesInRange(
+        habits: [loaded],
+        restDays: const [],
+        entries: const [],
+        fromLocal: DateTime(2026, 11, 30, 0, 0),
+        throughLocal: DateTime(2026, 11, 30, 23, 59),
+      );
+      expect(monAll.length, 9);
+      expect(monAll.first.message, 'Morning water');
+      expect(monAll.first.triggerAtLocal, DateTime(2026, 11, 30, 8, 30));
+
+      // Logging completion stops fixed rule (stopWhenCompletedToday=true) while keeping interval rule firing!
+      await repository.recordHabitDay(loaded, '2026-11-30', 1);
+      final entries = await repository.habitEntries();
+      final monAfterDone = HabitReminderSchedule.occurrencesInRange(
+        habits: [loaded],
+        restDays: const [],
+        entries: entries,
+        fromLocal: DateTime(2026, 11, 30, 0, 0),
+        throughLocal: DateTime(2026, 11, 30, 23, 59),
+      );
+      expect(monAfterDone.length, 8);
+      expect(
+        monAfterDone.every((o) => o.mode == HabitReminderMode.interval),
+        isTrue,
+      );
+
+      // Rest day suppresses all reminders on Tuesday.
+      await repository.addHabitRestDay(loaded, '2026-12-01');
+      final tueRest = HabitReminderSchedule.occurrencesInRange(
+        habits: [loaded],
+        restDays: await repository.habitRestDays(),
+        entries: entries,
+        fromLocal: DateTime(2026, 12, 1, 0, 0),
+        throughLocal: DateTime(2026, 12, 1, 23, 59),
+      );
+      expect(tueRest, isEmpty);
+    },
+  );
+
+  test(
+    'v22 to v23 migration adds reminder_json default while preserving existing habits',
+    () async {
+      await database.close();
+      final directory = await Directory.systemTemp.createTemp(
+        'life-habits-v22-',
+      );
+      final file = File('${directory.path}/legacy-v22.sqlite');
+      try {
+        final initial = AppDatabase(NativeDatabase(file));
+        final seeded = await LifeRepository(initial).addHabit(daily());
+        await LifeRepository(initial).recordHabitDay(seeded, '2020-10-19', 1);
+        await initial.close();
+
+        // Simulate a real v22 database (habits table without reminder_json).
+        final raw = sqlite.sqlite3.open(file.path);
+        try {
+          raw.execute('DROP INDEX IF EXISTS habit_reminders_enabled');
+          raw.execute('ALTER TABLE habits DROP COLUMN reminder_json');
+          raw.execute('PRAGMA user_version = 22');
+        } finally {
+          raw.close();
+        }
+
+        final upgraded = AppDatabase(NativeDatabase(file));
+        try {
+          final repo = LifeRepository(upgraded);
+          final migrated = (await repo.habits()).single;
+          expect(migrated.id, seeded.id);
+          expect(migrated.title, 'Read');
+          expect(migrated.reminderPlan.enabled, isFalse);
+          expect(migrated.reminderPlan.windows, isEmpty);
+          expect(migrated.reminderPlan.rules, isEmpty);
+          expect((await repo.habitEntries()).single.value, 1);
+        } finally {
+          await upgraded.close();
+        }
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    },
+  );
 }

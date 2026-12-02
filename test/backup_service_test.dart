@@ -6,7 +6,9 @@ import 'package:life_manager/data/app_database.dart';
 import 'package:life_manager/data/backup_service.dart';
 import 'package:life_manager/data/life_repository.dart';
 import 'package:life_manager/data/migration_gate.dart';
+import 'package:life_manager/domain/habits.dart';
 import 'package:life_manager/domain/models.dart';
+import 'package:life_manager/domain/recurrence.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
@@ -545,6 +547,72 @@ void main() {
           rollbackDb.close();
         }
       } finally {
+        await directory.delete(recursive: true);
+      }
+    },
+  );
+
+  test(
+    'v23 snapshot preserves habit reminder plans and rejects corrupt reminder_json',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'todorbit-habit-reminder-backup-',
+      );
+      final file = File('${directory.path}/life.sqlite');
+      final database = AppDatabase(NativeDatabase(file));
+      try {
+        final repo = LifeRepository(database);
+        await repo.addHabit(
+          HabitDraft(
+            title: 'Stretch',
+            kind: HabitKind.binary,
+            rule: RecurrenceRule(
+              kind: RecurrenceKind.daily,
+              startDate: '2026-12-02',
+            ),
+            reminderPlan: const HabitReminderPlan(
+              enabled: true,
+              windows: [HabitTimeWindow(540, 700)],
+              rules: [
+                HabitReminderRule(
+                  id: 'r1',
+                  mode: HabitReminderMode.interval,
+                  intervalMinutes: 45,
+                  label: 'Stand up',
+                ),
+              ],
+            ),
+          ),
+        );
+        final backup = await BackupService(file).createBackup(BackupKind.manual);
+        expect(backup.schemaVersion, AppDatabase.currentSchemaVersion);
+        final snapshot = sqlite.sqlite3.open(
+          backup.file.path,
+          mode: sqlite.OpenMode.readOnly,
+        );
+        try {
+          final rawJson =
+              snapshot.select('SELECT reminder_json FROM habits').single['reminder_json']
+                  as String;
+          final parsed = HabitReminderPlan.fromJsonString(rawJson);
+          expect(parsed.enabled, isTrue);
+          expect(parsed.windows.single.rangeLabel, '09:00–11:40');
+          expect(parsed.rules.single.intervalMinutes, 45);
+        } finally {
+          snapshot.close();
+        }
+        await database.close();
+
+        // Corrupt reminder_json should be rejected by snapshot validation.
+        final corrupt = sqlite.sqlite3.open(file.path);
+        corrupt.execute("UPDATE habits SET reminder_json='{\"version\":999}'");
+        corrupt.close();
+        await expectLater(
+          BackupService(file).createBackup(BackupKind.manual),
+          throwsFormatException,
+        );
+      } finally {
+        await database.close();
         await directory.delete(recursive: true);
       }
     },

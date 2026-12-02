@@ -24,8 +24,21 @@ String habitErrorMessage(Object failure) {
       '请先解除此习惯与目标的关联，再修改衡量方式。',
     'Habit changed. Reopen it before editing.' ||
     'Habit changed. Reopen it before archiving.' ||
+    'Habit changed. Reopen it before deleting.' ||
     'Habit rule changed. Reopen it before logging.' ||
     'Habit rule changed. Reopen it before resting.' => '习惯已更改。请重新打开后再试。',
+    'Invalid habit active time window' => '生效时段无效，结束时间需晚于开始时间。',
+    'Habit active time windows must not overlap' => '生效时段不能重叠。',
+    'Too many habit active time windows' => '生效时段最多设置 8 个。',
+    'Too many habit reminder rules' => '提醒规则最多设置 12 条。',
+    'Duplicate habit reminder rule ID' => '提醒规则标识重复。',
+    'Habit reminder rule ID is required' => '提醒规则缺少标识。',
+    'Habit reminder label is too long' => '提醒文案过长（最多 200 字）。',
+    'Fixed habit reminder needs a valid time of day' => '定时提醒需要有效的时刻。',
+    'Interval habit reminder must be between 5 and 720 minutes' =>
+      '间隔提醒时长需在 5 到 720 分钟之间。',
+    'Interval habit reminders require at least one active time window' =>
+      '间隔提醒需要至少配置一个生效时段。',
     'Habit entry changed. Reopen it first.' ||
     'Day already logged. Reopen it first.' => '当天的打卡记录已更改。请重新打开后再试。',
     'Archived habit is read only' => '已归档的习惯仅供查看。',

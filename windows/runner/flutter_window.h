@@ -48,6 +48,8 @@ class FlutterWindow : public Win32Window {
       widget_preview_channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       sound_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      window_attention_channel_;
   SoundPlayer sound_player_;
   WindowChrome window_chrome_;
   IDropTarget* file_drop_target_ = nullptr;

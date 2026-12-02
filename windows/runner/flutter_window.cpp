@@ -366,6 +366,74 @@ bool FlutterWindow::OnCreate() {
         result->Success(flutter::EncodableValue(
             name != nullptr && sound_player_.Play(*name, volume)));
       });
+  window_attention_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "life_manager/window_attention",
+          &flutter::StandardMethodCodec::GetInstance());
+  window_attention_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        const HWND hwnd = GetHandle();
+        if (call.method_name() == "getWindowState") {
+          const bool minimized = hwnd != nullptr && ::IsIconic(hwnd) != FALSE;
+          const bool visible =
+              hwnd != nullptr && ::IsWindowVisible(hwnd) != FALSE;
+          const HWND fg = ::GetForegroundWindow();
+          const bool focused =
+              hwnd != nullptr && fg != nullptr &&
+              (fg == hwnd || ::GetAncestor(fg, GA_ROOTOWNER) == hwnd);
+          result->Success(flutter::EncodableValue(flutter::EncodableMap{
+              {flutter::EncodableValue("focused"),
+               flutter::EncodableValue(focused)},
+              {flutter::EncodableValue("minimized"),
+               flutter::EncodableValue(minimized)},
+              {flutter::EncodableValue("visible"),
+               flutter::EncodableValue(visible)},
+          }));
+          return;
+        }
+        if (call.method_name() == "flashTaskbar") {
+          if (hwnd == nullptr) {
+            result->Success(flutter::EncodableValue(false));
+            return;
+          }
+          FLASHWINFO info{};
+          info.cbSize = sizeof(FLASHWINFO);
+          info.hwnd = hwnd;
+          info.dwFlags = FLASHW_ALL | FLASHW_TIMERNOFG;
+          info.uCount = 3;
+          info.dwTimeout = 0;
+          ::FlashWindowEx(&info);
+          result->Success(flutter::EncodableValue(true));
+          return;
+        }
+        if (call.method_name() == "bringToFront") {
+          if (hwnd == nullptr) {
+            result->Success(flutter::EncodableValue(false));
+            return;
+          }
+          if (::IsIconic(hwnd)) {
+            ::ShowWindow(hwnd, SW_RESTORE);
+          } else {
+            ::ShowWindow(hwnd, SW_SHOW);
+          }
+          ::SetForegroundWindow(hwnd);
+          if (::GetForegroundWindow() != hwnd) {
+            FLASHWINFO info{};
+            info.cbSize = sizeof(FLASHWINFO);
+            info.hwnd = hwnd;
+            info.dwFlags = FLASHW_ALL | FLASHW_TIMERNOFG;
+            info.uCount = 3;
+            info.dwTimeout = 0;
+            ::FlashWindowEx(&info);
+          }
+          result->Success(flutter::EncodableValue(true));
+          return;
+        }
+        result->NotImplemented();
+      });
   activation_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
@@ -550,6 +618,7 @@ void FlutterWindow::OnDestroy() {
     file_drop_channel_.reset();
     widget_preview_channel_.reset();
     sound_channel_.reset();
+    window_attention_channel_.reset();
     sound_player_.StopAll();
     flutter_controller_ = nullptr;
   }

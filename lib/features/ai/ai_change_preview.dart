@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../ai/changes/change_draft.dart';
 import '../../ai/tools/tool_result_codec.dart';
+import '../../domain/habits.dart';
+import '../../domain/recurrence.dart';
 import '../../l10n/app_locale.dart';
 import '../../theme/onetake_theme.dart';
 import '../shared/liquid_glass.dart';
@@ -426,6 +428,22 @@ class _DraftItemTile extends StatelessWidget {
             ? tr('Move event to Trash', '移入回收站（日程）')
             : tr('Move task to Trash', '移入回收站（任务）'),
       ),
+      ChangeKind.createHabit => (
+        Icons.event_repeat_outlined,
+        tr('Create habit', '新建习惯'),
+      ),
+      ChangeKind.updateHabit => (
+        Icons.edit_calendar_outlined,
+        tr('Update habit', '修改习惯'),
+      ),
+      ChangeKind.archiveHabit => (
+        item.after['archived'] == true
+            ? Icons.archive_outlined
+            : Icons.unarchive_outlined,
+        item.after['archived'] == true
+            ? tr('Archive habit', '归档习惯')
+            : tr('Restore habit', '恢复习惯'),
+      ),
     };
 
     final details = _buildDetails(item, isZh: isZh);
@@ -622,6 +640,172 @@ class _DraftItemTile extends StatelessWidget {
         if (item.targetId != null) {
           lines.add('ID: ${item.targetId}');
         }
+      case ChangeKind.createHabit:
+        lines.addAll(_describeHabitSnapshot(item.after, isZh: isZh));
+      case ChangeKind.updateHabit:
+        lines.addAll(
+          _describeHabitDiff(item.before, item.after, isZh: isZh),
+        );
+      case ChangeKind.archiveHabit:
+        final b = item.before['archived'] == true
+            ? tr('Archived', '已归档')
+            : tr('Active', '进行中');
+        final a = item.after['archived'] == true
+            ? tr('Archived', '已归档')
+            : tr('Active', '进行中');
+        lines.add('${tr('Status', '状态')}: $b → $a');
+    }
+    return lines;
+  }
+
+  static String _formatHabitSchedule(
+    Map<String, Object?> snap, {
+    required bool isZh,
+  }) {
+    final kindRaw = snap['schedule_kind'] as String? ?? 'daily';
+    final kind = RecurrenceKind.values.byName(kindRaw);
+    final interval = (snap['interval'] as num?)?.toInt() ?? 1;
+    final weekdays = [
+      for (final d in (snap['weekdays'] as List? ?? const [])) (d as num).toInt(),
+    ]..sort();
+    final base = switch (kind) {
+      RecurrenceKind.weekdays => weekdays.map(weekdayShortLabel).join(isZh ? '、' : ', '),
+      _ => interval == 1
+          ? recurrenceKindLabel(kind)
+          : (isZh
+                ? '每 $interval 个${recurrenceKindLabel(kind)}'
+                : 'Every $interval (${recurrenceKindLabel(kind)})'),
+    };
+    final start = snap['start_date'] as String?;
+    final end = snap['end_date'] as String?;
+    final range = end != null
+        ? (isZh ? '$start 起至 $end' : '$start to $end')
+        : (start != null ? (isZh ? '$start 起' : 'from $start') : '');
+    return range.isEmpty ? base : '$base · $range';
+  }
+
+  static HabitReminderPlan? _parsePlan(Map<String, Object?> snap) {
+    final raw = snap['reminder_plan'];
+    if (raw is! Map) return null;
+    try {
+      return HabitReminderPlan.fromJson(Map<String, dynamic>.from(raw));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _formatReminderSummary(
+    HabitReminderPlan? plan, {
+    required bool isZh,
+  }) {
+    if (plan == null || !plan.enabled || plan.rules.isEmpty) {
+      return isZh ? '未开启' : 'Off';
+    }
+    final activeRules = plan.rules.where((r) => r.enabled).toList();
+    if (activeRules.isEmpty) return isZh ? '未开启' : 'Off';
+    final parts = <String>[];
+    for (final rule in activeRules) {
+      final tag = rule.label.isNotEmpty ? '（${rule.label}）' : '';
+      final enTag = rule.label.isNotEmpty ? ' (${rule.label})' : '';
+      if (rule.mode == HabitReminderMode.interval) {
+        parts.add(
+          isZh
+              ? '每 ${rule.intervalMinutes} 分钟$tag'
+              : 'Every ${rule.intervalMinutes} min$enTag',
+        );
+      } else {
+        final clock = HabitTimeWindow.formatClockMinute(rule.localMinute ?? 0);
+        parts.add(isZh ? '固定 $clock$tag' : 'At $clock$enTag');
+      }
+    }
+    return parts.join(isZh ? '；' : '; ');
+  }
+
+  static String _formatWindowsSummary(
+    HabitReminderPlan? plan, {
+    required bool isZh,
+  }) {
+    if (plan == null || plan.windows.isEmpty) return isZh ? '无' : 'None';
+    return plan.windows.map((w) => w.rangeLabel).join(', ');
+  }
+
+  static List<String> _describeHabitSnapshot(
+    Map<String, Object?> snap, {
+    required bool isZh,
+  }) {
+    final lines = <String>[];
+    final kind = snap['kind'] as String? ?? 'binary';
+    if (kind != 'binary' && snap['target'] != null) {
+      final unit = (snap['unit'] as String?) ?? '';
+      final prefix = kind == 'minimum'
+          ? tr('At least', '至少')
+          : tr('At most', '至多');
+      lines.add(
+        '${tr('Target', '目标')}: $prefix ${snap['target']}${unit.isEmpty ? '' : ' $unit'}',
+      );
+    }
+    lines.add(
+      '${tr('Schedule', '重复周期')}: ${_formatHabitSchedule(snap, isZh: isZh)}',
+    );
+    final plan = _parsePlan(snap);
+    if (plan != null && plan.windows.isNotEmpty) {
+      lines.add(
+        '${tr('Active windows', '生效时段')}: ${_formatWindowsSummary(plan, isZh: isZh)}',
+      );
+    }
+    if (plan != null && (plan.enabled || plan.rules.isNotEmpty)) {
+      lines.add(
+        '${tr('Reminders', '提醒规则')}: ${_formatReminderSummary(plan, isZh: isZh)}',
+      );
+    }
+    final preview = (snap['preview_times'] as List?)?.cast<String>() ?? const [];
+    if (preview.isNotEmpty) {
+      final shown = preview.length > 8
+          ? '${preview.take(8).join(', ')} … (${preview.length})'
+          : preview.join(', ');
+      lines.add('${tr('Daily times', '每日提醒点')}: $shown');
+    }
+    return lines;
+  }
+
+  static List<String> _describeHabitDiff(
+    Map<String, Object?> before,
+    Map<String, Object?> after, {
+    required bool isZh,
+  }) {
+    final lines = <String>[];
+    if (before['title'] != after['title']) {
+      lines.add('${tr('Title', '标题')}: ${before['title']} → ${after['title']}');
+    }
+    final bSched = _formatHabitSchedule(before, isZh: isZh);
+    final aSched = _formatHabitSchedule(after, isZh: isZh);
+    if (bSched != aSched) {
+      lines.add('${tr('Schedule', '重复周期')}: $bSched → $aSched');
+    }
+    final bPlan = _parsePlan(before);
+    final aPlan = _parsePlan(after);
+    final bWin = _formatWindowsSummary(bPlan, isZh: isZh);
+    final aWin = _formatWindowsSummary(aPlan, isZh: isZh);
+    if (bWin != aWin) {
+      lines.add('${tr('Active windows', '生效时段')}: $bWin → $aWin');
+    }
+    final bRem = _formatReminderSummary(bPlan, isZh: isZh);
+    final aRem = _formatReminderSummary(aPlan, isZh: isZh);
+    if (bRem != aRem) {
+      lines.add('${tr('Reminders', '提醒规则')}: $bRem → $aRem');
+    }
+    final aPreview =
+        (after['preview_times'] as List?)?.cast<String>() ?? const [];
+    if (aPreview.isNotEmpty && bPlan != aPlan) {
+      final shown = aPreview.length > 8
+          ? '${aPreview.take(8).join(', ')} … (${aPreview.length})'
+          : aPreview.join(', ');
+      lines.add('${tr('Daily times', '每日提醒点')}: $shown');
+    }
+    if (before['notes'] != after['notes']) {
+      lines.add(
+        '${tr('Notes', '备注')}: ${before['notes'] ?? ''} → ${after['notes'] ?? ''}',
+      );
     }
     return lines;
   }

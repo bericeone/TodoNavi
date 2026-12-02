@@ -777,20 +777,23 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         }
       }
       if (notificationChanged && notification.enabled) {
-        try {
-          await NativeWidgetService().ensureRemindersRunning();
-        } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  tr(
-                    'Task saved; reminder companion could not start: $e',
-                    '任务已保存，但提醒配套组件未能启动：$e',
+        final companion = NativeWidgetService();
+        if (companion.isAvailable) {
+          try {
+            await companion.ensureRemindersRunning();
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    tr(
+                      'Task saved; reminder companion could not start: $e',
+                      '任务已保存，但提醒配套组件未能启动：$e',
+                    ),
                   ),
                 ),
-              ),
-            );
+              );
+            }
           }
         }
       }

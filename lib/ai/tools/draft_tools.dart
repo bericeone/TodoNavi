@@ -4,6 +4,7 @@ import '../changes/change_draft.dart';
 import '../core/permission_policy.dart';
 import '../core/tool_registry.dart';
 import '../providers/model_provider.dart';
+import 'habit_tools.dart';
 import 'read_tools.dart';
 import 'tool_result_codec.dart';
 
@@ -23,6 +24,7 @@ void registerDraftTools(
   registry.register(_buildDraftUpdateTaskTool(dataSource, draftBuilder));
   registry.register(_buildDraftSetTaskCompleteTool(dataSource, draftBuilder));
   registry.register(_buildDraftMoveToTrashTool(dataSource, draftBuilder));
+  registerHabitDraftTools(registry, dataSource, draftBuilder);
 }
 
 RegisteredTool _buildDraftCreateTaskTool(

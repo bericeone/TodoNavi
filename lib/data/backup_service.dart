@@ -7,6 +7,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:crypto/crypto.dart';
 
 import 'widget_configuration_store.dart';
+import '../domain/habits.dart';
 import '../domain/notifications.dart';
 
 enum BackupKind { automatic, beforeUpgrade, beforeRestore, manual }
@@ -575,6 +576,17 @@ void _validateLifeManagerSnapshot(String filePath) {
           jsonDecode(row['notification_json'] as String)
               as Map<String, dynamic>,
         );
+      }
+    }
+    if (schema >= 23) {
+      final columns = connection
+          .select('PRAGMA table_info(habits)')
+          .map((r) => r['name']);
+      if (!columns.contains('reminder_json')) {
+        throw StateError('Missing habit reminder configuration');
+      }
+      for (final row in connection.select('SELECT reminder_json FROM habits')) {
+        HabitReminderPlan.fromJsonString(row['reminder_json'] as String);
       }
     }
     if (schema >= 15) {

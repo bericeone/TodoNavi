@@ -1,5 +1,8 @@
 import '../../app/app_controller.dart';
+import '../../data/life_repository.dart';
+import '../../domain/habits.dart';
 import '../../domain/models.dart';
+import '../../domain/recurrence.dart';
 import '../storage/ai_operation_log.dart';
 import 'change_draft.dart';
 
@@ -106,7 +109,7 @@ class ApplyService {
 
     await controller.refresh();
 
-    // Capture post-apply updatedAt for modified tasks so Undo can detect later manual edits.
+    // Capture post-apply updatedAt for modified tasks/habits so Undo can detect later manual edits.
     final finalizedRecords = [
       for (final record in records)
         if (record.ok &&
@@ -123,6 +126,23 @@ class ApplyService {
             targetType: record.targetType,
             beforeSnapshot: record.beforeSnapshot,
             afterUpdatedAtUtc: _findTask(record.targetId!)?.updatedAt
+                .toUtc()
+                .toIso8601String(),
+          )
+        else if (record.ok &&
+            record.targetId != null &&
+            (record.kind == ChangeKind.updateHabit ||
+                record.kind == ChangeKind.archiveHabit))
+          AiAppliedItemRecord(
+            itemId: record.itemId,
+            kind: record.kind,
+            ok: record.ok,
+            errorMessage: record.errorMessage,
+            createdId: record.createdId,
+            targetId: record.targetId,
+            targetType: record.targetType,
+            beforeSnapshot: record.beforeSnapshot,
+            afterUpdatedAtUtc: _findHabit(record.targetId!)?.updatedAt
                 .toUtc()
                 .toIso8601String(),
           )
@@ -182,6 +202,24 @@ class ApplyService {
           errorCode: 'stale_target',
           errorMessage:
               'Event "${item.title}" was modified since preview. Please re-preview.',
+        );
+      }
+    } else if (item.targetType == 'habit') {
+      final habit = _findHabit(item.targetId!);
+      if (habit == null) {
+        return ApplyResult(
+          ok: false,
+          errorCode: 'stale_target',
+          errorMessage:
+              'Habit "${item.title}" no longer exists. Please re-preview.',
+        );
+      }
+      if (habit.updatedAt.toUtc().toIso8601String() != item.targetUpdatedAt) {
+        return ApplyResult(
+          ok: false,
+          errorCode: 'stale_target',
+          errorMessage:
+              'Habit "${item.title}" was modified since preview. Please re-preview.',
         );
       }
     }
@@ -332,7 +370,89 @@ class ApplyService {
           targetType: item.targetType,
           beforeSnapshot: item.before,
         );
+
+      case ChangeKind.createHabit:
+        final created = await controller.repository.addHabit(
+          habitDraftFromSnapshot(item.after),
+        );
+        return AiAppliedItemRecord(
+          itemId: item.id,
+          kind: item.kind,
+          ok: true,
+          createdId: created.id,
+          targetType: 'habit',
+          afterUpdatedAtUtc: created.updatedAt.toUtc().toIso8601String(),
+        );
+
+      case ChangeKind.updateHabit:
+        final targetId = tempRefIds[item.targetId] ?? item.targetId!;
+        final previous = _findHabit(targetId);
+        if (previous == null) {
+          throw StateError('Habit "$targetId" was not found.');
+        }
+        await controller.repository.updateHabit(
+          previous,
+          habitDraftFromSnapshot(item.after),
+        );
+        return AiAppliedItemRecord(
+          itemId: item.id,
+          kind: item.kind,
+          ok: true,
+          targetId: previous.id,
+          targetType: 'habit',
+          beforeSnapshot: item.before,
+        );
+
+      case ChangeKind.archiveHabit:
+        final targetId = tempRefIds[item.targetId] ?? item.targetId!;
+        final previous = _findHabit(targetId);
+        if (previous == null) {
+          throw StateError('Habit "$targetId" was not found.');
+        }
+        await controller.repository.setHabitArchived(
+          previous,
+          item.after['archived'] == true,
+        );
+        return AiAppliedItemRecord(
+          itemId: item.id,
+          kind: item.kind,
+          ok: true,
+          targetId: previous.id,
+          targetType: 'habit',
+          beforeSnapshot: item.before,
+        );
     }
+  }
+
+  /// Reconstructs a validated [HabitDraft] from an AI change snapshot map.
+  static HabitDraft habitDraftFromSnapshot(Map<String, Object?> snap) {
+    final kind = HabitKind.values.byName(snap['kind'] as String);
+    final scheduleKind = RecurrenceKind.values.byName(
+      snap['schedule_kind'] as String,
+    );
+    final weekdays = {
+      for (final raw in (snap['weekdays'] as List? ?? const []))
+        (raw as num).toInt(),
+    };
+    final rawPlan = snap['reminder_plan'];
+    final reminderPlan = rawPlan is Map
+        ? HabitReminderPlan.fromJson(Map<String, dynamic>.from(rawPlan))
+        : const HabitReminderPlan();
+    return HabitDraft(
+      title: snap['title'] as String,
+      notes: (snap['notes'] as String?) ?? '',
+      kind: kind,
+      target: (snap['target'] as num?)?.toDouble(),
+      unit: (snap['unit'] as String?) ?? '',
+      rule: RecurrenceRule(
+        kind: scheduleKind,
+        startDate: snap['start_date'] as String,
+        interval: (snap['interval'] as num?)?.toInt() ?? 1,
+        weekdays: scheduleKind == RecurrenceKind.weekdays ? weekdays : const {},
+        endDate: snap['end_date'] as String?,
+      ),
+      reminderPlan: reminderPlan,
+    );
   }
 
   LifeTask? _findTask(String id) {
@@ -345,6 +465,13 @@ class ApplyService {
   FixedEvent? _findEvent(String id) {
     for (final event in controller.events) {
       if (event.id == id) return event;
+    }
+    return null;
+  }
+
+  Habit? _findHabit(String id) {
+    for (final habit in controller.habits) {
+      if (habit.id == id) return habit;
     }
     return null;
   }

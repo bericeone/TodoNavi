@@ -22,6 +22,9 @@ enum NaviStageMode {
 
   /// Positioned on the left side of the latest AI reply, dancing while speaking.
   speaking,
+
+  /// Swooped out to deliver an active reminder beside the floating reminder card.
+  reminding,
 }
 
 /// Coordinates the single living Navi fairy across the entire [Workspace]:
@@ -40,6 +43,7 @@ class NaviStageController extends ChangeNotifier {
   bool _orbitIsHero = true;
   GlobalKey? _replyAnchorKey;
   GlobalKey? _chatViewportKey;
+  GlobalKey? _reminderAnchorKey;
 
   bool _inAiView = false;
   bool _aiReady = false;
@@ -47,6 +51,8 @@ class NaviStageController extends ChangeNotifier {
   bool _aiHasMessages = false;
   bool _aiIsRunning = false;
   bool _aiInputFocused = false;
+  bool _reminderActive = false;
+  bool _pendingReminderEdgeLaunch = false;
 
   // Live 60fps state in hostKey-local coordinates.
   bool initialized = false;
@@ -130,6 +136,32 @@ class NaviStageController extends ChangeNotifier {
     }
   }
 
+  void registerReminderAnchor(GlobalKey? anchorKey) {
+    _reminderAnchorKey = anchorKey;
+  }
+
+  void unregisterReminderAnchor(GlobalKey anchorKey) {
+    if (_reminderAnchorKey == anchorKey) {
+      _reminderAnchorKey = null;
+    }
+  }
+
+  /// Activates or clears Navi's reminder-delivery choreography.
+  /// When [arrivalPulse] is true, Navi bursts with extra sparkles and excitement.
+  void setReminderState({
+    required bool active,
+    bool arrivalPulse = false,
+  }) {
+    final becameActive = active && !_reminderActive;
+    _reminderActive = active;
+    if (becameActive) {
+      _pendingReminderEdgeLaunch = true;
+      _sparkleUntil = elapsed + 1.4;
+    } else if (active && arrivalPulse) {
+      _sparkleUntil = elapsed + 1.1;
+    }
+  }
+
   void triggerSparkle() {
     _sparkleUntil = elapsed + 0.95;
     SoundService.instance.playNaviPoke();
@@ -182,6 +214,7 @@ class NaviStageController extends ChangeNotifier {
     final composerRect = _inAiView ? _rectInHost(_orbitComposerKey) : null;
     final replyRect = _inAiView ? _rectInHost(_replyAnchorKey) : null;
     final viewportRect = _inAiView ? _rectInHost(_chatViewportKey) : null;
+    final reminderRect = _reminderActive ? _rectInHost(_reminderAnchorKey) : null;
 
     // Check if the latest AI reply anchor is mounted and inside the visible chat viewport.
     bool replyVisible = false;
@@ -197,7 +230,9 @@ class NaviStageController extends ChangeNotifier {
 
     // Decide desired high-level choreography mode.
     final NaviStageMode nextMode;
-    if (!_inAiView || _aiLocked || !_aiReady) {
+    if (_reminderActive && reminderRect != null) {
+      nextMode = NaviStageMode.reminding;
+    } else if (!_inAiView || _aiLocked || !_aiReady) {
       nextMode = NaviStageMode.perched;
     } else if (_aiHasMessages && replyVisible) {
       nextMode = NaviStageMode.speaking;
@@ -211,7 +246,9 @@ class NaviStageController extends ChangeNotifier {
       final previousMode = mode;
       mode = nextMode;
       _isFlyingTransit = true;
-      if (initialized) {
+      if (initialized &&
+          previousMode != NaviStageMode.reminding &&
+          nextMode != NaviStageMode.reminding) {
         if (previousMode == NaviStageMode.perched &&
             nextMode != NaviStageMode.perched) {
           SoundService.instance.play(AppSound.naviFlyIn);
@@ -309,14 +346,49 @@ class NaviStageController extends ChangeNotifier {
           targetFacing = -1.0;
           targetExcited = sparkleBoost;
         }
+
+      case NaviStageMode.reminding:
+        final anchor = reminderRect!.center;
+        final d = elapsed * (sparkleBoost ? 4.4 : 2.9);
+        final hop = sparkleBoost ? math.sin(d * 1.2).abs() * 7.5 : 0.0;
+        targetX = anchor.dx + math.sin(d) * (sparkleBoost ? 6.0 : 3.8);
+        targetY =
+            anchor.dy -
+            hop +
+            math.sin(d * 2.0) * (sparkleBoost ? 3.8 : 2.8) +
+            math.cos(d) * 1.1;
+        targetZ = 1.0;
+        targetSize = sparkleBoost ? 50.0 : 46.0;
+        targetTilt = math.sin(d + 0.3) * (sparkleBoost ? 0.22 : 0.13);
+        targetBreath =
+            1.0 + math.sin(d * 2.2) * (sparkleBoost ? 0.055 : 0.032);
+        targetFacing = -1.0; // Faces right toward the reminder bubble.
+        targetOpacity = 1.0;
+        targetExcited = true;
+        targetDancing = sparkleBoost;
     }
 
     if (!initialized) {
-      if (brandRect == null && composerRect == null && replyRect == null) {
+      if (brandRect == null &&
+          composerRect == null &&
+          replyRect == null &&
+          reminderRect == null) {
         return;
       }
-      x = targetX;
-      y = targetY;
+      if (mode == NaviStageMode.reminding && _pendingReminderEdgeLaunch) {
+        final hostObj = hostKey.currentContext?.findRenderObject();
+        final hostWidth = hostObj is RenderBox && hostObj.hasSize
+            ? hostObj.size.width
+            : targetX + 120.0;
+        x = hostWidth + 42.0;
+        y = (targetY - 64.0).clamp(16.0, double.infinity);
+        _pendingReminderEdgeLaunch = false;
+        _isFlyingTransit = true;
+      } else {
+        x = targetX;
+        y = targetY;
+        _isFlyingTransit = false;
+      }
       z = targetZ;
       size = targetSize;
       tilt = targetTilt;
@@ -324,8 +396,11 @@ class NaviStageController extends ChangeNotifier {
       opacity = targetOpacity;
       if (targetFacing != null) facingSign = targetFacing;
       initialized = true;
-      _isFlyingTransit = false;
     } else {
+      if (mode == NaviStageMode.reminding && _pendingReminderEdgeLaunch) {
+        _pendingReminderEdgeLaunch = false;
+        _isFlyingTransit = true;
+      }
       final dx = targetX - x;
       final dy = targetY - y;
       final dist = math.sqrt(dx * dx + dy * dy);
@@ -337,17 +412,19 @@ class NaviStageController extends ChangeNotifier {
       }
 
       // Smooth spring-damped pursuit: graceful arc when swooping across workspace,
-      // crisp responsive tracking once arrived in orbit/perch/speaking.
+      // crisp responsive tracking once arrived in orbit/perch/speaking/reminding.
       final posRate = _isFlyingTransit
-          ? 7.8
+          ? (mode == NaviStageMode.reminding ? 9.2 : 7.8)
           : (mode == NaviStageMode.orbit ? 14.0 : 12.5);
       final alpha = 1.0 - math.exp(-posRate * safeDt);
       final prevX = x;
       final prevY = y;
 
       // Subtle fairy swoop lift when flying long horizontal distances.
+      final arcFactor = mode == NaviStageMode.reminding ? 0.20 : 0.14;
+      final arcCap = mode == NaviStageMode.reminding ? 52.0 : 34.0;
       final arcLift = _isFlyingTransit
-          ? -math.min(dist * 0.14, 34.0) * (1.0 - math.exp(-6.0 * safeDt))
+          ? -math.min(dist * arcFactor, arcCap) * (1.0 - math.exp(-6.0 * safeDt))
           : 0.0;
 
       x += dx * alpha;

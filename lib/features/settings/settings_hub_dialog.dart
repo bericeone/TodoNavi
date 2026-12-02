@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_controller.dart';
+import '../../app/reminder_coordinator.dart';
 import '../../app/sound_service.dart';
 import '../../domain/appearance.dart';
 import '../../theme/onetake_theme.dart';
@@ -476,11 +477,94 @@ class _SettingsHubDialogState extends ConsumerState<SettingsHubDialog> {
             ),
           ],
         ),
-        _SettingsPage.notifications => _action(
-          tr('Reminder settings', '提醒设置'),
-          tr('Reminders and daily summary delivery', '到期提醒与每日摘要推送时间'),
-          Icons.notifications_outlined,
-          () => _open(const NotificationDialog()),
+        _SettingsPage.notifications => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _action(
+              tr('Reminder settings', '提醒设置'),
+              tr(
+                'Navi flyout, snooze, sound cue, and daily summary delivery',
+                'Navi 飞出提醒、延后时长、提示音与每日摘要推送时间',
+              ),
+              Icons.notifications_outlined,
+              () => _open(const NotificationDialog()),
+            ),
+            const SizedBox(height: 12),
+            Builder(
+              builder: (context) {
+                final reminders = ref.watch(reminderCoordinatorProvider);
+                final prefs = reminders?.preferences;
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.auto_awesome_outlined),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tr('Navi flyout reminders', 'Navi 飞出提醒'),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    tr(
+                                      'Tasks, events, sessions, and periodic habit check-ins',
+                                      '覆盖任务、日程、工作时段以及周期性习惯提醒',
+                                    ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (reminders != null && prefs != null)
+                              Switch(
+                                value: prefs.naviFlyoutEnabled,
+                                onChanged: (value) =>
+                                    reminders.updatePreferences(
+                                      prefs.copyWith(naviFlyoutEnabled: value),
+                                    ),
+                              ),
+                          ],
+                        ),
+                        if (reminders != null) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                Future<void>.delayed(
+                                  const Duration(milliseconds: 140),
+                                  () => reminders.triggerPreviewReminder(),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.play_arrow_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                tr('Test Navi Reminder', '试飞 Navi 提醒'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
         _SettingsPage.widget => WidgetSettingsPage(
           service: widget.nativeWidget,

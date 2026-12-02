@@ -384,6 +384,32 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
               ],
             ),
             if (habit.notes.isNotEmpty) Text(habit.notes),
+            if (habit.reminderPlan.rules.isNotEmpty ||
+                habit.reminderPlan.windows.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      habit.reminderPlan.hasActiveRules
+                          ? Icons.notifications_active_outlined
+                          : Icons.notifications_off_outlined,
+                      size: 16,
+                      color: habit.reminderPlan.hasActiveRules
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.outline,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _reminderSummary(habit.reminderPlan),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Text(
               '${localDayLabel(context, day)} · $status${entry == null ? '' : ' · ${entry.value}${habit.unit.isEmpty ? '' : ' ${habit.unit}'}'}',
             ),
@@ -470,6 +496,32 @@ class _HabitsViewState extends ConsumerState<HabitsView> {
         ),
       ),
     );
+  }
+
+  String _reminderSummary(HabitReminderPlan plan) {
+    final isZh = AppLocale.isZh;
+    final windowsText = plan.windows.map((w) => w.rangeLabel).join(', ');
+    final activeRules = plan.rules.where((r) => r.enabled).toList();
+    final rulesText = activeRules
+        .map((r) {
+          final tag = r.label.isNotEmpty
+              ? (isZh ? '（${r.label}）' : ' (${r.label})')
+              : '';
+          if (r.mode == HabitReminderMode.interval) {
+            return isZh
+                ? '每 ${r.intervalMinutes} 分钟$tag'
+                : 'Every ${r.intervalMinutes} min$tag';
+          }
+          final clock = HabitTimeWindow.formatClockMinute(r.localMinute ?? 0);
+          return isZh ? '固定 $clock$tag' : 'At $clock$tag';
+        })
+        .join(isZh ? '、' : ', ');
+    final parts = <String>[
+      if (!plan.hasActiveRules) tr('Reminders paused', '提醒已暂停'),
+      if (windowsText.isNotEmpty) windowsText,
+      if (rulesText.isNotEmpty) rulesText,
+    ];
+    return parts.join(' · ');
   }
 
   String _progress(String period, HabitStatistics stats) {

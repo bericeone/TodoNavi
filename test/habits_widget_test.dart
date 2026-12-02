@@ -150,7 +150,9 @@ void main() {
         await controller.setLanguage(AppLanguage.en);
         await tester.pumpAndSettle();
         expect(find.text('Walk 2 km'), findsOneWidget);
-        final englishDate = '${parsed.month}/${parsed.day}/${parsed.year}';
+        final englishDate = MaterialLocalizations.of(
+          tester.element(find.text('Walk 2 km')),
+        ).formatCompactDate(parsed);
         expect(find.text('$englishDate · Target met · 2.5 km'), findsOneWidget);
         expect(find.text('Week 1/1 · 100%'), findsOneWidget);
         expect((await repository.habits()).single.rule.weekdays, {now.weekday});
@@ -162,4 +164,75 @@ void main() {
       }
     },
   );
+
+  testWidgets('Habits view displays routine reminder windows and rules summary', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 800));
+    final database = AppDatabase(NativeDatabase.memory());
+    final repository = LifeRepository(database);
+    final controller = AppController(repository);
+    final now = DateTime.now();
+    await repository.addHabit(
+      HabitDraft(
+        title: '工作日健康节奏',
+        kind: HabitKind.binary,
+        rule: RecurrenceRule(
+          kind: RecurrenceKind.daily,
+          startDate: localDate(now),
+        ),
+        reminderPlan: const HabitReminderPlan(
+          enabled: true,
+          windows: [
+            HabitTimeWindow(540, 700),
+            HabitTimeWindow(840, 1080),
+          ],
+          rules: [
+            HabitReminderRule(
+              id: 'r-stand',
+              mode: HabitReminderMode.interval,
+              intervalMinutes: 45,
+              label: '站起来活动',
+            ),
+          ],
+        ),
+      ),
+    );
+    await controller.setLanguage(AppLanguage.zh);
+    await controller.refresh();
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appControllerProvider.overrideWith((ref) => controller),
+            privacyOverride,
+          ],
+          child: const LifeManagerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, '习惯'));
+      await tester.pumpAndSettle();
+      expect(find.text('工作日健康节奏'), findsOneWidget);
+      expect(find.textContaining('09:00–11:40, 14:00–18:00'), findsOneWidget);
+      expect(find.textContaining('每 45 分钟（站起来活动）'), findsOneWidget);
+
+      // Open editor and confirm reminder switch & window chips appear.
+      await tester.tap(find.byTooltip('编辑习惯'));
+      await tester.pumpAndSettle();
+      final form = find.byKey(const ValueKey('habit-editor-form-list'));
+      await tester.scrollUntilVisible(
+        find.text('09:00–11:40'),
+        120,
+        scrollable: find.descendant(of: form, matching: find.byType(Scrollable)).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('09:00–11:40'), findsOneWidget);
+      expect(find.text('14:00–18:00'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await database.close();
+      await tester.binding.setSurfaceSize(null);
+    }
+  });
 }

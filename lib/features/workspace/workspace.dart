@@ -13,8 +13,10 @@ import '../../data/life_repository.dart';
 import '../../domain/appearance.dart';
 import '../../domain/models.dart';
 import '../../domain/navigation_request.dart';
+import '../../domain/reminders.dart';
 import '../calendar/event_editor.dart';
 import '../calendar/session_editor.dart';
+import '../reminders/navi_reminder_overlay.dart';
 import '../../domain/widget_configuration.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/time_tracking.dart';
@@ -337,6 +339,53 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       }
     } finally {
       navigating = false;
+    }
+  }
+
+  void _openReminderItem(ReminderItem item) {
+    final controller = ref.read(appControllerProvider);
+    switch (item.kind) {
+      case ReminderKind.task:
+      case ReminderKind.session:
+        if (item.sourceId != null) {
+          receiveNavigation(
+            NavigationRequest(kind: 'task', id: item.sourceId!).encode(),
+          );
+        }
+      case ReminderKind.event:
+        if (item.sourceId != null) {
+          final day =
+              item.nominalDate ??
+              localDate(
+                (item.eventStartsAtUtc ?? item.scheduledAtUtc).toLocal(),
+              );
+          receiveNavigation(
+            NavigationRequest(
+              kind: 'event',
+              id: item.sourceId!,
+              day: day,
+              nominalDate: item.nominalDate,
+            ).encode(),
+          );
+        }
+      case ReminderKind.habitInterval:
+      case ReminderKind.habitFixed:
+        controller.navigate(WorkspaceView.habits);
+      case ReminderKind.dailyDue:
+        final today = localDate(DateTime.now());
+        final hasOverdue = controller.tasks.any(
+          (t) =>
+              t.isOpen &&
+              t.deadlineDate != null &&
+              t.deadlineDate!.compareTo(today) < 0,
+        );
+        controller.navigate(
+          hasOverdue ? WorkspaceView.overdue : WorkspaceView.today,
+        );
+      case ReminderKind.dailySummary:
+        controller.navigate(WorkspaceView.today);
+      case ReminderKind.preview:
+        break;
     }
   }
 
@@ -863,8 +912,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                 ),
           body: NaviStageHost(
             inAiView: controller.view == WorkspaceView.ai,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
                 final wide = constraints.maxWidth >= 1050;
                 final editor = creating || controller.selectedTask != null;
                 final topInset = WindowsWindowChrome.topInsetOf(context);
@@ -953,6 +1005,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   ],
                 );
               },
+                ),
+                Positioned.fill(
+                  child: NaviReminderOverlay(
+                    onOpenReminder: _openReminderItem,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

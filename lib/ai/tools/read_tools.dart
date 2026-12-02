@@ -1,5 +1,6 @@
 import '../../app/app_controller.dart';
 import '../../data/life_repository.dart';
+import '../../domain/habits.dart';
 import '../../domain/models.dart';
 import '../../domain/scheduling_engine.dart';
 import '../../domain/task_composition.dart';
@@ -7,6 +8,7 @@ import '../../l10n/app_locale.dart';
 import '../core/permission_policy.dart';
 import '../core/tool_registry.dart';
 import '../providers/model_provider.dart';
+import 'habit_tools.dart';
 import 'tool_result_codec.dart';
 
 /// Strictly read-only data boundary exposed to AI read tools.
@@ -22,6 +24,9 @@ abstract class AiReadDataSource {
   List<TaskChecklistItem> get checklistItems;
   Map<String, String> get taskParents;
   List<TaskDependency> get dependencies;
+  List<Habit> get habits;
+  List<HabitEntry> get habitEntries;
+  List<HabitRestDay> get habitRestDays;
   AvailabilityPlan get availability;
   int get firstWeekday;
   AppLanguage get language;
@@ -59,6 +64,15 @@ class AppControllerReadDataSource implements AiReadDataSource {
   List<TaskDependency> get dependencies => _controller.dependencies;
 
   @override
+  List<Habit> get habits => _controller.habits;
+
+  @override
+  List<HabitEntry> get habitEntries => _controller.habitEntries;
+
+  @override
+  List<HabitRestDay> get habitRestDays => _controller.habitRestDays;
+
+  @override
   AvailabilityPlan get availability => _controller.availability;
 
   @override
@@ -81,6 +95,7 @@ void registerReadTools(ToolRegistry registry, AiReadDataSource dataSource) {
   registry.register(_buildListProjectsCategoriesTool(dataSource));
   registry.register(_buildGetAvailabilityTool(dataSource));
   registry.register(_buildFindFreeSlotsTool(dataSource));
+  registerHabitReadTools(registry, dataSource);
 }
 
 RegisteredTool _buildFindFreeSlotsTool(

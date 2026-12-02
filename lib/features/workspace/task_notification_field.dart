@@ -115,8 +115,8 @@ class TaskNotificationField extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
             tr(
-              'Off unless explicitly enabled. Relative timing uses the next upcoming work session; a planned day or deadline has no time. Recurring task reminders apply to this occurrence only. Windows delivery requires the companion.',
-              '默认关闭，需手动开启。相对提醒时间基于下一个待开始的工作时段（计划日期和截止日期不含具体时刻）。循环任务的提醒仅对当前单次生效。Windows 桌面通知需要配套组件运行。',
+              'Off unless explicitly enabled. Relative timing uses the next upcoming work session; a planned day or deadline has no time. Recurring task reminders apply to this occurrence only. Navi delivers in-app reminders while TodoNavi is running; the tray companion covers closed-window delivery.',
+              '默认关闭，需手动开启。相对提醒时间基于下一个待开始的工作时段（计划日期和截止日期不含具体时刻）。循环任务的提醒仅对当前单次生效。TodoNavi 运行时由 Navi 直接飞出提醒；主窗口关闭后的后台推送需要配套托盘组件。',
             ),
           ),
         ),

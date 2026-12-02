@@ -24,6 +24,9 @@ extension HabitRepository on LifeRepository {
     archivedAt: row.read<String?>('archived_at') == null
         ? null
         : DateTime.parse(row.read<String>('archived_at')),
+    reminderPlan: row.data['reminder_json'] is String
+        ? HabitReminderPlan.fromJsonString(row.data['reminder_json'] as String)
+        : const HabitReminderPlan(),
   );
 
   Future<List<Habit>> habits({bool includeArchived = false}) async {
@@ -91,6 +94,7 @@ extension HabitRepository on LifeRepository {
         draft.target! <= 0) {
       throw ArgumentError('Numeric habits need a positive target');
     }
+    draft.reminderPlan.validated();
   }
 
   List<Variable> _habitValues(HabitDraft draft) => [
@@ -104,6 +108,7 @@ extension HabitRepository on LifeRepository {
     Variable.withInt(draft.rule.interval),
     Variable.withString((draft.rule.weekdays.toList()..sort()).join(',')),
     Variable<String>(draft.rule.endDate),
+    Variable.withString(draft.reminderPlan.toJsonString()),
   ];
 
   Future<Habit> addHabit(HabitDraft draft) async {
@@ -112,8 +117,8 @@ extension HabitRepository on LifeRepository {
     final now = DateTime.now().toUtc().toIso8601String();
     await db.customInsert(
       '''INSERT INTO habits(id,title,notes,kind,target,unit,schedule_kind,
-        start_date,interval,weekdays,end_date,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+        start_date,interval,weekdays,end_date,reminder_json,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
       variables: [
         Variable.withString(id),
         ..._habitValues(draft),
@@ -141,7 +146,7 @@ extension HabitRepository on LifeRepository {
     final count = await db.customUpdate(
       '''UPDATE habits SET title=?,notes=?,kind=?,target=?,unit=?,
         schedule_kind=?,start_date=?,interval=?,weekdays=?,end_date=?,
-        updated_at=? WHERE id=? AND updated_at=? AND archived_at IS NULL''',
+        reminder_json=?,updated_at=? WHERE id=? AND updated_at=? AND archived_at IS NULL''',
       variables: [
         ..._habitValues(draft),
         Variable.withString(now),
@@ -152,6 +157,62 @@ extension HabitRepository on LifeRepository {
     if (count != 1) {
       throw StateError('Habit changed. Reopen it before editing.');
     }
+  }
+
+  /// Deletes a freshly created habit ONLY if its [updatedAt] matches and it has
+  /// no entries, rest days, history, or goal links; otherwise archives it.
+  Future<bool> deleteHabitIfUnused(Habit previous) async {
+    return db.transaction(() async {
+      final current = await db
+          .customSelect(
+            'SELECT updated_at FROM habits WHERE id=?',
+            variables: [Variable.withString(previous.id)],
+          )
+          .getSingleOrNull();
+      if (current == null ||
+          current.read<String>('updated_at') !=
+              previous.updatedAt.toUtc().toIso8601String()) {
+        throw StateError('Habit changed. Reopen it before deleting.');
+      }
+      final hasRelated =
+          (await db
+                  .customSelect(
+                    '''SELECT 1 FROM habit_entries WHERE habit_id=?
+                       UNION ALL SELECT 1 FROM habit_rest_days WHERE habit_id=?
+                       UNION ALL SELECT 1 FROM habit_entry_history WHERE habit_id=?
+                       UNION ALL SELECT 1 FROM goal_habit_links WHERE habit_id=?
+                       LIMIT 1''',
+                    variables: [
+                      Variable.withString(previous.id),
+                      Variable.withString(previous.id),
+                      Variable.withString(previous.id),
+                      Variable.withString(previous.id),
+                    ],
+                  )
+                  .getSingleOrNull()) !=
+              null;
+      if (!hasRelated) {
+        final deleted = await db.customUpdate(
+          'DELETE FROM habits WHERE id=? AND updated_at=?',
+          variables: [
+            Variable.withString(previous.id),
+            Variable.withString(previous.updatedAt.toUtc().toIso8601String()),
+          ],
+        );
+        if (deleted == 1) return true;
+      }
+      final now = DateTime.now().toUtc().toIso8601String();
+      await db.customUpdate(
+        'UPDATE habits SET archived_at=?,updated_at=? WHERE id=? AND updated_at=?',
+        variables: [
+          Variable.withString(now),
+          Variable.withString(now),
+          Variable.withString(previous.id),
+          Variable.withString(previous.updatedAt.toUtc().toIso8601String()),
+        ],
+      );
+      return false;
+    });
   }
 
   Future<void> setHabitArchived(Habit previous, bool archived) async {
